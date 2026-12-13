@@ -11,6 +11,8 @@
     "dev": "tsx watch src/server/index.ts",
     "start": "tsx src/server/index.ts",
     "cli": "tsx src/cli/index.ts",
+    "run-pipeline": "tsx src/cli/index.ts run-pipeline",
+    "youtube:auth": "tsx scripts/youtube-auth.ts",
     "seed": "tsx src/cli/index.ts reset",
     "schemas": "tsx scripts/export-schemas.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",

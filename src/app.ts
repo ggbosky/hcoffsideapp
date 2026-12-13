@@ -2,16 +2,26 @@ import { createTTSProvider, type TTSProvider } from "./audio";
 import { loadConfig, type AppConfig } from "./config";
 import type { Character, EpisodeScript, RoundEvaluation, Voter, VotingRound, WorldState } from "./domain";
 import { recordInteraction, type InteractionInput } from "./economy";
-import { createProviders, type ProductionProviders } from "./integrations";
+import { formatTime } from "./audio";
+import { acquireRunLock, isStepDone, runPipeline, RunStore, type RunOptions, type RunReport, type PipelineView } from "./automation";
+import type { PipelineStep, Publication } from "./domain";
 import { generateEpisodeAudio } from "./pipeline/audio-pipeline";
-import { closeExpiredRound, closeRoundAndGenerateEpisode } from "./pipeline/episode-pipeline";
-import { produceEpisode } from "./pipeline/production-pipeline";
+import { closeExpiredRound, closeRoundAndGenerateEpisode, type EpisodeCloseResult } from "./pipeline/episode-pipeline";
+import { prepareEpisodePackage, publishEpisodePackage } from "./pipeline/publish-pipeline";
+import {
+  buildPackageContent,
+  createEpisodePublisher,
+  readPublicationPackage,
+  packageFingerprint,
+  type EpisodePublisher,
+  type PublicationPackage,
+} from "./publisher";
 import { generateEpisodeVideo, planEpisodeVisuals } from "./pipeline/video-pipeline";
 import { createVideoRenderer, type VideoRenderer } from "./renderer";
 import { createScriptGenerator, TemplateScriptGenerator, type ScriptGenerator } from "./script-generator";
 import { Mutex } from "./shared/mutex";
 import { systemClock, type Clock, type ServiceContext } from "./shared/context";
-import { conflict, notFound } from "./shared/errors";
+import { AppError, conflict, notFound } from "./shared/errors";
 import { JsonFileRepository } from "./storage/json-file-repository";
 import type { Repository } from "./storage/repository";
 import { castVote, openRound, previewRound, tallyVotes, type CastVoteInput, type NextRoundProposal } from "./voting";
@@ -23,7 +33,8 @@ export interface AppOptions {
   repo?: Repository;
   clock?: Clock;
   generator?: ScriptGenerator;
-  providers?: ProductionProviders;
+  /** Publisher (adaptér cílové platformy). Výchozí podle DRY_RUN: DryRunPublisher / YouTubePublisher. */
+  publisher?: (opts: { forceDryRun?: boolean }) => EpisodePublisher;
   tts?: TTSProvider;
   /** Vizuální knihovna – továrna, nový provider pro každý render. */
   assets?: () => VisualAssetProvider;
@@ -44,7 +55,30 @@ export interface StateSnapshot {
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
   tts: { provider: string; silent: boolean };
   video: { renderer: string; ok: boolean; detail: string; images: string; previewSeconds: number };
+  pipeline: PipelineStatus;
 }
+
+/** Stav automatizace a publikace – CLI `pipeline`, GET /api/pipeline, dashboard. */
+export interface PipelineStatus {
+  mode: "dry-run" | "live";
+  publisher: { name: string; ok: boolean; detail: string; missing: string[] };
+  requireApproval: boolean;
+  maxAttempts: number;
+  autoRunSec: number;
+  runs: PipelineView[];
+}
+
+/** Publikační balíček dílu: hotový (ze souborů) nebo náhled spočítaný z dat (bez videa). */
+export interface PackageInfo {
+  episodeId: string;
+  prepared: boolean;
+  /** Hotový balíček odpovídá aktuálnímu stavu dílu. */
+  fresh: boolean;
+  package: PublicationPackage | null;
+  preview: ReturnType<typeof buildPackageContent> | null;
+}
+
+type Trigger = { trigger?: string };
 
 /**
  * Fasáda aplikace (composition root): skládá úložiště, služby a integrace.
@@ -57,12 +91,16 @@ export class SeriesApp {
   readonly tts: TTSProvider;
   readonly renderer: VideoRenderer;
   private readonly assets: () => VisualAssetProvider;
-  private readonly providers: ProductionProviders;
+  /** Záznamy běhů pipeline (stav dílu, pokusy, chyby, schválení, publikace). */
+  readonly runs: RunStore;
+  private readonly publisherFactory: (opts: { forceDryRun?: boolean }) => EpisodePublisher;
   private readonly lock = new Mutex();
   /** Díly, pro které právě běží namlouvání (ochrana proti dvojímu spuštění). */
   private readonly audioJobs = new Set<string>();
   /** Díly, pro které právě běží render videa. */
   private readonly videoJobs = new Set<string>();
+  /** Díly, pro které právě běží příprava balíčku nebo publikace. */
+  private readonly publishJobs = new Set<string>();
 
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
@@ -72,7 +110,8 @@ export class SeriesApp {
       clock: opts.clock ?? systemClock,
     };
     this.generator = opts.generator ?? createScriptGenerator(this.config);
-    this.providers = opts.providers ?? createProviders(this.config);
+    this.publisherFactory = opts.publisher ?? ((o) => createEpisodePublisher(this.config, o));
+    this.runs = new RunStore(this.ctx, (fn) => this.lock.run(fn), () => ({ dryRun: this.config.publish.dryRun, settings: this.config.publish.settings }));
     this.tts = opts.tts ?? createTTSProvider(this.config);
     this.renderer = opts.renderer ?? createVideoRenderer(this.config);
     this.assets = opts.assets ?? (() => createVisualAssetProvider(this.config));
@@ -95,12 +134,13 @@ export class SeriesApp {
 
   async snapshot(): Promise<StateSnapshot> {
     const { repo } = this.ctx;
-    const [world, characters, episodes, voters, render] = await Promise.all([
+    const [world, characters, episodes, voters, render, pipeline] = await Promise.all([
       repo.getWorld(),
       repo.getCharacters(),
       repo.listEpisodes(),
       repo.getVoters(),
       this.renderer.check(),
+      this.pipelineStatus(),
     ]);
     const active = world.activeRoundId ? await repo.getRound(world.activeRoundId) : null;
     return {
@@ -133,6 +173,7 @@ export class SeriesApp {
         images: this.assets().name,
         previewSeconds: this.config.visual.preview.seconds,
       },
+      pipeline,
     };
   }
 
@@ -175,30 +216,86 @@ export class SeriesApp {
   openRound(input: NextRoundProposal) {
     return this.lock.run(() => openRound(this.ctx, input));
   }
-  /** „Uzavřít kolo a vygenerovat další díl“ (bez roundId = aktivní kolo). */
-  closeRoundAndGenerate(opts: { roundId?: string } = {}) {
-    return this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), opts));
+  /** „Uzavřít kolo a vygenerovat další díl“ (bez roundId = aktivní kolo). Zapisuje stav běhu dílu. */
+  async closeRoundAndGenerate(opts: { roundId?: string } & Trigger = {}): Promise<EpisodeCloseResult> {
+    const round = await this.roundToClose(opts.roundId);
+    // Neexistující / už uzavřené kolo: srozumitelná chyba bez zápisu do běhu dílu
+    if (!round || round.status !== "open") return this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), opts));
+    return this.trackClose(round.forEpisode, opts.trigger, () => this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), { roundId: round.id })));
   }
-  /** Uzavře aktivní kolo, pokud mu vypršel čas. Volá ho plánovač serveru / `cli tick`. */
-  closeExpiredRound() {
-    return this.lock.run(() => closeExpiredRound(this.ctx, this.pipelineDeps()));
+  /** Uzavře aktivní kolo, pokud mu vypršel čas. Volá ho plánovač serveru / `cli tick` / run-pipeline. */
+  async closeExpiredRound(opts: Trigger = {}): Promise<EpisodeCloseResult | null> {
+    const round = await this.roundToClose();
+    if (!round || round.status !== "open" || this.ctx.clock().toISOString() < round.closesAt) return null;
+    return this.trackClose(round.forEpisode, opts.trigger, () => this.lock.run(() => closeExpiredRound(this.ctx, this.pipelineDeps())));
+  }
+  private async roundToClose(roundId?: string) {
+    const id = roundId ?? (await this.ctx.repo.getWorld()).activeRoundId;
+    return id ? this.ctx.repo.getRound(id) : null;
+  }
+  /** Uzavření kola a scénář jsou jedna transakce: buď obojí hotové, nebo selže krok „Scénář“. */
+  private async trackClose<T extends EpisodeCloseResult | null>(n: number, trigger: string | undefined, fn: () => Promise<T>): Promise<T> {
+    const t = trigger ?? "manual";
+    await this.runs.started(n, "script", t, "Uzavření kola a generování scénáře");
+    let result: T;
+    try {
+      result = await fn();
+    } catch (err) {
+      await this.runs.failed(n, "script", t, err).catch(() => undefined);
+      throw err;
+    }
+    const closed = result ? `Kolo ${result.closedRound.id} uzavřeno` : "Kolo už uzavřel jiný běh";
+    await this.runs.succeeded(n, "close_voting", t, closed);
+    await this.runs.succeeded(n, "script", t, result ? `„${result.episode.title}“ (${result.episode.generatedBy.mode})` : closed);
+    return result;
   }
   private pipelineDeps() {
     const fallback = this.config.fallbackOnError && this.generator.mode !== "template" ? new TemplateScriptGenerator() : null;
     return { generator: this.generator, fallback };
   }
+
+  /**
+   * Zapíše průběh kroku do běhu dílu: started → done / failed (s důvodem).
+   * Volat MIMO zámek aplikace – zápisy RunStore zámek používají.
+   */
+  private async track<T>(episodeId: string, step: PipelineStep, trigger: string | undefined, fn: () => Promise<T>, note: (r: T) => string): Promise<T> {
+    const n = await this.episodeNumberOf(episodeId);
+    const t = trigger ?? "manual";
+    await this.runs.started(n, step, t);
+    let result: T;
+    try {
+      result = await fn();
+    } catch (err) {
+      await this.runs.failed(n, step, t, err).catch(() => undefined);
+      throw err;
+    }
+    await this.runs.succeeded(n, step, t, note(result));
+    return result;
+  }
+
+  async episodeNumberOf(episodeId: string): Promise<number> {
+    const ep = await this.ctx.repo.getEpisode(episodeId);
+    if (ep) return ep.episodeNumber;
+    const m = /^ep-(\d+)$/.exec(episodeId);
+    if (m) return Number(m[1]);
+    throw notFound(`Díl ${episodeId}`);
+  }
+
   /**
    * „Vygenerovat audio pro epizodu“. Namlouvání běží mimo zámek (trvá dlouho),
    * uložení výsledku pod zámkem.
    */
-  async generateEpisodeAudio(episodeId: string, opts: { onProgress?: (done: number, total: number) => void } = {}) {
+  async generateEpisodeAudio(episodeId: string, opts: { onProgress?: (done: number, total: number) => void } & Trigger = {}) {
     if (this.audioJobs.has(episodeId)) throw conflict(`Audio pro ${episodeId} se už generuje.`, "audio_in_progress");
     this.audioJobs.add(episodeId);
     try {
-      return await generateEpisodeAudio(this.ctx, this.tts, episodeId, {
-        onProgress: opts.onProgress,
-        runExclusive: (fn) => this.lock.run(fn),
-      });
+      return await this.track(
+        episodeId,
+        "audio",
+        opts.trigger,
+        () => generateEpisodeAudio(this.ctx, this.tts, episodeId, { onProgress: opts.onProgress, runExclusive: (fn) => this.lock.run(fn) }),
+        (ep) => `${ep.audio?.lines ?? 0} replik, ${formatTime(ep.audio?.totalDurationSeconds ?? 0)} (${ep.audio?.provider ?? "?"})`,
+      );
     } finally {
       this.audioJobs.delete(episodeId);
     }
@@ -209,31 +306,206 @@ export class SeriesApp {
   }
   /**
    * „Vygenerovat vizuály a vyrenderovat video“ (preview = rychlý náhled). Render běží mimo zámek,
-   * uložení výsledku pod zámkem. Chybí-li audio, nejdřív se vygeneruje.
+   * uložení výsledku pod zámkem. Chybí-li audio, nejdřív se vygeneruje. Celý render se zapisuje do běhu dílu.
    */
   async renderEpisodeVideo(
     episodeId: string,
-    opts: { preview?: boolean; seconds?: number; from?: number; onProgress?: (fraction: number, stage: string) => void } = {},
+    opts: { preview?: boolean; seconds?: number; from?: number; onProgress?: (fraction: number, stage: string) => void } & Trigger = {},
   ) {
     if (this.videoJobs.has(episodeId)) throw conflict(`Video pro ${episodeId} se už renderuje.`, "video_in_progress");
     this.videoJobs.add(episodeId);
     try {
       const episode = await this.getEpisode(episodeId);
-      if (!episode.audio) await this.generateEpisodeAudio(episodeId);
-      return await generateEpisodeVideo(this.ctx, { assets: this.assets, renderer: this.renderer }, episodeId, {
-        ...opts,
-        runExclusive: (fn) => this.lock.run(fn),
+      if (!episode.audio) await this.generateEpisodeAudio(episodeId, { trigger: opts.trigger });
+      const render = () =>
+        generateEpisodeVideo(this.ctx, { assets: this.assets, renderer: this.renderer }, episodeId, { ...opts, runExclusive: (fn) => this.lock.run(fn) });
+      if (opts.preview) return await render();
+      return await this.track(episodeId, "video", opts.trigger, render, (ep) => {
+        const v = ep.video?.full;
+        return v ? `${v.width}×${v.height}, ${formatTime(v.durationSeconds)}` : "video hotové";
       });
     } finally {
       this.videoJobs.delete(episodeId);
     }
   }
-  /** Celá produkce: audio → vizuály a video → publikace (chybějící kroky se doplní). */
-  async produceEpisode(episodeId: string) {
+
+  // ── publikace (krok 5) ──
+
+  /** Publisher podle režimu (DRY_RUN) – `forceDryRun` vynutí DryRunPublisher i v živém režimu. */
+  publisher(opts: { forceDryRun?: boolean } = {}): EpisodePublisher {
+    return this.publisherFactory(opts);
+  }
+
+  /** Připraví publikační balíček (metadata, kapitoly, klipy, náhled, report kvality). Nic nenahrává. */
+  async preparePublication(episodeId: string, opts: Trigger = {}): Promise<PublicationPackage> {
+    return this.publishJob(episodeId, () =>
+      this.track(
+        episodeId,
+        "package",
+        opts.trigger,
+        () => prepareEpisodePackage(this.ctx, episodeId, { runExclusive: (fn) => this.lock.run(fn) }),
+        (pkg) => `${pkg.chapters.chapters.length} kapitol, ${pkg.clips.length} klipů, kvalita ${pkg.quality.status}`,
+      ),
+    );
+  }
+
+  /** Hotový balíček, nebo náhled metadat/kapitol/klipů spočítaný z dat (funguje i bez videa). */
+  async getPublicationPackage(episodeId: string): Promise<PackageInfo> {
     const episode = await this.getEpisode(episodeId);
-    if (!episode.audio) await this.generateEpisodeAudio(episodeId);
-    if (!(await this.getEpisode(episodeId)).video?.full) await this.renderEpisodeVideo(episodeId);
-    return this.lock.run(() => produceEpisode(this.ctx, this.providers, episodeId));
+    const settings = this.config.publish.settings;
+    const pkg = await readPublicationPackage(this.config.outputDir, episodeId);
+    const fresh = Boolean(pkg && pkg.fingerprint === packageFingerprint(episode, settings));
+    if (pkg) return { episodeId, prepared: true, fresh, package: pkg, preview: null };
+    const [world, characters, round] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters(), this.ctx.repo.getRound(episode.basedOn.roundId)]);
+    return { episodeId, prepared: false, fresh: false, package: null, preview: buildPackageContent({ episode, world, characters, round, settings }) };
+  }
+
+  /** Schválení aktuálního balíčku k publikaci (člověkem). */
+  async approveEpisode(episodeId: string, opts: { by?: string; note?: string | null } & Trigger = {}): Promise<PipelineView> {
+    return this.runs.decide(await this.episodeNumberOf(episodeId), "approved", opts.by?.trim() || "editor", opts.note?.trim() || null, opts.trigger ?? "manual");
+  }
+  /** Zamítnutí balíčku – díl zůstane čekat; po úpravě (nový balíček) se schvaluje znovu. */
+  async rejectEpisode(episodeId: string, opts: { by?: string; note?: string | null } & Trigger = {}): Promise<PipelineView> {
+    return this.runs.decide(await this.episodeNumberOf(episodeId), "rejected", opts.by?.trim() || "editor", opts.note?.trim() || null, opts.trigger ?? "manual");
+  }
+
+  /**
+   * Publikace přes adaptér. DRY_RUN=true (výchozí) → DryRunPublisher uloží účtenku, nic nenahraje.
+   * Živá publikace: DRY_RUN=false + schválení + kontrola kvality + přihlašovací údaje.
+   */
+  async publishEpisode(episodeId: string, opts: { forceDryRun?: boolean } & Trigger = {}): Promise<{ publication: Publication; view: PipelineView }> {
+    const publisher = this.publisher({ forceDryRun: opts.forceDryRun });
+    const n = await this.episodeNumberOf(episodeId);
+    const t = opts.trigger ?? "manual";
+    return this.publishJob(episodeId, async () => {
+      const f = await this.runs.facts(n);
+      if (!f.episode) throw notFound(`Díl ${episodeId}`);
+      if (f.run?.publication && !f.run.publication.dryRun) {
+        throw conflict(`Díl ${episodeId} už je zveřejněný (${f.run.publication.url ?? f.run.publication.externalId}). Nové nahrání by vytvořilo duplicitní video.`, "already_published");
+      }
+      // Nesplněné předpoklady nejsou selhání kroku – jen odmítnutí (stav běhu se nemění).
+      if (!isStepDone("package", f)) {
+        throw conflict(`Díl ${episodeId} nemá aktuální publikační balíček – nejdřív ho připrav (npm run cli -- package ${episodeId}).`, "package_stale");
+      }
+      if (!isStepDone("approval", f)) {
+        throw new AppError(`Díl ${episodeId} čeká na schválení (npm run cli -- approve ${episodeId}).`, 409, "approval_required");
+      }
+      await this.runs.started(n, "publish", t, `${publisher.name}${publisher.dryRun ? " (dry-run)" : ""}`);
+      try {
+        const { publication } = await publishEpisodePackage(this.ctx, publisher, episodeId, {
+          approved: isStepDone("approval", f),
+          currentFingerprint: f.currentFingerprint!,
+          runExclusive: (fn) => this.lock.run(fn),
+        });
+        const view = await this.runs.recordPublication(n, publication, t);
+        return { publication, view };
+      } catch (err) {
+        await this.runs.failed(n, "publish", t, err).catch(() => undefined);
+        throw err;
+      }
+    });
+  }
+
+  private async publishJob<T>(episodeId: string, fn: () => Promise<T>): Promise<T> {
+    if (this.publishJobs.has(episodeId)) throw conflict(`Pro ${episodeId} už běží příprava balíčku nebo publikace.`, "publish_in_progress");
+    this.publishJobs.add(episodeId);
+    try {
+      return await fn();
+    } finally {
+      this.publishJobs.delete(episodeId);
+    }
+  }
+
+  // ── automatizace ──
+
+  async pipelineStatus(): Promise<PipelineStatus> {
+    const publisher = this.publisher();
+    const [check, runs] = await Promise.all([publisher.check(), this.runs.list()]);
+    const s = this.config.publish.settings.pipeline;
+    return {
+      mode: this.config.publish.dryRun ? "dry-run" : "live",
+      publisher: { name: publisher.name, ok: check.ok, detail: check.detail, missing: check.missing },
+      requireApproval: s.requireApproval,
+      maxAttempts: s.maxAttempts,
+      autoRunSec: this.config.automation.autoRunSec,
+      runs,
+    };
+  }
+  pipelineView(episodeId: string) {
+    return this.episodeNumberOf(episodeId).then((n) => this.runs.view(n));
+  }
+
+  /**
+   * `run-pipeline`: posune díly tak daleko, jak to jde bez člověka (hotové kroky přeskočí,
+   * selhaný zopakuje, u schválení se zastaví). Mezi procesy chráněno souborovým zámkem.
+   */
+  async runPipeline(opts: Partial<RunOptions> = {}): Promise<RunReport> {
+    const trigger = opts.trigger ?? this.config.automation.trigger ?? "manual";
+    const settings = this.config.publish.settings.pipeline;
+    const lock = await acquireRunLock(this.config.dataDir, { staleMinutes: settings.lockStaleMinutes, trigger });
+    try {
+      return await runPipeline(
+        {
+          store: this.runs,
+          dryRun: this.config.publish.dryRun,
+          maxAttempts: settings.maxAttempts,
+          episodeNumberOf: (id) => this.episodeNumberOf(id),
+          closeRound: async ({ onlyExpired, trigger: t }) => {
+            const world = await this.ctx.repo.getWorld();
+            if (!world.activeRoundId) return null;
+            const r = onlyExpired ? await this.closeExpiredRound({ trigger: t }) : await this.closeRoundAndGenerate({ trigger: t });
+            return r ? { roundId: r.closedRound.id, episodeId: r.episode.id, episodeNumber: r.episode.episodeNumber } : null;
+          },
+          run: async (step, id, t) => {
+            switch (step) {
+              case "audio": {
+                const ep = await this.generateEpisodeAudio(id, { trigger: t });
+                return `${ep.audio?.lines ?? 0} replik, ${formatTime(ep.audio?.totalDurationSeconds ?? 0)}`;
+              }
+              case "video": {
+                const v = (await this.renderEpisodeVideo(id, { trigger: t })).video?.full;
+                return v ? `${v.path} (${formatTime(v.durationSeconds)})` : "video hotové";
+              }
+              case "package": {
+                const pkg = await this.preparePublication(id, { trigger: t });
+                return `${pkg.files.dir} – ${pkg.chapters.chapters.length} kapitol, ${pkg.clips.length} klipů, kvalita ${pkg.quality.status}`;
+              }
+              case "publish": {
+                const { publication } = await this.publishEpisode(id, { trigger: t });
+                return publication.url ?? publication.receiptPath ?? publication.note ?? "zveřejněno";
+              }
+            }
+          },
+        },
+        { ...opts, trigger },
+      );
+    } finally {
+      await lock.release();
+    }
+  }
+
+  /**
+   * Zopakuje selhaný krok (bez limitu automatických pokusů) a pokračuje dál.
+   * Hotové části zůstávají – nic se zbytečně nepřegeneruje.
+   */
+  async retryEpisode(episodeId?: string, opts: Trigger = {}): Promise<RunReport> {
+    const trigger = opts.trigger ?? "manual";
+    let id = episodeId;
+    if (!id) {
+      const failed = (await this.runs.list()).find((v) => v.stage === "failed");
+      if (!failed) throw conflict("Žádný díl nemá selhaný krok.", "nothing_to_retry");
+      id = failed.episodeId ?? `ep-${String(failed.episodeNumber).padStart(3, "0")}`;
+    }
+    const view = await this.runs.view(await this.episodeNumberOf(id));
+    if (view.failure && (view.failure.step === "script" || view.failure.step === "close_voting")) {
+      return this.runPipeline({ closeNow: true, retry: true, trigger });
+    }
+    return this.runPipeline({ episodeId: id, retry: true, trigger });
+  }
+
+  /** Celá produkce jednoho dílu (zkratka pro run-pipeline <id>): audio → video → balíček → (schválení) → publikace. */
+  produceEpisode(episodeId: string, opts: Trigger = {}) {
+    return this.runPipeline({ episodeId, trigger: opts.trigger ?? "manual" });
   }
   reset() {
     return this.lock.run(async () => {

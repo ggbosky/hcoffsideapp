@@ -9,10 +9,13 @@ import { z } from "zod";
 import { AudioConfigSchema, AudioManifestSchema } from "../src/audio";
 import { EconomyConfigSchema } from "../src/economy";
 import { VisualConfigSchema } from "../src/visual/config";
+import { PublishConfigSchema } from "../src/publisher/config";
 import {
   CharacterListSchema,
   CharacterSchema,
   EpisodeScriptSchema,
+  PipelineRunListSchema,
+  PipelineRunSchema,
   RoundEvaluationSchema,
   VoterListSchema,
   VotingRoundListSchema,
@@ -34,6 +37,9 @@ const schemas: Record<string, z.ZodType> = {
   "audio-config": AudioConfigSchema,
   "audio-manifest": AudioManifestSchema,
   "visual-config": VisualConfigSchema,
+  "publish-config": PublishConfigSchema,
+  "pipeline-run": PipelineRunSchema,
+  "pipeline-runs": PipelineRunListSchema,
 };
 
 await mkdir(OUT, { recursive: true });

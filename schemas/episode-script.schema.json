@@ -519,7 +519,7 @@
             "published",
             "failed"
           ],
-          "description": "prepared = podklady připraveny (stuby), produced = video hotové, published = zveřejněno"
+          "description": "prepared = audio hotové, produced = video hotové, published = zveřejněno (ne dry-run); podrobný stav běhu je v PipelineRun"
         },
         "steps": {
           "type": "array",
@@ -532,6 +532,7 @@
                   "audio",
                   "visual",
                   "render",
+                  "package",
                   "publish"
                 ]
               },

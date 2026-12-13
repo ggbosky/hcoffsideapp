@@ -8,7 +8,7 @@ import { clipCues, probeMp4, toSrt, toVtt, type AudioCueInput, type VideoRendere
 import { AppError, conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 import { buildEpisodeVisualPlan, composeLayers, type ComposeResult, type EpisodeVisualPlan, type VisualAssetProvider } from "../visual";
-import { episodeOutputDir } from "./production-pipeline";
+import { episodeOutputDir } from "./paths";
 
 export interface VideoDeps {
   /** Nový provider pro každý běh (limit generování a upozornění platí na jeden render). */

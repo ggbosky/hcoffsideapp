@@ -101,6 +101,13 @@ export function writeFileSync(p: string, data: string | Uint8Array): void {
   persistPut(abs, d);
 }
 
+export function statSync(p: string) {
+  const abs = resolve(p);
+  const data = files.get(abs);
+  if (!data && !dirs.has(abs)) throw enoent(abs, "stat");
+  return { size: data?.length ?? 0, isFile: () => Boolean(data), isDirectory: () => !data };
+}
+
 export function mkdirSync(p: string): void {
   mkdirp(resolve(p));
 }
@@ -180,8 +187,11 @@ export async function stat(p: string) {
   return { size: data?.length ?? 0, isFile: () => Boolean(data), isDirectory: () => !data };
 }
 
-export async function open(p: string, _flags?: string) {
+export async function open(p: string, flags?: string) {
   const abs = resolve(p);
+  // "wx" = vytvořit, jen pokud neexistuje (zámek pipeline)
+  if (flags === "wx" && files.has(abs)) throw Object.assign(new Error(`EEXIST: file already exists, open '${abs}'`), { code: "EEXIST" });
+  if (flags === "wx") writeFileSync(abs, "");
   return {
     writeFile: async (data: string | Uint8Array) => writeFileSync(abs, data),
     readFile: async (opt?: unknown) => readFileSync(abs, opt),
@@ -197,4 +207,4 @@ export async function copyFile(from: string, to: string) {
 }
 
 export const promises = { readFile, writeFile, mkdir, rm, rename, readdir, stat, open, copyFile };
-export default { existsSync, readFileSync, writeFileSync, mkdirSync, promises };
+export default { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, promises };

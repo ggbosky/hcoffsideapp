@@ -7,6 +7,7 @@ import type { VoteOption, VotingRound, WorldState } from "../src/domain";
 import type { TTSProvider } from "../src/audio";
 import type { VideoRenderer } from "../src/renderer";
 import type { VisualAssetProvider } from "../src/visual";
+import type { EpisodePublisher } from "../src/publisher";
 import { TemplateScriptGenerator, type ScriptGenerator } from "../src/script-generator";
 
 export const SEED_DIR = path.resolve("data/seed");
@@ -20,6 +21,7 @@ export async function createTestApp(
     tts?: TTSProvider;
     assets?: () => VisualAssetProvider;
     renderer?: VideoRenderer;
+    publisher?: (opts: { forceDryRun?: boolean }) => EpisodePublisher;
   } = {},
 ) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "hc-offside-test-"));
@@ -38,6 +40,12 @@ export async function createTestApp(
       preview: { ...base.visual.preview, width: 192, height: 108, fps: 8, preset: "ultrafast", seconds: 4 },
       assets: { ...base.visual.assets, storyboardWidth: 160 },
     },
+    // Testy běží vždy v dry-run režimu (nezávisle na .env) a s malým náhledovým obrázkem.
+    publish: {
+      ...base.publish,
+      dryRun: true,
+      settings: { ...base.publish.settings, thumbnail: { width: 320, height: 180 } },
+    },
     ...opts.config,
   };
   const app = new SeriesApp({
@@ -47,6 +55,7 @@ export async function createTestApp(
     tts: opts.tts,
     assets: opts.assets,
     renderer: opts.renderer,
+    publisher: opts.publisher,
   });
   await app.init();
   return { app, dir, clock };

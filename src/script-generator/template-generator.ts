@@ -158,7 +158,9 @@ export class TemplateScriptGenerator implements ScriptGenerator {
     const ids = (...cs: Character[]) => [...new Set(cs.map((c) => c.id))];
 
     const moneyLine = funded
-      ? `Zaplatili jsme ${ev.spent} ${cur}.${delta > 0 ? ` Přibylo ${delta}.` : ""} V kase je ${balance}.`
+      ? ev.spent > 0
+        ? `Zaplatili jsme ${ev.spent} ${cur}.${delta > 0 ? ` Přibylo ${delta}.` : ""} V kase je ${balance}.`
+        : `${delta > 0 ? `Do kasy přibylo ${delta} ${cur}.` : "Nestálo nás to ani puk."} V kase je ${balance}.`
       : `Chybělo nám ${ev.shortfall} ${cur}. Musíme improvizovat.`;
 
     const used = new Set(world.decisionHistory.map((d) => d.question));

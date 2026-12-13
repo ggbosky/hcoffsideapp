@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "episodeId": "ep-002",
+  "episodeNumber": 2,
+  "series": "HC Offside",
+  "createdAt": "2026-12-13T20:46:17.390Z",
+  "fingerprint": "46c44f5525e9b6c4",
+  "metadata": {
+    "title": "Prodat Ivana Zlatému Puku | HC Offside – díl 2",
+    "titleVariants": [
+      "Prodat Ivana Zlatému Puku | HC Offside – díl 2",
+      "Prodat Ivana Zlatému Puku (HC Offside #2)",
+      "Fanoušci rozhodli: Prodat Ivana Zlatému Puku | HC Offside"
+    ],
+    "description": "Klub HC Offside uskuteční rozhodnutí „Prodat Ivana Zlatému Puku“ a čelí novému dilematu.\n\nKomunita rozhodla: Prodat Ivana Zlatému Puku. Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim. Do kasy přibylo 150 puků. V kase je 323. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.\n\n🗳 CO ROZHODLI FANOUŠCI\nRudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?\n• A) Udržet Ivana a zaplatit mu odměnu – 47 % (28 b., 12 hl.)\n✔ B) Prodat Ivana Zlatému Puku – 53 % (31 b., 11 hl.)\nRozhodnutí kasu nic nestálo.\n\n💰 KLUBOVÁ KASA: 323 puků (celkem od fanoušků 323 puků)\n🏆 V tomto díle odemčeno: Nové dresy\n⬜ Další milník: Zájezd na turnaj v Tatrách – chybí 177 puků\n\n⏱ KAPITOLY\n0:00 Zimní stadion Dolní Lhota: Klub se probouzí do dne, kdy se…\n0:18 Šatna domácích: Rozhodnutí se projevuje naplno\n0:36 Aréna HC Zlatý Puk: Večerní porada\n0:53 Zimní stadion Dolní Lhota: Cliffhanger\n1:06 Hlasování: Rolba Božena definitivně stávkuje\n\n👉 HLASUJ O DALŠÍM DÍLU: Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?\nA) Koupit novou (použitou) rolbu (stojí 250 puků)\nB) Celý tým s hadicí a koštětem (zdarma)\nNapiš do komentáře písmeno své volby!\n\nDěj seriálu HC Offside řídí fanoušci hlasováním. Scénář, hlasy i obraz vznikají s pomocí AI.\n\n#HCOffside #hokej #animace #hlasuj",
+    "tags": [
+      "HC Offside",
+      "animovaný seriál",
+      "hokej",
+      "interaktivní seriál",
+      "hlasování fanoušků",
+      "komedie",
+      "amatérský hokej",
+      "HC Offside díl 2",
+      "Bohouš",
+      "Dáša",
+      "Mirek",
+      "Offík",
+      "Ruda",
+      "Zimní stadion Dolní Lhota",
+      "Šatna domácích",
+      "Aréna HC Zlatý Puk"
+    ],
+    "hashtags": [
+      "#HCOffside",
+      "#hokej",
+      "#animace",
+      "#hlasuj"
+    ],
+    "language": "cs",
+    "vote": {
+      "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
+      "winner": {
+        "optionId": "B",
+        "label": "Prodat Ivana Zlatému Puku",
+        "sharePercent": 53
+      },
+      "options": [
+        {
+          "optionId": "A",
+          "label": "Udržet Ivana a zaplatit mu odměnu",
+          "weight": 28,
+          "votes": 12,
+          "sharePercent": 47
+        },
+        {
+          "optionId": "B",
+          "label": "Prodat Ivana Zlatému Puku",
+          "weight": 31,
+          "votes": 11,
+          "sharePercent": 53
+        }
+      ],
+      "totalWeight": 59,
+      "totalVotes": 23,
+      "method": "majority",
+      "outcome": "funded",
+      "appliedLabel": "Prodat Ivana Zlatému Puku",
+      "cost": 0,
+      "spent": 0,
+      "shortfall": 0
+    },
+    "treasury": {
+      "currency": "puků",
+      "balanceAfterDecision": 323,
+      "totalRaised": 323,
+      "milestonesReached": [
+        {
+          "title": "Nové dresy",
+          "episode": 1
+        }
+      ],
+      "reachedThisEpisode": [
+        "Nové dresy"
+      ],
+      "next": {
+        "title": "Zájezd na turnaj v Tatrách",
+        "threshold": 500,
+        "missing": 177
+      }
+    },
+    "nextVote": {
+      "question": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Koupit novou (použitou) rolbu",
+          "cost": 250
+        },
+        {
+          "id": "B",
+          "label": "Celý tým s hadicí a koštětem",
+          "cost": 0
+        }
+      ]
+    },
+    "social": {
+      "short": "🏒 HC Offside #2: Prodat Ivana Zlatému Puku. Fanoušci rozhodli. Teď rozhoduješ ty: Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? #HCOffside #hokej #animace",
+      "caption": "Prodat Ivana Zlatému Puku 🏒\n\n„Puk je kulatej… teda placatej, ale chápete.“ – Bohouš\n\nCo dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? A) Koupit novou (použitou) rolbu / B) Celý tým s hadicí a koštětem\n\n#HCOffside #hokej #animace #hlasuj",
+      "community": "📺 Nový díl HC Offside: Prodat Ivana Zlatému Puku\nKlub HC Offside uskuteční rozhodnutí „Prodat Ivana Zlatému Puku“ a čelí novému dilematu.\nMinule jste rozhodli: Prodat Ivana Zlatému Puku.\n💰 V kase je 323 puků. Do milníku „Zájezd na turnaj v Tatrách“ chybí 177 puků.\n🗳 Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?\nA) Koupit novou (použitou) rolbu – 250 puků\nB) Celý tým s hadicí a koštětem – zdarma\n🎬 Nejlepší momenty: 0:08 „Puk je kulatej… teda placatej, ale chápete.“ – Bohouš · 0:35 „Dobře, tak to uděláme pořádně.“ – Dáša"
+    },
+    "warnings": []
+  },
+  "chapters": {
+    "chapters": [
+      {
+        "startTimeSeconds": 0,
+        "title": "Zimní stadion Dolní Lhota: Klub se probouzí do dne, kdy se…",
+        "kind": "story",
+        "sceneNumbers": [
+          1
+        ],
+        "locationId": "zimni-stadion",
+        "durationSeconds": 18.994,
+        "timestamp": "0:00"
+      },
+      {
+        "startTimeSeconds": 18.994,
+        "title": "Šatna domácích: Rozhodnutí se projevuje naplno",
+        "kind": "story",
+        "sceneNumbers": [
+          2
+        ],
+        "locationId": "satna",
+        "durationSeconds": 17.108,
+        "timestamp": "0:18"
+      },
+      {
+        "startTimeSeconds": 36.102,
+        "title": "Aréna HC Zlatý Puk: Večerní porada",
+        "kind": "story",
+        "sceneNumbers": [
+          3
+        ],
+        "locationId": "stadion-zlaty-puk",
+        "durationSeconds": 16.905,
+        "timestamp": "0:36"
+      },
+      {
+        "startTimeSeconds": 53.007,
+        "title": "Zimní stadion Dolní Lhota: Cliffhanger",
+        "kind": "story",
+        "sceneNumbers": [
+          4
+        ],
+        "locationId": "zimni-stadion",
+        "durationSeconds": 13.429,
+        "timestamp": "0:53"
+      },
+      {
+        "startTimeSeconds": 66.436,
+        "title": "Hlasování: Rolba Božena definitivně stávkuje",
+        "kind": "vote",
+        "sceneNumbers": [],
+        "locationId": null,
+        "durationSeconds": 13.036,
+        "timestamp": "1:06"
+      }
+    ],
+    "valid": true,
+    "measured": true,
+    "warnings": []
+  },
+  "clips": [
+    {
+      "title": "„Puk je kulatej… teda placatej, ale chápete.“ – Bohouš",
+      "sceneNumber": 1,
+      "shotNumbers": [
+        2,
+        3
+      ],
+      "startTimeSeconds": 8.964,
+      "durationSeconds": 10.63,
+      "endTimeSeconds": 19.594,
+      "score": 2.61,
+      "reasons": [
+        "jde o peníze / rozhodnutí",
+        "silná emoce",
+        "výměna replik",
+        "humor / pointa"
+      ],
+      "quote": {
+        "speaker": "Bohouš",
+        "text": "Puk je kulatej… teda placatej, ale chápete."
+      },
+      "id": "clip-01",
+      "file": "episodes/ep-002/publish/clips/clip-01.mp4"
+    },
+    {
+      "title": "„Dobře, tak to uděláme pořádně.“ – Dáša",
+      "sceneNumber": 3,
+      "shotNumbers": [
+        1,
+        2
+      ],
+      "startTimeSeconds": 35.802,
+      "durationSeconds": 17.805,
+      "endTimeSeconds": 53.607,
+      "score": 2.49,
+      "reasons": [
+        "jde o peníze / rozhodnutí",
+        "hláška postavy Dáša",
+        "výměna replik"
+      ],
+      "quote": {
+        "speaker": "Dáša",
+        "text": "Dobře, tak to uděláme pořádně."
+      },
+      "id": "clip-02",
+      "file": "episodes/ep-002/publish/clips/clip-02.mp4"
+    }
+  ],
+  "quality": {
+    "status": "warn",
+    "liveReady": false,
+    "checks": [
+      {
+        "id": "video.file",
+        "label": "Video dílu",
+        "status": "pass",
+        "detail": "episodes/ep-002/episode.mp4, 6.3 MB",
+        "blocksLive": false
+      },
+      {
+        "id": "video.tracks",
+        "label": "Stopy obrazu a zvuku",
+        "status": "pass",
+        "detail": "obraz: avc1, zvuk: mp4a",
+        "blocksLive": false
+      },
+      {
+        "id": "video.duration",
+        "label": "Délka videa = zvuková osa",
+        "status": "pass",
+        "detail": "video 79.48 s, audio 79.47 s (rozdíl 0.008 s, limit 0.2 s)",
+        "blocksLive": false
+      },
+      {
+        "id": "video.resolution",
+        "label": "Rozlišení",
+        "status": "pass",
+        "detail": "1920×1080",
+        "blocksLive": false
+      },
+      {
+        "id": "audio.voice",
+        "label": "Skutečné hlasy",
+        "status": "warn",
+        "detail": "Zvuk je tichý mock (mock) – naostro publikovat nelze, nastav ELEVENLABS_API_KEY a přegeneruj audio.",
+        "blocksLive": true
+      },
+      {
+        "id": "audio.length",
+        "label": "Délka dílu vůči cíli",
+        "status": "warn",
+        "detail": "79 s z cílových 480 s (17 %)",
+        "blocksLive": false
+      },
+      {
+        "id": "subtitles",
+        "label": "Titulky",
+        "status": "pass",
+        "detail": "15 titulků (episodes/ep-002/subtitles.srt)",
+        "blocksLive": false
+      },
+      {
+        "id": "visual.assets",
+        "label": "Obrázky postav a pozadí",
+        "status": "warn",
+        "detail": "17× zástupný obrázek – doplň knihovnu assets/ (nebo OPENAI_API_KEY) a video přerenderuj.",
+        "blocksLive": false
+      }
+    ],
+    "measured": {
+      "videoDurationSeconds": 79.48,
+      "audioDurationSeconds": 79.472,
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "sizeBytes": 6558907,
+      "audioPeakDbfs": null,
+      "audioRmsDbfs": null
+    }
+  },
+  "files": {
+    "dir": "episodes/ep-002/publish",
+    "video": "episodes/ep-002/episode.mp4",
+    "subtitles": "episodes/ep-002/subtitles.srt",
+    "thumbnail": "episodes/ep-002/publish/thumbnail.png",
+    "review": "episodes/ep-002/publish/review.md"
+  },
+  "warnings": []
+}

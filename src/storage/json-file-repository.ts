@@ -6,11 +6,13 @@ import {
   CharacterListSchema,
   CURRENT_SCHEMA_VERSION,
   EpisodeScriptSchema,
+  PipelineRunListSchema,
   VoterListSchema,
   VotingRoundListSchema,
   WorldStateSchema,
   type Character,
   type EpisodeScript,
+  type PipelineRun,
   type Voter,
   type VotingRound,
   type WorldState,
@@ -30,6 +32,9 @@ const SCHEMAS = {
   rounds: VotingRoundListSchema,
   voters: VoterListSchema,
 } as const;
+
+/** Stav běhů pipeline – nevzniká ze seedu; chybějící soubor = žádné záznamy. */
+const RUNS_FILE = "pipeline-runs.json";
 
 /** Journal rozpracované transakce – při pádu uprostřed zápisu se po restartu dokončí. */
 const JOURNAL = ".transaction.json";
@@ -121,6 +126,12 @@ export class JsonFileRepository implements Repository {
     return readValidated(file, EpisodeScriptSchema);
   }
 
+  async listRuns(): Promise<PipelineRun[]> {
+    const file = path.join(this.dataDir, RUNS_FILE);
+    if (!existsSync(file)) return [];
+    return readValidated(file, PipelineRunListSchema);
+  }
+
   async commit(changes: ChangeSet): Promise<void> {
     // 1) Validace všeho předem – nevalidní změna nezpůsobí žádný zápis.
     const writes: PendingWrite[] = [];
@@ -141,6 +152,16 @@ export class JsonFileRepository implements Repository {
     for (const ep of changes.episodes ?? []) {
       const valid = EpisodeScriptSchema.parse(ep);
       writes.push({ file: path.join("episodes", `${valid.id}.json`), content: serialize(valid) });
+    }
+    if (changes.runs?.length) {
+      const runs = await this.listRuns();
+      for (const r of changes.runs) {
+        const idx = runs.findIndex((x) => x.id === r.id);
+        if (idx >= 0) runs[idx] = r;
+        else runs.push(r);
+      }
+      runs.sort((a, b) => a.episodeNumber - b.episodeNumber);
+      writes.push({ file: RUNS_FILE, content: serialize(PipelineRunListSchema.parse(runs)) });
     }
     if (writes.length) await this.applyAtomically(writes);
   }

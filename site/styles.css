@@ -138,3 +138,31 @@ ul, ol { padding-left: 1.1rem; margin: 0; }
 details.plan { margin: 0.5rem 0; }
 details.plan summary { cursor: pointer; color: var(--accent); }
 .video-panel button[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Pipeline a publikace (krok 5) ── */
+button.danger { background: var(--danger); color: #fff; }
+.badge.dry { border-color: var(--accent); color: var(--accent); }
+.badge.live { border-color: var(--danger); color: var(--danger); }
+.pipeline-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.pipeline-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); }
+.pipeline-table td { padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pipeline-table a { color: var(--accent); }
+.row-failed td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.stepper { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0.4rem 0; padding: 0; }
+.stepper li { display: flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.stepper li.st-done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.stepper li.st-failed { color: var(--danger); border-color: var(--danger); }
+.stepper li.st-waiting { color: var(--gold); border-color: var(--gold); }
+.stepper li.st-running { color: var(--accent); border-color: var(--accent); }
+.row.wrap { margin: 0.5rem 0; }
+.publish-panel h5 { margin: 0.8rem 0 0.3rem; font-size: 0.9rem; }
+.pub-grid { display: grid; grid-template-columns: minmax(0, 320px) 1fr; gap: 1rem; align-items: start; margin-top: 0.6rem; }
+@media (max-width: 700px) { .pub-grid { grid-template-columns: 1fr; } }
+.pub-grid .thumb { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+.pub-title { font-size: 1.1rem; font-weight: 600; margin: 0.1rem 0 0.4rem; }
+.chapters, .clips, .quality { margin: 0.2rem 0; padding-left: 1.1rem; }
+.chapters li, .clips li, .quality li { margin: 0.25rem 0; }
+.clips { list-style: none; padding-left: 0; }
+pre.desc { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.85rem; max-height: 22rem; overflow: auto; }
+code { background: var(--panel-2); padding: 0 0.3rem; border-radius: 4px; }
+.pub-grid.no-thumb { grid-template-columns: 1fr; }

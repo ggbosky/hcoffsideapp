@@ -4,11 +4,12 @@
  * Stejný kód jako server (SeriesApp, hlasování, kasa, generátor scénářů, zvukové studio),
  * jen místo disku je souborový systém v paměti (+ IndexedDB) a místo HTTP serveru
  * zachytáváme `fetch("/api/…")` a voláme stejný router jako server.
- * Režim: šablonový generátor (offline) a mock TTS (tiché klipy).
+ * Režim: šablonový generátor (offline), mock TTS (tiché klipy) a DRY_RUN (publikace nic nenahrává).
  */
 import economy from "../../config/economy.json";
 import audio from "../../config/audio.json";
 import visual from "../../config/visual.json";
+import publish from "../../config/publish.json";
 import seedCharacters from "../../data/seed/characters.json";
 import seedRounds from "../../data/seed/rounds.json";
 import seedVoters from "../../data/seed/voters.json";
@@ -30,6 +31,7 @@ const bundled: Record<string, unknown> = {
   "config/economy.json": economy,
   "config/audio.json": audio,
   "config/visual.json": visual,
+  "config/publish.json": publish,
   "data/seed/world.json": seedWorld,
   "data/seed/characters.json": seedCharacters,
   "data/seed/rounds.json": seedRounds,
@@ -50,6 +52,7 @@ const ready = (async () => {
     TTS_PROVIDER: "mock",
     DATA_DIR: RUNTIME,
     OUTPUT_DIR: OUTPUT,
+    DRY_RUN: "true",
   });
   // Render videa potřebuje FFmpeg a nativní resvg – v prohlížeči jen srozumitelná hláška (vizuální plán funguje).
   const unavailable = "Render videa (FFmpeg) běží jen v lokální aplikaci – v ukázce na GitHub Pages je k dispozici vizuální plán dílu.";
@@ -68,7 +71,7 @@ const ready = (async () => {
 
   // Plánovač jako na serveru: kolo po termínu se samo uzavře a vznikne další díl.
   setInterval(() => {
-    app.closeExpiredRound().then(flush, (err: Error) => console.warn("Automatické uzavření kola:", err.message));
+    app.closeExpiredRound({ trigger: "scheduler" }).then(flush, (err: Error) => console.warn("Automatické uzavření kola:", err.message));
   }, 30_000);
 
   return { router: buildRouter(app), http };
@@ -101,7 +104,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 };
 
 // Přehrávače v dashboardu: soubor z paměťového FS → blob URL (obnoví se, když se soubor změní).
-const MIME: Record<string, string> = { wav: "audio/wav", mp3: "audio/mpeg", mp4: "video/mp4", png: "image/png", json: "application/json", srt: "text/plain", vtt: "text/vtt" };
+const MIME: Record<string, string> = { wav: "audio/wav", mp3: "audio/mpeg", mp4: "video/mp4", png: "image/png", json: "application/json", srt: "text/plain", vtt: "text/vtt", md: "text/markdown; charset=utf-8", txt: "text/plain; charset=utf-8" };
 const blobs = new Map<string, { version: number; url: string }>();
 window.HCO_DEMO = {
   outputDir: OUTPUT,

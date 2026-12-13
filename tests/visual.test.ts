@@ -397,9 +397,10 @@ describe.skipIf(!ffmpeg)("renderer: MP4 přes FFmpeg (lokální/testovací reži
     for (const f of ep.video!.storyboard) expect(existsSync(path.join(out, f.path))).toBe(true);
     expect(ep.video!.assets.placeholder).toBeGreaterThan(0);
 
-    // Celá produkce: video už existuje → jen publikace
-    const produced = await app.produceEpisode("ep-002");
-    expect(produced.production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "publish"]);
+    // Celá produkce: audio i video už existují → jen publikační balíček, pak čeká na schválení
+    const report = await app.produceEpisode("ep-002");
+    expect(report.episodes[0]!.steps.filter((s) => s.action === "done").map((s) => s.step)).toEqual(["package"]);
+    expect((await app.getEpisode("ep-002")).video?.full?.renderedAt).toBe(full.renderedAt);
   });
 });
 

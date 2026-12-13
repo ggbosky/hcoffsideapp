@@ -1,0 +1,49 @@
+{
+  "$schema": "../schemas/publish-config.schema.json",
+  "pipeline": {
+    "requireApproval": true,
+    "maxAttempts": 3,
+    "lockStaleMinutes": 180
+  },
+  "metadata": {
+    "titleTemplate": "{title} | {series} – díl {n}",
+    "language": "cs",
+    "baseTags": ["HC Offside", "animovaný seriál", "hokej", "interaktivní seriál", "hlasování fanoušků", "komedie", "amatérský hokej"],
+    "hashtags": ["#HCOffside", "#hokej", "#animace", "#hlasuj"],
+    "voteUrl": null,
+    "footer": "Děj seriálu HC Offside řídí fanoušci hlasováním. Scénář, hlasy i obraz vznikají s pomocí AI."
+  },
+  "chapters": {
+    "minChapterSec": 10,
+    "maxTitleChars": 60
+  },
+  "clips": {
+    "count": 3,
+    "minSec": 8,
+    "maxSec": 45,
+    "padBeforeSec": 0.3,
+    "padAfterSec": 0.6,
+    "render": true
+  },
+  "thumbnail": {
+    "width": 1280,
+    "height": 720
+  },
+  "quality": {
+    "minWidth": 1280,
+    "minHeight": 720,
+    "maxDriftSec": 0.2,
+    "minDurationRatio": 0.5
+  },
+  "youtube": {
+    "privacyStatus": "private",
+    "categoryId": "1",
+    "selfDeclaredMadeForKids": false,
+    "containsSyntheticMedia": true,
+    "notifySubscribers": false,
+    "uploadThumbnail": true,
+    "uploadCaptions": true,
+    "chunkSizeMb": 8,
+    "playlistId": null
+  }
+}

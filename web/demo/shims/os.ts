@@ -5,4 +5,5 @@ export const cpus = () => Array.from({ length: cores() }, () => ({ model: "brows
 export const tmpdir = () => "/tmp";
 export const platform = () => "browser";
 export const EOL = "\n";
-export default { availableParallelism, cpus, tmpdir, platform, EOL };
+export const hostname = () => "browser";
+export default { availableParallelism, cpus, tmpdir, platform, EOL, hostname };

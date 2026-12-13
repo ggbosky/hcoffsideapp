@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
+import { loadPublishConfig, type PublishConfig } from "./publisher/config";
 import { loadVisualConfig, type VisualConfig } from "./visual/config";
 
 // Načti .env, pokud existuje (Node >= 22, bez externí závislosti). Existující proměnné se nepřepisují.
@@ -50,9 +51,34 @@ export interface AppConfig {
     /** Kolik segmentů renderovat souběžně; null = automaticky podle počtu jader. */
     jobs: number | null;
   };
-  providers: {
-    publisher: string;
+  /** Publikace a automatizace (config/publish.json + proměnné prostředí). */
+  publish: {
+    /** true (výchozí) = nic se nenahrává, jen se uloží balíček a záznam, co by se odeslalo. */
+    dryRun: boolean;
+    /** Cílová platforma pro živou publikaci (DRY_RUN=false). */
+    target: "youtube";
+    settings: PublishConfig;
+    youtube: {
+      clientId: string | null;
+      clientSecret: string | null;
+      refreshToken: string | null;
+    };
   };
+  automation: {
+    /** Jak často server sám posouvá pipeline (s); 0 = vypnuto. */
+    autoRunSec: number;
+    /** Kdo spouští běh (zapisuje se do historie): cli | ui | scheduler | ci. */
+    trigger: string | null;
+  };
+}
+
+/** Pravda/nepravda z proměnné prostředí (true/1/yes/ano). */
+function bool(env: Env, key: string, fallback: boolean): boolean {
+  const raw = env[key]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (["true", "1", "yes", "ano", "on"].includes(raw)) return true;
+  if (["false", "0", "no", "ne", "off"].includes(raw)) return false;
+  throw new Error(`Proměnná ${key} musí být true/false (je "${env[key]}")`);
 }
 
 type Env = Record<string, string | undefined>;
@@ -107,8 +133,19 @@ export function loadConfig(env: Env = process.env): AppConfig {
       ffmpegPath: env.FFMPEG_PATH?.trim() || null,
       jobs: env.FFMPEG_JOBS?.trim() ? Math.max(1, Number.parseInt(env.FFMPEG_JOBS, 10) || 1) : null,
     },
-    providers: {
-      publisher: env.PUBLISHER?.trim() || "stub",
+    publish: {
+      dryRun: bool(env, "DRY_RUN", true),
+      target: oneOf(env, "PUBLISHER", ["youtube"] as const, "youtube"),
+      settings: loadPublishConfig(path.resolve(env.PUBLISH_CONFIG ?? "./config/publish.json")),
+      youtube: {
+        clientId: env.YOUTUBE_CLIENT_ID?.trim() || null,
+        clientSecret: env.YOUTUBE_CLIENT_SECRET?.trim() || null,
+        refreshToken: env.YOUTUBE_REFRESH_TOKEN?.trim() || null,
+      },
+    },
+    automation: {
+      autoRunSec: int(env, "PIPELINE_AUTORUN_SEC", 0),
+      trigger: env.PIPELINE_TRIGGER?.trim() || (env.GITHUB_ACTIONS === "true" ? "ci" : null),
     },
   };
 }

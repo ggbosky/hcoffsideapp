@@ -1,0 +1,262 @@
+{
+  "$id": "publish-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "pipeline": {
+      "type": "object",
+      "properties": {
+        "requireApproval": {
+          "type": "boolean",
+          "description": "Před publikací je nutné schválení (doporučeno vždy, u živého režimu povinné)"
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Kolikrát plánovač sám zopakuje selhaný krok, než čeká na ruční retry"
+        },
+        "lockStaleMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Zámek běhu starší než tolik minut se považuje za opuštěný"
+        }
+      },
+      "required": [
+        "requireApproval",
+        "maxAttempts",
+        "lockStaleMinutes"
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "titleTemplate": {
+          "type": "string",
+          "description": "Proměnné: {title} {series} {n} {hook}"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 2
+        },
+        "baseTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hashtags": {
+          "maxItems": 15,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#\\S+$"
+          }
+        },
+        "voteUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Kam posílat fanoušky hlasovat (null = do komentářů)"
+        },
+        "footer": {
+          "type": "string",
+          "description": "Patička popisu – např. informace o AI tvorbě"
+        }
+      },
+      "required": [
+        "titleTemplate",
+        "language",
+        "baseTags",
+        "hashtags",
+        "voteUrl",
+        "footer"
+      ]
+    },
+    "chapters": {
+      "type": "object",
+      "properties": {
+        "minChapterSec": {
+          "type": "number",
+          "minimum": 10,
+          "description": "YouTube: kapitola musí mít aspoň 10 s"
+        },
+        "maxTitleChars": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "minChapterSec",
+        "maxTitleChars"
+      ]
+    },
+    "clips": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "minSec": {
+          "type": "number",
+          "minimum": 3
+        },
+        "maxSec": {
+          "type": "number",
+          "maximum": 180
+        },
+        "padBeforeSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "padAfterSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "render": {
+          "type": "boolean",
+          "description": "Vyříznout klipy jako MP4 (FFmpeg); jinak jen časy"
+        }
+      },
+      "required": [
+        "count",
+        "minSec",
+        "maxSec",
+        "padBeforeSec",
+        "padAfterSec",
+        "render"
+      ]
+    },
+    "thumbnail": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 180,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ]
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "minWidth": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "minHeight": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "maxDriftSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Max. rozdíl délky videa a zvukové osy"
+        },
+        "minDurationRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Díl kratší než tento podíl cílové délky = upozornění"
+        }
+      },
+      "required": [
+        "minWidth",
+        "minHeight",
+        "maxDriftSec",
+        "minDurationRatio"
+      ]
+    },
+    "youtube": {
+      "type": "object",
+      "properties": {
+        "privacyStatus": {
+          "type": "string",
+          "enum": [
+            "private",
+            "unlisted",
+            "public"
+          ],
+          "description": "Bez nastavení by YouTube dal public – proto vždy explicitně"
+        },
+        "categoryId": {
+          "type": "string",
+          "pattern": "^\\d+$",
+          "description": "1 = Film & Animation"
+        },
+        "selfDeclaredMadeForKids": {
+          "type": "boolean"
+        },
+        "containsSyntheticMedia": {
+          "type": "boolean",
+          "description": "Prohlášení o AI / pozměněném obsahu (status.containsSyntheticMedia)"
+        },
+        "notifySubscribers": {
+          "type": "boolean"
+        },
+        "uploadThumbnail": {
+          "type": "boolean"
+        },
+        "uploadCaptions": {
+          "type": "boolean",
+          "description": "Titulky SRT – vyžaduje scope youtube.force-ssl"
+        },
+        "chunkSizeMb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "playlistId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "privacyStatus",
+        "categoryId",
+        "selfDeclaredMadeForKids",
+        "containsSyntheticMedia",
+        "notifySubscribers",
+        "uploadThumbnail",
+        "uploadCaptions",
+        "chunkSizeMb",
+        "playlistId"
+      ]
+    }
+  },
+  "required": [
+    "pipeline",
+    "metadata",
+    "chapters",
+    "clips",
+    "thumbnail",
+    "quality",
+    "youtube"
+  ]
+}

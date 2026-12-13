@@ -4,6 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SeriesApp } from "../app";
+import { startScheduler } from "../automation/scheduler";
 import { RawResponse, readJsonBody, sendError, sendJson } from "./http";
 import { buildRouter } from "./routes";
 
@@ -24,6 +25,8 @@ const MEDIA_MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".srt": "text/plain; charset=utf-8",
   ".vtt": "text/vtt; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
 };
 
 /** Statické soubory z OUTPUT_DIR (audio, video, obrázky, titulky, JSON), s podporou Range kvůli posouvání v přehrávači. */
@@ -93,7 +96,7 @@ export async function startServer(app = new SeriesApp()) {
   });
 
   await new Promise<void>((resolve) => server.listen(app.config.port, resolve));
-  startAutoClose(app);
+  startScheduler(app);
   const genInfo =
     app.generator.mode === "claude" ? `Claude (${app.config.claude.model}, effort ${app.config.claude.effort})` : "šablona (offline)";
   console.log(`▶ Dashboard: http://localhost:${app.config.port}`);
@@ -103,33 +106,20 @@ export async function startServer(app = new SeriesApp()) {
   console.log(`  Střižna: ${render.ok ? render.detail : `⚠ ${render.detail}`}`);
   console.log(`  Obrázky: ${app.config.images.provider === "local" || !app.config.images.openAiApiKey ? "knihovna" : "knihovna + OpenAI"} (${app.config.images.assetsDir})`);
   console.log(`  Data: ${app.config.dataDir}`);
+  const pipe = await app.pipelineStatus();
   console.log(
-    app.config.autoCloseCheckSec > 0
-      ? `  Automatické uzavírání kol po termínu: kontrola každých ${app.config.autoCloseCheckSec} s`
-      : "  Automatické uzavírání kol: vypnuto",
+    pipe.mode === "dry-run"
+      ? "  Publikace: DRY-RUN (výchozí, nic se nenahrává – balíček a účtenka v OUTPUT_DIR)"
+      : `  Publikace: ŽIVĚ → ${pipe.publisher.name}${pipe.publisher.ok ? "" : ` ⚠ ${pipe.publisher.detail}`}${pipe.requireApproval ? ", po schválení" : ""}`,
+  );
+  console.log(
+    app.config.automation.autoRunSec > 0
+      ? `  Plánovač: run-pipeline každých ${app.config.automation.autoRunSec} s (uzavření kola → audio → video → balíček → schválení)`
+      : app.config.autoCloseCheckSec > 0
+        ? `  Plánovač: uzavírání kol po termínu každých ${app.config.autoCloseCheckSec} s (celou pipeline zapne PIPELINE_AUTORUN_SEC)`
+        : "  Plánovač: vypnutý",
   );
   return server;
-}
-
-/** Plánovač: kolo, kterému vypršel čas, se samo uzavře a vznikne z něj další díl. */
-function startAutoClose(app: SeriesApp) {
-  if (app.config.autoCloseCheckSec <= 0) return;
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return; // generování s Claude může trvat déle než interval
-    running = true;
-    try {
-      const result = await app.closeExpiredRound();
-      if (result) {
-        console.log(`⏰ Kolo ${result.closedRound.id} vypršelo → ${result.evaluation.outcome}, díl ${result.episode.id}, nové kolo ${result.nextRound.id}`);
-      }
-    } catch (err) {
-      console.error("⏰ Automatické uzavření kola selhalo:", (err as Error).message);
-    } finally {
-      running = false;
-    }
-  }, app.config.autoCloseCheckSec * 1000);
-  timer.unref();
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

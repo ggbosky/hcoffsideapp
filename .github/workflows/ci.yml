@@ -33,8 +33,22 @@ jobs:
           npm run cli -- plan
           npm run cli -- video --preview --seconds 5
           npm run cli -- video
-          npm run cli -- produce
           npm run cli -- status
         env:
           SCRIPT_GENERATOR: template
           TTS_PROVIDER: mock
+      - name: Smoke test automatizace (run-pipeline, schválení, dry-run publikace)
+        run: |
+          npm run cli -- reset
+          npm run cli -- simulate 20
+          npm run run-pipeline -- --close-now
+          npm run cli -- pipeline
+          npm run cli -- approve ep-002 --by ci --note "smoke test"
+          npm run run-pipeline
+          npm run cli -- pipeline ep-002
+          test -f data/runtime/output/episodes/ep-002/publication/dry-run-receipt.json
+          grep -q '"uploaded": false' data/runtime/output/episodes/ep-002/publication/dry-run-receipt.json
+        env:
+          SCRIPT_GENERATOR: template
+          TTS_PROVIDER: mock
+          DRY_RUN: "true"

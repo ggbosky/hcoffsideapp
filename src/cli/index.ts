@@ -1,6 +1,9 @@
+import { appendFile } from "node:fs/promises";
 import { ZodError, z } from "zod";
-import { SeriesApp } from "../app";
-import type { EpisodeScript, RoundEvaluation } from "../domain";
+import { SeriesApp, type PipelineStatus } from "../app";
+import { FORCEABLE_STEPS, formatRunReport, type ForceableStep, type PipelineView, type RunReport } from "../automation";
+import { PipelineStageSchema, type EpisodeScript, type RoundEvaluation } from "../domain";
+import { formatChapters, type PublicationPackage } from "../publisher";
 import type { EpisodeVisualPlan } from "../visual";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
@@ -23,7 +26,23 @@ Použití: npm run cli -- <příkaz> [argumenty]
   video [episodeId] [--preview] [--seconds N] [--from S]
                                   Vygeneruje vizuály a vyrenderuje video (episode.mp4); --preview = rychlý
                                   náhled v nižším rozlišení, jen prvních N s (výchozí 15)
-  produce [episodeId]             Celá produkce: audio → vizuály a video → publikace (chybějící kroky doplní)
+
+Automatizace a publikace (krok 5) – výchozí DRY_RUN=true: nic se nenahrává
+  pipeline [episodeId]            Stav pipeline: fáze dílů, kroky, pokusy, chyby, schválení, publikace
+  run-pipeline [episodeId] [--until fáze] [--force audio,video,package,publish] [--full]
+               [--close | --close-now | --no-close] [--retry] [--dry-run]
+                                  Posune díly tak daleko, jak to jde bez člověka: (uzavření prošlého kola)
+                                  → audio → video → balíček → ⏸ schválení → publikace. Hotové kroky
+                                  přeskočí, selhaný zopakuje. --full = přegenerovat audio, video i balíček.
+                                  Výchozí: uzavře kolo jen po termínu (--close); bez id všechny díly.
+  package [episodeId]             Připraví publikační balíček: název, popis, kapitoly, tagy, sociální sítě,
+                                  klipy, náhledový obrázek, report kvality (OUTPUT_DIR/episodes/<id>/publish)
+  approve <episodeId> [--by jméno] [--note text]
+                                  Schválí aktuální balíček k publikaci
+  reject <episodeId> --note text  Zamítne balíček (po úpravě se připraví a schvaluje znovu)
+  publish [episodeId] [--dry-run] Publikuje přes adaptér (DRY_RUN=true → DryRunPublisher, jen účtenka)
+  retry [episodeId]               Zopakuje selhaný krok (i po vyčerpání automatických pokusů) a pokračuje
+  produce [episodeId]             Zkratka pro run-pipeline <episodeId>
   reset                           Obnoví běhová data ze seed dat
 `;
 
@@ -152,12 +171,12 @@ async function main(argv: string[]) {
     case "close":
     case "generate": {
       console.log(`⏳ Uzavírám kolo a generuji díl (${app.generator.mode})…`);
-      printCloseResult(await app.closeRoundAndGenerate({ roundId: args[0] }), await currency());
+      printCloseResult(await app.closeRoundAndGenerate({ roundId: args[0], trigger: TRIGGER }), await currency());
       return;
     }
 
     case "tick": {
-      const r = await app.closeExpiredRound();
+      const r = await app.closeExpiredRound({ trigger: TRIGGER });
       if (r) printCloseResult(r, await currency());
       else console.log("Nic k uzavření – aktivní kolo ještě běží (nebo žádné není).");
       return;
@@ -177,6 +196,7 @@ async function main(argv: string[]) {
       console.log(`🎙  Namlouvám ${id} (${mode})…`);
       let last = -1;
       const ep = await app.generateEpisodeAudio(id, {
+        trigger: TRIGGER,
         onProgress: (done, total) => {
           const pct = Math.floor((done / total) * 10);
           if (pct !== last && process.stdout.isTTY) process.stdout.write(`\r   ${bar(done, total, 20)} ${done}/${total} klipů`);
@@ -210,6 +230,7 @@ async function main(argv: string[]) {
       console.log(`🎬 ${preview ? "Rychlý náhled" : "Render"} ${id} – ${check.detail}`);
       let lastLine = "";
       const ep = await app.renderEpisodeVideo(id, {
+        trigger: TRIGGER,
         preview,
         seconds,
         from,
@@ -224,12 +245,76 @@ async function main(argv: string[]) {
       return;
     }
 
+    case "pipeline": {
+      const id = positional(args)[0];
+      if (id) {
+        printView(await app.pipelineView(id), true);
+        return;
+      }
+      printStatus(await app.pipelineStatus());
+      return;
+    }
+
+    case "run-pipeline":
     case "produce": {
-      const id = args[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      const id = positional(args, ["--until", "--force"])[0];
+      const untilArg = flag(args, "--until");
+      const until = untilArg ? PipelineStageSchema.parse(untilArg) : undefined;
+      const force = new Set<ForceableStep>();
+      for (const f of (flag(args, "--force") ?? "").split(",").map((x) => x.trim()).filter(Boolean)) {
+        if (!FORCEABLE_STEPS.includes(f as ForceableStep)) throw new AppError(`--force: neznámý krok „${f}“ (povolené: ${FORCEABLE_STEPS.join(", ")}).`);
+        force.add(f as ForceableStep);
+      }
+      if (args.includes("--full")) for (const f of ["audio", "video", "package"] as const) force.add(f);
+      if (args.includes("--dry-run")) app.config.publish.dryRun = true;
+      const closeNow = args.includes("--close-now");
+      const closeExpired = !id && !args.includes("--no-close") && !closeNow;
+      const pipe = await app.pipelineStatus();
+      console.log(`▶ run-pipeline – ${pipe.mode === "dry-run" ? "DRY-RUN (nic se nenahrává)" : `ŽIVĚ → ${pipe.publisher.name}`}${id ? `, díl ${id}` : ""}${until ? `, do fáze ${until}` : ""}${force.size ? `, znovu: ${[...force].join(", ")}` : ""}`);
+      const report = await app.runPipeline({ episodeId: id, until, force: [...force], closeExpired, closeNow, retry: args.includes("--retry"), trigger: TRIGGER });
+      await finishRun(app, report);
+      return;
+    }
+
+    case "retry": {
+      const id = positional(args)[0];
+      const report = await app.retryEpisode(id, { trigger: TRIGGER });
+      await finishRun(app, report);
+      return;
+    }
+
+    case "package": {
+      const id = positional(args)[0] ?? (await app.listEpisodes()).at(-1)?.id;
       if (!id) throw new AppError("Zatím žádný díl.");
-      const ep = await app.produceEpisode(id);
-      console.log(`✔ Postprodukce ${ep.id}: ${ep.production.status}`);
-      for (const s of ep.production.steps) console.log(`  ${s.stage.padEnd(8)} ${s.provider.padEnd(6)} ${s.status.padEnd(8)} ${s.note}`);
+      console.log(`📦 Připravuji publikační balíček ${id}…`);
+      printPackage(await app.preparePublication(id, { trigger: TRIGGER }));
+      printView(await app.pipelineView(id));
+      return;
+    }
+
+    case "approve":
+    case "reject": {
+      const id = positional(args, ["--by", "--note"])[0];
+      if (!id) throw new AppError(`Použití: ${command} <episodeId>${command === "approve" ? " [--by jméno]" : ""} [--note text]`);
+      const note = flag(args, "--note") ?? null;
+      if (command === "reject" && !note) throw new AppError("Zamítnutí potřebuje důvod: --note \"co opravit\"");
+      const by = flag(args, "--by") ?? process.env.USER ?? "editor";
+      const view = command === "approve" ? await app.approveEpisode(id, { by, note, trigger: TRIGGER }) : await app.rejectEpisode(id, { by, note, trigger: TRIGGER });
+      console.log(command === "approve" ? `✔ ${id} schváleno (${by}).` : `✖ ${id} zamítnuto (${by}): ${note}`);
+      printView(view);
+      return;
+    }
+
+    case "publish": {
+      const id = positional(args)[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl.");
+      const forceDryRun = args.includes("--dry-run");
+      const publisher = app.publisher({ forceDryRun });
+      console.log(`🚀 Publikuji ${id} přes ${publisher.name}${publisher.dryRun ? " (dry-run – nic se nenahraje)" : " – ŽIVĚ"}…`);
+      const { publication, view } = await app.publishEpisode(id, { forceDryRun, trigger: TRIGGER });
+      console.log(`✔ ${publication.url ? `Zveřejněno: ${publication.url}` : `Účtenka: ${publication.receiptPath}`}`);
+      if (publication.note) console.log(`   ${publication.note}`);
+      printView(view);
       return;
     }
 
@@ -243,6 +328,72 @@ async function main(argv: string[]) {
       console.log(HELP);
       process.exitCode = 1;
   }
+}
+
+/** Kdo příkaz spustil – do historie běhu (cron/CI nastaví PIPELINE_TRIGGER). */
+const TRIGGER = process.env.PIPELINE_TRIGGER?.trim() || (process.env.GITHUB_ACTIONS === "true" ? "ci" : "cli");
+
+const flag = (args: string[], name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const positional = (args: string[], valued: string[] = []) => args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1] ?? ""));
+
+async function finishRun(app: SeriesApp, report: RunReport) {
+  console.log(formatRunReport(report));
+  // GitHub Actions: shrnutí běhu do záložky Summary
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${formatRunReport(report, true)}\n\n`).catch(() => undefined);
+  for (const e of report.episodes) if (e.episodeId) printView(await app.pipelineView(e.episodeId));
+  if (!report.ok) process.exitCode = 1;
+}
+
+const STATUS_ICON: Record<PipelineView["steps"][number]["status"], string> = { done: "✅", pending: "·", running: "⏳", failed: "❌", waiting: "⏸" };
+
+function printStatus(s: PipelineStatus) {
+  console.log(`\n⚙  Pipeline – ${s.mode === "dry-run" ? "DRY-RUN (výchozí, nic se nenahrává)" : "ŽIVÝ režim"} · publisher ${s.publisher.name}${s.publisher.ok ? "" : ` ⚠ ${s.publisher.detail}`}`);
+  console.log(`   Schválení: ${s.requireApproval || s.mode === "live" ? "povinné" : "nepovinné (dry-run)"} · automatické pokusy max ${s.maxAttempts}× · plánovač ${s.autoRunSec > 0 ? `každých ${s.autoRunSec} s` : "vypnutý"}\n`);
+  console.log(`   díl      fáze                             ${["kolo", "scén.", "audio", "video", "bal.", "schv.", "pub."].map((x) => x.padEnd(6)).join("")}`);
+  for (const v of s.runs) {
+    const cells = v.steps.map((st) => STATUS_ICON[st.status].padEnd(st.status === "pending" ? 6 : 5)).join("");
+    console.log(`   ${(v.episodeId ?? `díl ${v.episodeNumber}`).padEnd(8)} ${v.stageLabel.slice(0, 32).padEnd(32)} ${cells}`);
+    if (v.failure) console.log(`            ❌ ${v.failure.step}: ${v.failure.reason}`);
+  }
+  const next = s.runs.filter((v) => v.stage !== "published" && v.stage !== "draft").at(-1) ?? s.runs.at(-1);
+  if (next) console.log(`\n   Další krok (${next.episodeId ?? next.episodeNumber}): ${next.nextAction}`);
+  console.log("   Detail: npm run cli -- pipeline <episodeId>\n");
+}
+
+function printView(v: PipelineView, detail = false) {
+  console.log(`\n📋 ${v.episodeId ?? `díl ${v.episodeNumber}`}${v.title ? ` „${v.title}“` : ""} – ${v.stageLabel}`);
+  for (const st of v.steps) {
+    const attempts = st.attempts > 1 ? ` (${st.attempts}× pokus)` : "";
+    console.log(`   ${STATUS_ICON[st.status]} ${st.label.padEnd(20)} ${st.note ? st.note.slice(0, 100) : ""}${attempts}`);
+  }
+  if (v.failure) console.log(`   ❌ Selhalo: ${v.failure.step} – ${v.failure.reason}${v.failure.code ? ` [${v.failure.code}]` : ""}`);
+  if (v.approval) console.log(`   ${v.approval.status === "approved" ? "👍 Schváleno" : "👎 Zamítnuto"}: ${v.approval.by}${v.approval.note ? ` – ${v.approval.note}` : ""}${v.approval.valid ? "" : " (pro starší balíček – neplatí)"}`);
+  if (v.publication) console.log(`   🚀 ${v.publication.dryRun ? "Dry-run" : "Publikováno"} (${v.publication.publisher}): ${v.publication.url ?? v.publication.receiptPath ?? ""}${v.publication.valid ? "" : " (neaktuální)"}`);
+  console.log(`   ➜ ${v.nextAction}`);
+  if (detail && v.history.length) {
+    console.log("   Historie:");
+    for (const h of v.history) console.log(`     ${h.at.slice(0, 19).replace("T", " ")}  ${(h.step ?? "").padEnd(8)} ${h.event.padEnd(11)} ${h.note ?? ""}${h.trigger ? ` [${h.trigger}]` : ""}`);
+  }
+}
+
+function printPackage(pkg: PublicationPackage) {
+  const m = pkg.metadata;
+  console.log(`✔ Balíček ${pkg.episodeId} (${pkg.fingerprint}) → ${pkg.files.dir}`);
+  console.log(`\n   Název: ${m.title}`);
+  console.log(`   Tagy (${m.tags.length}): ${m.tags.join(", ")}`);
+  console.log(`   Kapitoly${pkg.chapters.valid ? "" : " ⚠ YouTube je nezobrazí (min. 3 kapitoly po ≥ 10 s)"}:`);
+  for (const line of formatChapters(pkg.chapters).split("\n")) console.log(`     ${line}`);
+  console.log(`   Klipy:`);
+  for (const c of pkg.clips) console.log(`     ${c.id}  ${clock(c.startTimeSeconds)} +${c.durationSeconds.toFixed(1)} s  skóre ${c.score.toFixed(2)}  ${c.title}${c.file ? `  → ${c.file}` : ""}`);
+  console.log(`   Kvalita: ${pkg.quality.status.toUpperCase()}${pkg.quality.liveReady ? "" : " – naostro zatím nepublikovat"}`);
+  for (const c of pkg.quality.checks) if (c.status !== "pass") console.log(`     ${c.status === "fail" ? "❌" : "⚠"} ${c.label}: ${c.detail}`);
+  console.log(`   Sociální sítě: ${m.social.short}`);
+  if (pkg.files.thumbnail) console.log(`   Náhled: ${pkg.files.thumbnail}`);
+  console.log(`   Ke kontrole: ${pkg.files.review}`);
+  for (const w of pkg.warnings) console.log(`   ⚠ ${w}`);
 }
 
 const clock = (sec: number) => {

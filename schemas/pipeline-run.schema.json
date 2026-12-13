@@ -1,0 +1,353 @@
+{
+  "$id": "pipeline-run.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "run-ep-002"
+    },
+    "episodeNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "episodeId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "roundId": {
+      "description": "Hlasování, ze kterého díl vzniká",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "voting_closed",
+        "script_ready",
+        "audio_ready",
+        "video_ready",
+        "awaiting_approval",
+        "approved",
+        "published",
+        "failed"
+      ],
+      "description": "Poslední uložená (odvozená) fáze – pro přehled bez přepočtu"
+    },
+    "steps": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "close_voting",
+          "script",
+          "audio",
+          "video",
+          "package",
+          "approval",
+          "publish"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Kolikrát se krok spustil"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 datum a čas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 datum a čas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "attempts",
+          "consecutiveFailures",
+          "startedAt",
+          "finishedAt",
+          "note"
+        ]
+      }
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "step": {
+              "type": "string",
+              "enum": [
+                "close_voting",
+                "script",
+                "audio",
+                "video",
+                "package",
+                "approval",
+                "publish"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "code": {
+              "description": "Strojově čitelný kód chyby (např. renderer_unavailable)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "step",
+            "reason",
+            "code",
+            "at",
+            "attempt"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "rejected"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "packageFingerprint": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "by",
+            "note",
+            "at",
+            "packageFingerprint"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publication": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "publisher": {
+              "type": "string",
+              "description": "dry-run | youtube"
+            },
+            "dryRun": {
+              "type": "boolean",
+              "description": "true = nic se nenahrálo, jen se uložil balíček a záznam, co by se odeslalo"
+            },
+            "at": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "packageFingerprint": {
+              "type": "string"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "externalId": {
+              "description": "Např. ID videa na YouTube",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "receiptPath": {
+              "description": "Záznam publikace relativně k OUTPUT_DIR",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "publisher",
+            "dryRun",
+            "at",
+            "packageFingerprint",
+            "url",
+            "externalId",
+            "receiptPath",
+            "note"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "ISO 8601 datum a čas"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "close_voting",
+                  "script",
+                  "audio",
+                  "video",
+                  "package",
+                  "approval",
+                  "publish"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "started",
+              "done",
+              "skipped",
+              "failed",
+              "approved",
+              "rejected",
+              "published",
+              "invalidated"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "step",
+          "event",
+          "note",
+          "trigger"
+        ]
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO 8601 datum a čas"
+    },
+    "updatedAt": {
+      "type": "string",
+      "description": "ISO 8601 datum a čas"
+    }
+  },
+  "required": [
+    "id",
+    "episodeNumber",
+    "episodeId",
+    "roundId",
+    "stage",
+    "failure",
+    "approval",
+    "publication",
+    "history",
+    "createdAt",
+    "updatedAt"
+  ]
+}

@@ -1,0 +1,35 @@
+# HC Offside – plánovaný běh pipeline na vlastním serveru (crontab -e).
+# Repozitář v /opt/hc-offside, data v /opt/hc-offside/data/runtime (nebo DATA_DIR v .env).
+#
+# DRY_RUN=true (výchozí) = připraví publikační balíček a účtenku, NIC nenahraje.
+# Živá publikace: DRY_RUN=false v .env + YOUTUBE_* údaje + schválení každého dílu
+#   (npm run cli -- approve ep-00X), jinak pipeline čeká u schválení.
+# Souběžné běhy hlídá zámek data/runtime/.pipeline.lock (cron, server i ruční běh se nepřekryjí).
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# Každých 15 min: uzavřít prošlé kolo a posunout díly (audio → video → balíček → schválení → publikace)
+*/15 * * * * cd /opt/hc-offside && DRY_RUN=true PIPELINE_TRIGGER=cron npm run --silent run-pipeline >> /var/log/hc-offside-pipeline.log 2>&1
+
+# Varianta s povolenou publikací (zveřejní jen SCHVÁLENÉ díly s kontrolou kvality):
+# */15 * * * * cd /opt/hc-offside && DRY_RUN=false PIPELINE_TRIGGER=cron npm run --silent run-pipeline >> /var/log/hc-offside-pipeline.log 2>&1
+
+# Ranní přehled stavu do logu
+5 7 * * * cd /opt/hc-offside && npm run --silent cli -- pipeline >> /var/log/hc-offside-pipeline.log 2>&1
+
+# ── Alternativa: plánovač přímo v serveru ───────────────────────────────────
+# V .env nastav PIPELINE_AUTORUN_SEC=900 a spusť `npm start` (např. přes systemd, viz níže).
+#
+# /etc/systemd/system/hc-offside.service
+#   [Unit]
+#   Description=HC Offside – dashboard a plánovač pipeline
+#   After=network-online.target
+#   [Service]
+#   WorkingDirectory=/opt/hc-offside
+#   Environment=NODE_ENV=production DRY_RUN=true PIPELINE_AUTORUN_SEC=900
+#   ExecStart=/usr/bin/npm start
+#   Restart=on-failure
+#   User=hcoffside
+#   [Install]
+#   WantedBy=multi-user.target

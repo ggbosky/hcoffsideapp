@@ -70,7 +70,7 @@ export const GeneratedBySchema = z.object({
 });
 
 export const ProductionStepSchema = z.object({
-  stage: z.enum(["audio", "visual", "render", "publish"]),
+  stage: z.enum(["audio", "visual", "render", "package", "publish"]),
   provider: z.string(),
   status: z.enum(["done", "skipped", "failed"]),
   outputRef: z.string().nullable().describe("Cesta/URL výstupu"),
@@ -81,7 +81,7 @@ export const ProductionStepSchema = z.object({
 export const ProductionStateSchema = z.object({
   status: z
     .enum(["script_only", "prepared", "produced", "published", "failed"])
-    .describe("prepared = podklady připraveny (stuby), produced = video hotové, published = zveřejněno"),
+    .describe("prepared = audio hotové, produced = video hotové, published = zveřejněno (ne dry-run); podrobný stav běhu je v PipelineRun"),
   steps: z.array(ProductionStepSchema),
 });
 

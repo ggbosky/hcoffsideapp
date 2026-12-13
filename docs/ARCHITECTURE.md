@@ -7,7 +7,7 @@
 - **Jedno místo pravdy o datech.** Zod schémata validují vše, co se čte z disku i co přichází z API
   a z LLM. Z nich se generují JSON Schema (`/schemas`) i typy TypeScriptu.
 - **Zaměnitelné části.** Úložiště (`Repository`), generátor scénářů (`ScriptGenerator`) i každá
-  postprodukční fáze (`TTSProvider`, `VisualProvider`, `Renderer`, `Publisher`) jsou rozhraní.
+  postprodukční fáze (`TTSProvider`, `VisualAssetProvider`, `VideoRenderer`, `EpisodePublisher`) jsou rozhraní.
 - **Fasáda `SeriesApp`** skládá závislosti a serializuje zápisy zámkem (`Mutex`), takže souběžné
   hlasy z webu se neztratí. Server i CLI používají jen ji.
 
@@ -35,8 +35,9 @@ POST /api/episodes/generate | /api/rounds/:id/close | plánovač serveru (AUTO_C
             f) JEDEN repo.commit(world, voters, [uzavřené kolo, nové kolo], episode)
 POST /api/episodes/:id/video | cli video
   └─ pipeline/video-pipeline.ts › generateEpisodeVideo   (viz „Vizuální vrstva a střižna“)
-POST /api/episodes/:id/produce
-  └─ app.produceEpisode › chybí audio? → audio │ chybí video? → video │ production-pipeline › publish (stub)
+POST /api/pipeline/run | npm run run-pipeline | plánovač (PIPELINE_AUTORUN_SEC) | GitHub Actions | cron
+  └─ app.runPipeline  (souborový zámek data/runtime/.pipeline.lock)
+       └─ automation/runner.ts › runPipeline   (viz „Automatizace a publikace“)
 ```
 
 ### Atomické ukládání (`storage/json-file-repository.ts`)
@@ -113,6 +114,52 @@ skládá a renderuje se jen to, co do úseku zasahuje (typicky ~3 s).
 (cache `OUTPUT_DIR/.visual-cache/placeholders/`). `ExternalImageProvider` (OpenAI Images, `POST /v1/images/generations`
 a `/v1/images/edits`) generuje jen chybějící obrázky, ukládá je do knihovny a další výrazy postavy dělá úpravou
 jejího neutrálního obrázku; při chybě nebo vyčerpaném `maxImagesPerRun` se vrátí k lokální knihovně.
+
+## Automatizace a publikace (`src/automation`, `src/publisher`)
+
+```
+app.runPipeline(opts)                                 automation/runner.ts
+  0. closeExpired / closeNow → app.closeRoundAndGenerate     (kroky close_voting + script)
+  1. pro každý rozpracovaný díl, kroky audio → video → package → approval → publish:
+       facts = RunStore.facts(n)        díl, kolo, soubory na disku, otisk balíčku, záznam běhu
+       krok hotový (state.ts › isStepDone)?  → přeskočit (idempotence), pokud není --force
+       approval  → zastavit („čeká na schválení“)
+       automat + consecutiveFailures ≥ maxAttempts → zastavit („blocked“), ručně: retry
+       jinak app.<krok>() – každý si zapisuje started → done | failed(důvod, kód) do RunStore
+  2. RunReport → CLI výpis / GitHub job summary / JSON z API
+
+stav dílu = state.ts › deriveStage(facts)       ← nikdy se neukládá „naslepo“, vždy z faktů
+  published   publikace platí (živá navždy; dry-run jen v dry-run režimu a pro aktuální otisk)
+  failed      failure.step ještě není hotový
+  approved    schválení pro aktuální otisk (v dry-run bez requireApproval automaticky)
+  awaiting_approval  balíček odpovídá aktuálnímu otisku
+  video_ready / audio_ready / script_ready / voting_closed / draft
+```
+
+- **Otisk balíčku** (`publisher/package.ts › packageFingerprint`) = sha256 z obsahu dílu, časů audia a videa
+  a nastavení publikace. Nové audio/video nebo změna šablon → starý balíček i schválení přestanou platit.
+- **`RunStore`** (`automation/run-store.ts`) zapisuje `PipelineRun` přes `repo.commit({ runs })` pod zámkem
+  aplikace; `toView` z něj dělá přehled pro CLI, API a dashboard. Volat ho **mimo** `lock.run` (zámek není reentrantní).
+- **Publikace** (`pipeline/publish-pipeline.ts`): `prepareEpisodePackage` → `publisher/package.ts ›
+  preparePublicationPackage` (metadata, kapitoly, klipy, náhled, kvalita; atomicky do `publish/`);
+  `publishEpisodePackage` → kontrola otisku, schválení, kvality (živě) a `publisher.check()` → `publisher.publish()`.
+  Nesplněné předpoklady (chybí schválení, starý balíček) jsou odmítnutí, ne chyba kroku.
+- **YouTube** (`publisher/youtube.ts`): refresh token → access token, `videos.insert` (resumable, session URI
+  uložená před nahráváním), bloky po násobcích 256 KiB, 308 + `Range`, retry 5xx s exponenciálním čekáním
+  a `Retry-After`, dotaz na stav po výpadku, 404 → nová session; pak `thumbnails.set`, `captions.insert`
+  (multipart), `playlistItems.insert`. Stav v `publication/youtube-upload.json` brání duplicitnímu nahrání.
+
+### Běh pipeline — `PipelineRun` (`data/runtime/pipeline-runs.json`)
+
+| Pole | Popis |
+|---|---|
+| `id`, `episodeNumber`, `episodeId`, `roundId` | `run-ep-002`; díl a kolo, ze kterého vznikl |
+| `stage` | poslední odvozená fáze (pro přehled; rozhoduje vždy `deriveStage`) |
+| `steps.<krok>` | `{status: running\|done\|failed, attempts, consecutiveFailures, startedAt, finishedAt, note}` |
+| `failure` | `{step, reason, code, at, attempt}` – zobrazuje se, dokud krok nedoběhne |
+| `approval` | `{status: approved\|rejected, by, note, at, packageFingerprint}` |
+| `publication` | `{publisher, dryRun, at, packageFingerprint, url, externalId, receiptPath, note}` |
+| `history[]` | události `started/done/failed/approved/rejected/published` s `trigger` (max. 200) |
 
 ## Datové modely
 
@@ -216,10 +263,11 @@ zajistí `ExternalImageProvider`. Úplně jiný zdroj obrázků = vlastní `Visu
 **Jiná střižna (např. Remotion):** implementuj `VideoRenderer` (`src/renderer/video-renderer.ts`) – dostane
 poskládané vrstvy (PNG + časy), pohyb kamery, zvukové stopy a titulky – a vrať ji z `createVideoRenderer`.
 
-**Nový poskytovatel publikace:**
-1. třída implementující `Publisher` z `src/integrations/types.ts`,
-2. zaregistrovat v `src/integrations/index.ts`,
-3. vybrat proměnnou prostředí `PUBLISHER`.
+**Nová platforma publikace (TikTok, vlastní web…):**
+1. třída implementující `EpisodePublisher` z `src/publisher/types.ts` (`check()` = co chybí, `publish()` =
+   nahrát z `PublicationPackage` a vrátit URL / ID / cestu k záznamu; opakované volání nesmí nahrát podruhé),
+2. přidat do `createEpisodePublisher` (`src/publisher/index.ts`) a do výčtu `PUBLISHER` v `src/config.ts`,
+3. `DRY_RUN=false PUBLISHER=<nový>`. Dry-run, schvalování, kontrola kvality a záznam běhu fungují beze změny.
 
 **Jiné úložiště:** implementuj `Repository` (`src/storage/repository.ts`) a předej ho do
 `new SeriesApp({ repo })`.

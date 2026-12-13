@@ -1,0 +1,135 @@
+# Automatický běh pipeline seriálu (krok 5).
+#
+#  • Plánovaně (cron níže): VŽDY dry-run – uzavře prošlé hlasovací kolo a posune díly
+#    audio → video → publikační balíček → ⏸ čeká na schválení. Nic se nenahrává.
+#  • Ručně (Actions → „Pipeline epizod“ → Run workflow): volba dílu, schválení, přegenerování
+#    a režim. Živé nahrání na YouTube jen s dry_run = false A schváleným dílem; job pak běží
+#    v prostředí „production“ (doporučeno nastavit v Settings → Environments povinné schválení
+#    a tam uložit secrets YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET / YOUTUBE_REFRESH_TOKEN).
+#
+# Stav (data/runtime: díly, hlasy, běhy, výstupy) se mezi běhy přenáší přes actions/cache.
+# Cache GitHub maže po 7 dnech bez použití a má limit 10 GB – pro ostrý provoz doporučujeme
+# běh na vlastním serveru (deploy/cron.example) nebo trvalé úložiště. Viz docs/PUBLISHING.md.
+#
+# Vypnutí plánovaného běhu: smaž/zakomentuj blok `schedule`, nebo Actions → Pipeline epizod → ⋯ → Disable workflow.
+name: Pipeline epizod
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # každých 6 h (UTC), vždy DRY_RUN=true
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run (nic nenahrávat). Vypni jen pro živou publikaci schváleného dílu."
+        type: boolean
+        default: true
+      episode:
+        description: "Jen tento díl (např. ep-002); prázdné = všechny rozpracované"
+        type: string
+        default: ""
+      approve:
+        description: "Před během schválit aktuální balíček zadaného dílu"
+        type: boolean
+        default: false
+      close:
+        description: "Uzavření hlasovacího kola"
+        type: choice
+        options: [expired, now, none]
+        default: expired
+      force:
+        description: "Přegenerovat i hotové kroky (audio,video,package,publish) – prázdné = nic"
+        type: string
+        default: ""
+      until:
+        description: "Zastavit ve fázi (např. video_ready); prázdné = co nejdál"
+        type: string
+        default: ""
+
+# Nikdy dva běhy najednou (sdílí data); další počká.
+concurrency:
+  group: pipeline-epizod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Živá publikace běží v chráněném prostředí s YouTube secrets, dry-run bez nich.
+    environment: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && 'production' || 'pipeline-dry-run' }}
+    env:
+      DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && 'false' || 'true' }}
+      PIPELINE_TRIGGER: ${{ github.event_name == 'schedule' && 'cron' || 'actions-manual' }} # cron = automat (max. pokusů), ruční spuštění = člověk
+      SCRIPT_GENERATOR: auto
+      TTS_PROVIDER: auto
+      # Klíče pro generování (volitelné – bez nich šablona a mock hlasy)
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      # YouTube jen pro živý běh
+      YOUTUBE_CLIENT_ID: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && secrets.YOUTUBE_CLIENT_ID || '' }}
+      YOUTUBE_CLIENT_SECRET: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && secrets.YOUTUBE_CLIENT_SECRET || '' }}
+      YOUTUBE_REFRESH_TOKEN: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && secrets.YOUTUBE_REFRESH_TOKEN || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Obnovit data z předchozího běhu
+        uses: actions/cache/restore@v4
+        with:
+          path: data/runtime
+          key: pipeline-data-${{ github.run_id }}
+          restore-keys: pipeline-data-
+
+      - name: Schválit díl
+        if: github.event_name == 'workflow_dispatch' && inputs.approve && inputs.episode != ''
+        env:
+          EPISODE: ${{ inputs.episode }}
+        run: npm run cli -- approve "$EPISODE" --by "$GITHUB_ACTOR" --note "GitHub Actions #$GITHUB_RUN_NUMBER"
+
+      - name: run-pipeline
+        env:
+          EPISODE: ${{ inputs.episode }}
+          CLOSE: ${{ inputs.close || 'expired' }}
+          FORCE: ${{ inputs.force }}
+          UNTIL: ${{ inputs.until }}
+        run: |
+          args=()
+          [ -n "$EPISODE" ] && args+=("$EPISODE")
+          case "$CLOSE" in
+            now) args+=(--close-now) ;;
+            none) args+=(--no-close) ;;
+          esac
+          [ -n "$FORCE" ] && args+=(--force "$FORCE")
+          [ -n "$UNTIL" ] && args+=(--until "$UNTIL")
+          echo "DRY_RUN=$DRY_RUN, argumenty: ${args[*]}"
+          npm run run-pipeline -- "${args[@]}"
+
+      - name: Stav pipeline
+        if: always()
+        run: npm run cli -- pipeline
+
+      - name: Uložit data pro další běh
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/runtime
+          key: pipeline-data-${{ github.run_id }}
+
+      - name: Publikační balíčky (ke kontrole před schválením)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publikacni-balicky-${{ github.run_number }}
+          path: |
+            data/runtime/output/episodes/*/publish/
+            data/runtime/output/episodes/*/publication/
+            data/runtime/pipeline-runs.json
+          if-no-files-found: ignore
+          retention-days: 14

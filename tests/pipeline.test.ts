@@ -42,11 +42,13 @@ describe("pipeline: uzavření kola → díl → další kolo → postprodukce",
     await expect(app.closeRoundAndGenerate({ roundId: SEED_ROUND })).rejects.toThrow(/uzavřené/);
 
     if (!ffmpeg) return; // celá produkce renderuje video → potřebuje FFmpeg (viz tests/visual.test.ts)
-    const produced = await app.produceEpisode("ep-002");
-    expect(produced.production.status).toBe("produced"); // stub publikace nic nenahrává → zůstává „vyrobeno“
-    expect(produced.production.steps.map((st) => st.stage)).toEqual(["audio", "visual", "render", "publish"]);
-    expect(produced.audio?.provider).toBe("mock"); // audio i video se vygenerovaly automaticky před publikací
-    for (const f of ["audio-manifest.json", "visual-plan.json", "subtitles.srt", "episode.mp4", "publish.json"]) {
+    const report = await app.produceEpisode("ep-002"); // = run-pipeline ep-002
+    expect(report.ok).toBe(true);
+    expect(report.episodes[0]).toMatchObject({ episodeId: "ep-002", before: "script_ready", after: "awaiting_approval" });
+    const produced = await app.getEpisode("ep-002");
+    expect(produced.production.steps.map((st) => st.stage)).toEqual(["audio", "visual", "render", "package"]);
+    expect(produced.audio?.provider).toBe("mock"); // audio i video se vygenerovaly automaticky před balíčkem
+    for (const f of ["audio-manifest.json", "visual-plan.json", "subtitles.srt", "episode.mp4", "publish/package.json", "publish/description.txt"]) {
       expect(existsSync(path.join(dir, "output", "episodes", "ep-002", f)), f).toBe(true);
     }
   });

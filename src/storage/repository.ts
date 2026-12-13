@@ -1,4 +1,4 @@
-import type { Character, EpisodeScript, Voter, VotingRound, WorldState } from "../domain";
+import type { Character, EpisodeScript, PipelineRun, Voter, VotingRound, WorldState } from "../domain";
 
 /** Sada změn, která se uloží atomicky – buď celá, nebo vůbec. */
 export interface ChangeSet {
@@ -9,6 +9,8 @@ export interface ChangeSet {
   voters?: Voter[];
   /** Díly k vložení/aktualizaci (podle id). */
   episodes?: EpisodeScript[];
+  /** Záznamy běhů pipeline k vložení/aktualizaci (podle id). */
+  runs?: PipelineRun[];
 }
 
 /**
@@ -29,6 +31,8 @@ export interface Repository {
   getVoters(): Promise<Voter[]>;
   listEpisodes(): Promise<EpisodeScript[]>;
   getEpisode(id: string): Promise<EpisodeScript | null>;
+  /** Stav běhů pipeline (jeden záznam na díl). */
+  listRuns(): Promise<PipelineRun[]>;
 
   /** Atomicky uloží všechny změny najednou. Při chybě validace se neuloží nic. */
   commit(changes: ChangeSet): Promise<void>;

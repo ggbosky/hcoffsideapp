@@ -7,6 +7,8 @@ const esc = (v) =>
 const TIME_OF_DAY = { morning: "ráno", day: "den", evening: "večer", night: "noc" };
 const METHOD = { majority: "většinou", tie_break: "remíza → pravidlo", quorum_default: "bez kvóra → výchozí" };
 const PRODUCTION = { script_only: "jen scénář", prepared: "podklady připraveny", produced: "video hotové", published: "zveřejněno", failed: "chyba" };
+const STEP_ICON = { done: "✅", pending: "·", running: "⏳", failed: "❌", waiting: "⏸" };
+const QUALITY_ICON = { pass: "✅", warn: "⚠️", fail: "❌" };
 const INTERACTION_ICON = { like: "👍", comment: "💬", share: "🔁", follow: "➕" };
 /** Časový kód m:ss.s */
 const tc = (sec) => {
@@ -319,13 +321,13 @@ async function renderEpisode() {
       <span class="badge">~${Math.round(ep.estimatedDurationSec)} s · ${ep.scenes.length} scén</span>
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
       ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
-      <button class="small ghost" id="btn-produce" title="Audio → vizuály a video → publikace (chybějící kroky doplní)">📤 Celá produkce + publikace</button>
       <button class="small ghost" id="btn-markdown">📄 Markdown</button>
     </div>
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
     ${await renderAudioPanel(ep)}
     ${await renderVideoPanel(ep)}
+    ${await renderPublishPanel(ep)}
     ${ep.scenes.map(renderScene).join("")}
     <h4>Navazující hlasování</h4>
     <p><b>${esc(ep.nextVote.question)}</b></p>
@@ -337,10 +339,7 @@ async function renderEpisode() {
       .map((s) => `<li>${esc(s.stage)} · ${esc(s.provider)} · ${esc(s.status)} – ${esc(s.note)}</li>`)
       .join("")}</ul>` : ""}`;
   $("#btn-markdown").onclick = () => openApi(`/api/episodes/${ep.id}/markdown`);
-  $("#btn-produce").onclick = () => {
-    toast("📤 Produkce: chybějící audio a video se nejdřív vyrobí – může to trvat i několik minut…");
-    action(() => api(`/api/episodes/${ep.id}/produce`, { method: "POST" }), (r) => `Produkce: ${PRODUCTION[r.production.status]}`);
-  };
+  bindPublishPanel(el, ep);
   const renderVideo = (preview) => {
     toast(preview ? `⚡ Renderuji rychlý náhled (${state.video.previewSeconds} s)…` : "🎬 Generuji vizuály a renderuji celé video – může to trvat několik minut…");
     action(
@@ -486,6 +485,193 @@ async function renderVideoPanel(ep) {
   return `<div class="audio-panel video-panel">${head}${notes}${player(v?.full, "Celý díl")}${player(v?.preview, "Rychlý náhled")}${stats}${storyboard}${planTable}${warnings}</div>`;
 }
 
+// ── Pipeline a publikace (krok 5) ───────────────────────────────────────────
+
+const runOf = (episodeId) => state.pipeline.runs.find((r) => r.episodeId === episodeId);
+const stepper = (view) =>
+  `<ol class="stepper">${view.steps
+    .map((s) => `<li class="st-${s.status}" title="${esc(s.label)}${s.note ? ` – ${esc(s.note)}` : ""}${s.attempts > 1 ? ` (${s.attempts}× pokus)` : ""}"><span>${STEP_ICON[s.status]}</span>${esc(s.label)}</li>`)
+    .join("")}</ol>`;
+const runReportText = (r) =>
+  [
+    `Pipeline (${r.mode === "dry-run" ? "dry-run" : "živě"}) – ${r.ok ? "OK" : "s chybou"}`,
+    r.closed ? `🗳 Uzavřeno kolo → ${r.closed.episodeId}` : "",
+    ...r.episodes.map((e) => {
+      const did = e.steps.filter((s) => s.action !== "skipped").map((s) => `${STEP_ICON[s.action === "done" ? "done" : s.action === "waiting" ? "waiting" : s.action === "failed" || s.action === "blocked" ? "failed" : "pending"]} ${s.step}`);
+      return `${e.episodeId}: ${did.join(", ") || "nic k práci"}${e.error ? `\n⚠ ${e.error}` : ""}`;
+    }),
+    r.episodes.length ? "" : "Nic k práci.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+function runPipeline(body = {}) {
+  toast("▶ Pipeline běží: audio → video → balíček (render může trvat několik minut)…");
+  action(() => api("/api/pipeline/run", { method: "POST", body }), runReportText);
+}
+
+function renderPipeline() {
+  const p = state.pipeline;
+  const live = p.mode === "live";
+  $("#pipeline-head").innerHTML = `
+    <span class="badge ${live ? "live" : "dry"}" title="${live ? "Publikace nahrává na platformu (DRY_RUN=false)" : "DRY_RUN=true – připraví balíček a účtenku, nic nenahraje"}">${live ? "🔴 ŽIVĚ" : "🧪 DRY-RUN"}</span>
+    <span class="badge" title="${esc(p.publisher.detail)}">publisher: ${esc(p.publisher.name)}${p.publisher.ok ? "" : " ⚠"}</span>
+    <span class="badge">${p.requireApproval || live ? "schválení povinné" : "bez schvalování"}</span>
+    <button class="small" id="btn-pipeline-run" title="Uzavře kolo po termínu a posune díly: audio → video → balíček → schválení → publikace">▶ Spustit pipeline</button>`;
+  const rows = p.runs
+    .map(
+      (v) => `<tr class="${v.stage === "failed" ? "row-failed" : ""}">
+        <td>${v.episodeId ? `<a href="#" data-goto="${esc(v.episodeId)}">${esc(v.episodeId)}</a>` : `díl ${v.episodeNumber}`}</td>
+        <td><b>${esc(v.stageLabel)}</b>${v.failure ? `<br /><span class="warning small">❌ ${esc(v.failure.step)}: ${esc(v.failure.reason)}</span>` : ""}</td>
+        <td>${stepper(v)}</td>
+        <td class="small muted">${esc(v.nextAction)}</td>
+      </tr>`,
+    )
+    .join("");
+  $("#pipeline").innerHTML = `
+    ${live && !p.publisher.ok ? `<p class="warning small">⚠ ${esc(p.publisher.detail)}</p>` : ""}
+    <table class="pipeline-table"><thead><tr><th>Díl</th><th>Fáze</th><th>Kroky</th><th>Další krok</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted small">Automaticky: <code>npm run run-pipeline</code> (cron / GitHub Actions)${p.autoRunSec ? ` · plánovač serveru každých ${p.autoRunSec} s` : ""} · hotové kroky se přeskočí, selhaný se zopakuje (automaticky max ${p.maxAttempts}×).</p>`;
+  $("#btn-pipeline-run").onclick = () => runPipeline({});
+  $("#pipeline").querySelectorAll("[data-goto]").forEach((a) => {
+    a.onclick = (e) => {
+      e.preventDefault();
+      selectedEpisodeId = a.dataset.goto;
+      renderEpisodeTabs();
+      renderEpisode().then(() => $("#publish-panel")?.scrollIntoView({ behavior: "smooth" }));
+    };
+  });
+}
+
+/** Publikace dílu: stav běhu, akce, náhled balíčku (metadata, kapitoly, klipy, kvalita). */
+async function renderPublishPanel(ep) {
+  const view = runOf(ep.id);
+  if (!view) return "";
+  const info = await api(`/api/episodes/${ep.id}/package`).catch(() => null);
+  const pkg = info?.package ?? null;
+  const content = pkg ?? info?.preview ?? null;
+  const live = state.pipeline.mode === "live";
+  const step = (id) => view.steps.find((s) => s.step === id);
+  const can = {
+    pkg: Boolean(ep.video?.full),
+    approve: step("package").done && !step("publish").done,
+    publish: step("approval").done,
+  };
+  const buttons = `
+    <button class="small ghost" id="btn-pub-run" title="run-pipeline jen pro tento díl: doplní chybějící kroky a zastaví se u schválení">▶ Pipeline pro díl</button>
+    <button class="small ghost" id="btn-pub-package" ${can.pkg ? "" : 'disabled title="Nejdřív je potřeba vyrenderované celé video."'}>📦 ${pkg ? "Připravit balíček znovu" : "Připravit balíček"}</button>
+    <button class="small" id="btn-pub-approve" ${can.approve ? "" : 'disabled title="Schvaluje se aktuální publikační balíček."'}>👍 Schválit k publikaci</button>
+    <button class="small ghost" id="btn-pub-reject" ${can.approve ? "" : "disabled"}>👎 Zamítnout</button>
+    <button class="small ${live ? "danger" : ""}" id="btn-pub-publish" ${can.publish ? "" : 'disabled title="Publikovat lze až schválený balíček."'}>🚀 ${live ? `Publikovat (${esc(state.pipeline.publisher.name)})` : "Publikovat (dry-run)"}</button>
+    ${live && can.publish ? `<button class="small ghost" id="btn-pub-dry">🧪 Zkusit nanečisto</button>` : ""}
+    ${view.failure ? `<button class="small" id="btn-pub-retry">🔁 Zopakovat krok „${esc(view.failure.step)}“</button>` : ""}`;
+
+  const notes = [
+    view.failure ? `<p class="warning">❌ Selhal krok <b>${esc(view.failure.step)}</b> (${view.failure.attempt}. pokus): ${esc(view.failure.reason)}</p>` : "",
+    view.approval ? `<p class="small">${view.approval.status === "approved" ? "👍 Schválil" : "👎 Zamítl"} ${esc(view.approval.by)}${view.approval.note ? `: „${esc(view.approval.note)}“` : ""}${view.approval.valid ? "" : ' <span class="muted">(pro starší verzi balíčku – neplatí)</span>'}</p>` : "",
+    view.publication
+      ? `<p class="small">🚀 ${view.publication.dryRun ? "Dry-run publikace" : "Zveřejněno"} (${esc(view.publication.publisher)}): ${
+          view.publication.url ? `<a href="${esc(view.publication.url)}" target="_blank" rel="noopener">${esc(view.publication.url)}</a>` : view.publication.receiptPath ? `<a href="${media(view.publication.receiptPath)}" target="_blank">účtenka</a>` : ""
+        }${view.publication.valid ? "" : ' <span class="muted">(neplatí pro aktuální režim/balíček)</span>'}</p>`
+      : "",
+    info && !info.prepared ? `<p class="muted small">Náhled spočítaný z dat (balíček zatím nevznikl${ep.audio ? "" : ", časy jsou odhad bez audia"}).</p>` : "",
+    info?.prepared && !info.fresh ? `<p class="warning small">⚠ Balíček je ze starší verze dílu (nové audio/video) – připrav ho znovu.</p>` : "",
+  ].join("");
+
+  let body = "";
+  if (content) {
+    const m = content.metadata;
+    const chapters = content.chapters;
+    const clipRows = content.clips
+      .map(
+        (c) => `<li><button class="small ghost" data-seek-video="${c.startTimeSeconds}">▶ ${tc(c.startTimeSeconds)}</button> <b>${esc(c.title)}</b> · ${c.durationSeconds.toFixed(1)} s · skóre ${c.score.toFixed(2)}
+          ${c.quote && !c.title.includes(c.quote.text) ? `<br /><span class="muted small">„${esc(c.quote.text)}“ – ${esc(c.quote.speaker)}</span>` : ""}${c.reasons.length ? `<br /><span class="muted small">${c.reasons.map(esc).join(" · ")}</span>` : ""}
+          ${c.file ? ` · <a href="${media(c.file)}" target="_blank">MP4</a>` : ""}</li>`,
+      )
+      .join("");
+    const quality = pkg
+      ? `<details class="plan" ${pkg.quality.status === "pass" ? "" : "open"}><summary>${QUALITY_ICON[pkg.quality.status]} Kontrola kvality: ${pkg.quality.status.toUpperCase()}${pkg.quality.liveReady ? " – připraveno naostro" : " – naostro zatím ne"}</summary>
+          <ul class="quality">${pkg.quality.checks.map((c) => `<li>${QUALITY_ICON[c.status]} <b>${esc(c.label)}</b> – ${esc(c.detail)}${c.blocksLive && c.status !== "pass" ? ' <span class="badge live">blokuje živou publikaci</span>' : ""}</li>`).join("")}</ul></details>`
+      : "";
+    body = `
+      <div class="pub-grid ${pkg?.files.thumbnail ? "" : "no-thumb"}">
+        ${pkg?.files.thumbnail ? `<img class="thumb" src="${media(pkg.files.thumbnail)}" alt="Náhledový obrázek" />` : ""}
+        <div>
+          <div class="muted small">Název (${m.title.length}/100)</div>
+          <div class="pub-title">${esc(m.title)}</div>
+          ${m.titleVariants.length > 1 ? `<div class="muted small">Varianty: ${m.titleVariants.slice(1).map(esc).join(" · ")}</div>` : ""}
+          <div class="tags">${m.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        </div>
+      </div>
+      <h5>⏱ Kapitoly${chapters.valid ? "" : ' <span class="warning small">(YouTube je nezobrazí – potřebuje ≥ 3 kapitoly po ≥ 10 s)</span>'}</h5>
+      <ol class="chapters">${chapters.chapters.map((c) => `<li><button class="small ghost" data-seek-video="${c.startTimeSeconds}">${esc(c.timestamp)}</button> ${esc(c.title)} <span class="muted small">${c.durationSeconds.toFixed(0)} s</span></li>`).join("")}</ol>
+      <h5>✂ Klipy (Shorts / Reels)</h5>
+      <ul class="clips">${clipRows || '<li class="muted">Žádný vhodný úsek.</li>'}</ul>
+      ${quality}
+      <details class="plan"><summary>📝 Popis videa (${m.description.length}/5000 znaků)</summary><pre class="desc">${esc(m.description)}</pre></details>
+      <details class="plan"><summary>📣 Texty pro sociální sítě</summary>
+        <h5>Krátký post (${m.social.short.length}/280)</h5><pre class="desc">${esc(m.social.short)}</pre>
+        <h5>Instagram / TikTok / Shorts</h5><pre class="desc">${esc(m.social.caption)}</pre>
+        <h5>Komunita</h5><pre class="desc">${esc(m.social.community)}</pre></details>
+      ${pkg ? `<p class="muted small">Balíček ${esc(pkg.fingerprint)} · ${esc(pkg.files.dir)} · <a href="${media(pkg.files.review)}" target="_blank">review.md</a> · <a href="${media(`${pkg.files.dir}/package.json`)}" target="_blank">package.json</a></p>` : ""}
+      ${m.warnings.length ? m.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("") : ""}`;
+  }
+  return `<div class="audio-panel publish-panel" id="publish-panel">
+    <div class="audio-head"><h4>📤 Publikace</h4><span class="badge ${live ? "live" : "dry"}">${live ? "🔴 ŽIVĚ" : "🧪 DRY-RUN"}</span><span class="badge">${esc(view.stageLabel)}</span></div>
+    ${stepper(view)}
+    <div class="row wrap">${buttons}</div>
+    <p class="muted small">➜ ${esc(view.nextAction)}</p>
+    ${notes}${body}</div>`;
+}
+
+function bindPublishPanel(el, ep) {
+  const on = (id, fn) => {
+    const b = el.querySelector(id);
+    if (b) b.onclick = fn;
+  };
+  on("#btn-pub-run", () => runPipeline({ episodeId: ep.id }));
+  on("#btn-pub-package", () => {
+    toast("📦 Připravuji balíček: metadata, kapitoly, klipy, náhledový obrázek, kontrola kvality…");
+    action(
+      () => api(`/api/episodes/${ep.id}/package`, { method: "POST" }),
+      (r) => `📦 Balíček hotový: ${r.chapters.chapters.length} kapitol, ${r.clips.length} klipů, kvalita ${r.quality.status}.`,
+    );
+  });
+  on("#btn-pub-approve", () => {
+    const by = prompt("Kdo schvaluje? (zapíše se do historie)", localStorage.getItem("editor") ?? "redakce");
+    if (by === null) return;
+    localStorage.setItem("editor", by);
+    action(() => api(`/api/episodes/${ep.id}/approve`, { method: "POST", body: { by } }), "👍 Schváleno k publikaci.");
+  });
+  on("#btn-pub-reject", () => {
+    const note = prompt("Proč zamítnout? Co opravit?");
+    if (!note) return;
+    action(() => api(`/api/episodes/${ep.id}/reject`, { method: "POST", body: { by: localStorage.getItem("editor") ?? "redakce", note } }), "👎 Zamítnuto.");
+  });
+  const publish = (dryRun) => {
+    if (state.pipeline.mode === "live" && !dryRun && !confirm(`Opravdu nahrát ${ep.id} na ${state.pipeline.publisher.name}?`)) return;
+    action(
+      () => api(`/api/episodes/${ep.id}/publish`, { method: "POST", body: dryRun ? { dryRun: true } : {} }),
+      (r) => (r.publication.url ? `🚀 Zveřejněno: ${r.publication.url}` : `🧪 Dry-run hotový – nic se nenahrálo. Účtenka: ${r.publication.receiptPath}`),
+    );
+  };
+  on("#btn-pub-publish", () => publish(false));
+  on("#btn-pub-dry", () => publish(true));
+  on("#btn-pub-retry", () => {
+    toast("🔁 Opakuji selhaný krok…");
+    action(() => api(`/api/episodes/${ep.id}/retry`, { method: "POST" }), runReportText);
+  });
+  el.querySelectorAll("[data-seek-video]").forEach((b) => {
+    b.onclick = () => {
+      const video = el.querySelector(".video-box video");
+      if (!video) return toast("Video zatím není vyrenderované.", true);
+      video.currentTime = Number(b.dataset.seekVideo);
+      video.scrollIntoView({ behavior: "smooth", block: "center" });
+      video.play().catch(() => {});
+    };
+  });
+}
+
 function renderScene(scene) {
   return `<div class="scene">
     <h3>Scéna ${scene.sceneNumber} · ${esc(locationName(scene.locationId))} · ${TIME_OF_DAY[scene.timeOfDay] ?? esc(scene.timeOfDay)}
@@ -533,6 +719,7 @@ async function refresh() {
   renderRound();
   renderCountdown();
   if (typedUser) $("#voter-id") && ($("#voter-id").value = typedUser);
+  renderPipeline();
   renderEpisodeTabs();
   renderCharacters();
   await renderEpisode();
