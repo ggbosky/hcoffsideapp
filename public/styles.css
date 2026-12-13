@@ -123,3 +123,6 @@ ul, ol { padding-left: 1.1rem; margin: 0; }
 .timecode { font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
 .line .play { background: none; border: 1px solid var(--line); color: var(--accent); border-radius: 99px; width: 1.6rem; height: 1.6rem; padding: 0; margin-right: 0.4rem; cursor: pointer; font-size: 0.7rem; }
 .audio-panel a { color: var(--accent); }
+
+/* Ukázka na GitHub Pages */
+.demo-banner { margin: 1rem 1.5rem 0; padding: 10px 16px; background: #2a2440; border: 1px solid #5b4c99; border-radius: 10px; color: #ddd6ff; font-size: 0.9rem; }

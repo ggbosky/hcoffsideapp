@@ -14,7 +14,8 @@ const tc = (sec) => {
   const t = Math.round(sec * 10) / 10;
   return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 };
-const media = (rel) => `/media/${rel.split("/").map(encodeURIComponent).join("/")}`;
+/** URL vygenerovaného souboru (audio, video, manifest). Ukázka na GitHub Pages ho podává z paměti prohlížeče. */
+const media = (rel) => window.HCO_DEMO?.mediaUrl(rel) ?? `/media/${rel.split("/").map(encodeURIComponent).join("/")}`;
 /** Jeden sdílený přehrávač pro tlačítka ▶ u replik. */
 const linePlayer = new Audio();
 
@@ -39,6 +40,19 @@ async function api(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error?.message ?? `HTTP ${res.status}`);
   return data;
+}
+
+/** Otevře odpověď API v nové záložce (funguje i v ukázce, kde API běží v prohlížeči). */
+async function openApi(path) {
+  const tab = window.open("", "_blank");
+  try {
+    const res = await fetch(path);
+    const blob = new Blob([await res.text()], { type: "text/plain; charset=utf-8" });
+    tab.location.href = URL.createObjectURL(blob);
+  } catch (err) {
+    tab?.close();
+    toast(err.message, true);
+  }
 }
 
 function toast(message, isError = false) {
@@ -304,7 +318,7 @@ async function renderEpisode() {
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
       ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
       <button class="small ghost" id="btn-produce">⚙️ Postprodukce (stuby)</button>
-      <a class="badge" href="/api/episodes/${esc(ep.id)}/markdown" target="_blank">Markdown</a>
+      <button class="small ghost" id="btn-markdown">📄 Markdown</button>
     </div>
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
@@ -319,6 +333,7 @@ async function renderEpisode() {
     ${ep.production.steps.length ? `<h4>Postprodukce</h4><ul>${ep.production.steps
       .map((s) => `<li>${esc(s.stage)} · ${esc(s.provider)} · ${esc(s.status)} – ${esc(s.note)}</li>`)
       .join("")}</ul>` : ""}`;
+  $("#btn-markdown").onclick = () => openApi(`/api/episodes/${ep.id}/markdown`);
   $("#btn-produce").onclick = () =>
     action(() => api(`/api/episodes/${ep.id}/produce`, { method: "POST" }), (r) => `Postprodukce: ${PRODUCTION[r.production.status]}`);
   $("#btn-audio").onclick = () => {

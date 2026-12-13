@@ -13,10 +13,11 @@
     "cli": "tsx src/cli/index.ts",
     "seed": "tsx src/cli/index.ts reset",
     "schemas": "tsx scripts/export-schemas.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
     "check": "npm run typecheck && npm test",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:pages": "tsx scripts/build-pages.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -25,6 +26,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.25.12",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2"
   }

@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Vygenerováno: npm run build:pages (zdroj: public/index.html). Needitovat ručně. -->
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HC Offside – režie seriálu</title>
+    <link rel="stylesheet" href="site/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1 id="series-title">Načítám…</h1>
+        <p id="series-logline" class="muted"></p>
+      </div>
+      <div class="topbar-meta">
+        <span class="badge" id="generator-badge"></span>
+        <span class="badge" id="episode-badge"></span>
+        <button class="ghost" id="btn-reset" title="Obnoví data ze seed souborů">Reset dat</button>
+      </div>
+    </header>
+
+    <div class="demo-banner">🧪 Ukázka na GitHub Pages – aplikace běží celá v tvém prohlížeči (data se ukládají jen u tebe).
+      Scénáře píše offline šablona a zvukové studio dělá tiché zástupné klipy; Claude, ElevenLabs a render videa (FFmpeg) poběží v lokální aplikaci.</div>
+
+    <main class="layout">
+      <aside class="col-side">
+        <section class="card">
+          <h2>Klubová kasa</h2>
+          <div class="balance" id="treasury-balance"></div>
+          <p class="muted small" id="treasury-totals"></p>
+          <ul class="milestones" id="milestones"></ul>
+        </section>
+        <section class="card">
+          <h2>Pohyby v kase</h2>
+          <ol class="ledger" id="ledger"></ol>
+        </section>
+        <section class="card">
+          <h2>Příznaky světa</h2>
+          <ul class="flags" id="flags"></ul>
+        </section>
+        <section class="card">
+          <h2>Historie rozhodnutí</h2>
+          <ol class="history" id="history"></ol>
+        </section>
+        <section class="card">
+          <h2>Nejaktivnější fanoušci</h2>
+          <ol class="voters" id="voters"></ol>
+        </section>
+      </aside>
+
+      <div class="col-main">
+        <section class="card" id="round-card">
+          <div class="row-between">
+            <h2>Hlasování</h2>
+            <span class="badge" id="countdown"></span>
+          </div>
+          <div id="round"></div>
+        </section>
+
+        <section class="card">
+          <div class="row-between">
+            <h2>Díly</h2>
+            <div class="row" id="episode-tabs"></div>
+          </div>
+          <div id="episode"></div>
+        </section>
+
+        <section class="card">
+          <h2>Postavy</h2>
+          <div class="characters" id="characters"></div>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="site/demo.js"></script>
+    <script src="site/app.js" type="module"></script>
+  </body>
+</html>

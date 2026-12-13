@@ -16,6 +16,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Ukázka pro GitHub Pages je aktuální
+        run: |
+          npm run build:pages
+          git diff --exit-code -- index.html site .nojekyll || (echo "::error::Spusť npm run build:pages a commitni index.html + site/" && exit 1)
       - name: Smoke test CLI (offline generátor)
         run: |
           npm run cli -- vote ci-fan A 5

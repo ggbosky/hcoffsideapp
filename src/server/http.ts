@@ -83,14 +83,17 @@ export function sendJson(res: ServerResponse, status: number, data: unknown): vo
   res.end(JSON.stringify(data));
 }
 
-export function sendError(res: ServerResponse, err: unknown): void {
-  if (err instanceof AppError) return sendJson(res, err.status, { error: { code: err.code, message: err.message } });
-  if (err instanceof ZodError) {
-    return sendJson(res, 400, { error: { code: "validation_error", message: z.prettifyError(err) } });
-  }
-  if (err instanceof ScriptGenerationError) {
-    return sendJson(res, 502, { error: { code: "script_generation_failed", message: err.message } });
-  }
+/** Převede chybu na HTTP status a JSON tělo (sdílí server i ukázka v prohlížeči). */
+export function errorPayload(err: unknown): { status: number; body: { error: { code: string; message: string } } } {
+  const body = (code: string, message: string) => ({ error: { code, message } });
+  if (err instanceof AppError) return { status: err.status, body: body(err.code, err.message) };
+  if (err instanceof ZodError) return { status: 400, body: body("validation_error", z.prettifyError(err)) };
+  if (err instanceof ScriptGenerationError) return { status: 502, body: body("script_generation_failed", err.message) };
   console.error(err);
-  sendJson(res, 500, { error: { code: "internal_error", message: (err as Error)?.message ?? "Neznámá chyba" } });
+  return { status: 500, body: body("internal_error", (err as Error)?.message ?? "Neznámá chyba") };
+}
+
+export function sendError(res: ServerResponse, err: unknown): void {
+  const { status, body } = errorPayload(err);
+  sendJson(res, status, body);
 }

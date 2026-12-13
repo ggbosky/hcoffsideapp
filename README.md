@@ -18,6 +18,18 @@ hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──�
 > Ukázková data popisují fiktivní amatérský hokejový klub „HC Offside“. Celý svět (postavy, lokace,
 > milníky, první hlasování) je v `data/seed/*.json` – přepiš ho a máš jiný seriál.
 
+## Živá ukázka
+
+**https://ggbosky.github.io/hcoffsideapp/** – dashboard i celá aplikace běží přímo v prohlížeči (bez serveru):
+hlasování, kasa, uzavření kola, generování dílu i zvukové studio. Data se ukládají jen v tvém prohlížeči (IndexedDB).
+Ukázka používá offline šablonový generátor a tiché mock audio; Claude, ElevenLabs a render videa běží v lokální aplikaci.
+
+Po změně kódu ukázku přegeneruj a commitni (CI hlídá, že je aktuální):
+
+```bash
+npm run build:pages   # → index.html, site/, .nojekyll
+```
+
 ## Rychlý start
 
 Požadavky: **Node.js 22+**.
