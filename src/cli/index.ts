@@ -1,27 +1,58 @@
+import { ZodError, z } from "zod";
 import { SeriesApp } from "../app";
+import type { RoundEvaluation } from "../domain";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
-import { ZodError, z } from "zod";
+import type { CloseVotingRoundResult } from "../voting";
 
 const HELP = `HC Offside – CLI
 
 Použití: npm run cli -- <příkaz> [argumenty]
 
-  status                         Přehled světa, kasy, milníků a aktivního hlasování
-  characters                     Seznam postav
-  vote <voterId> <A|B> [boost]   Odevzdá hlas (boost = body navíc ze svého konta)
-  simulate [počet]               Náhodné hlasy fiktivních fanoušků (výchozí 10)
-  close                          Uzavře a vyhodnotí aktivní kolo
-  generate [roundId]             Vygeneruje další díl (uzavře aktivní kolo, otevře nové)
-  show [episodeId]               Vypíše scénář dílu (výchozí poslední) jako Markdown
-  produce [episodeId]            Spustí postprodukční stuby (audio/visual/render/publish)
-  reset                          Obnoví běhová data ze seed dat
+  status                          Kasa, milníky, aktivní kolo (průběžné výsledky + náhled vyhodnocení)
+  characters                      Seznam postav
+  vote <userId> <A|B> [boost]     Odevzdá hlas (boost = body z konta navíc → váha i příspěvek do kasy)
+  interact <userId> <typ> [text]  Interakce: like | comment | share | follow (dle config/economy.json)
+  simulate [počet]                Náhodné hlasy fiktivních fanoušků (výchozí 10)
+  close                           Uzavře aktivní kolo, vyhodnotí ho, vygeneruje díl a založí další kolo
+  tick                            Totéž, ale jen pokud aktivnímu kolu vypršel čas (pro cron)
+  show [episodeId]                Vypíše scénář dílu (výchozí poslední) jako Markdown
+  produce [episodeId]             Spustí postprodukční stuby (audio/visual/render/publish)
+  reset                           Obnoví běhová data ze seed dat
 `;
 
 const bar = (value: number, max: number, width = 24) => {
-  const filled = max > 0 ? Math.round((value / max) * width) : 0;
+  const filled = max > 0 ? Math.max(0, Math.min(width, Math.round((value / max) * width))) : 0;
   return "█".repeat(filled) + "░".repeat(width - filled);
 };
+
+function formatTimeLeft(closesAt: string): string {
+  const ms = Date.parse(closesAt) - Date.now();
+  if (ms <= 0) return "čas vypršel – čeká na uzavření";
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  return `zbývá ${h} h ${m} min`;
+}
+
+function printEvaluation(ev: RoundEvaluation, currency: string, title: string) {
+  const icon = ev.outcome === "funded" ? "✅ SPLNĚNO" : "🛠  NOUZOVÉ ŘEŠENÍ";
+  console.log(`\n${title}: vítěz ${ev.winnerOptionId} → ${icon}: „${ev.applied.label}“`);
+  console.log(`   Kasa ${ev.balanceBefore} → ${ev.balanceAfter} ${currency} (cena ${ev.cost}, zaplaceno ${ev.spent}${ev.shortfall ? `, chybí ${ev.shortfall}` : ""})`);
+  console.log(`   ${ev.note}`);
+}
+
+function printCloseResult(r: CloseVotingRoundResult, currency: string) {
+  printEvaluation(r.evaluation, currency, `✔ Kolo ${r.closedRound.id} uzavřeno`);
+  for (const m of r.reachedMilestones) console.log(`🏆 Odemčeno: ${m.title}`);
+  if (r.episode) {
+    const ep = r.episode;
+    console.log(`🎬 ${ep.id}: ${ep.title} (${ep.scenes.length} scén, ~${Math.round(ep.estimatedDurationSec)} s, ${ep.generatedBy.mode})`);
+    if (ep.generatedBy.note) console.log(`   ⚠ ${ep.generatedBy.note}`);
+    for (const w of ep.qa.warnings) console.log(`   ⚠ ${w}`);
+  }
+  console.log(`🗳  Nové kolo ${r.nextRound.id}: ${r.nextRound.question} (do ${r.nextRound.closesAt})`);
+  if (r.episode) console.log(`   Scénář: npm run cli -- show ${r.episode.id}`);
+}
 
 async function main(argv: string[]) {
   const [command = "help", ...args] = argv;
@@ -29,30 +60,39 @@ async function main(argv: string[]) {
 
   const app = new SeriesApp();
   await app.init();
+  const currency = async () => (await app.ctx.repo.getWorld()).treasury.currency;
 
   switch (command) {
     case "status": {
       const s = await app.snapshot();
       const w = s.world;
+      const cur = w.treasury.currency;
       console.log(`\n📺 ${w.series.title} – ${w.series.logline}`);
       console.log(`   Poslední díl: ${w.currentEpisode} | Generátor: ${s.generator.mode}${s.generator.model ? ` (${s.generator.model})` : ""}`);
-      console.log(`\n💰 Kasa: ${w.treasury.balance} ${w.treasury.currency}`);
+      console.log(`\n💰 Kasa: ${w.treasury.balance} ${cur}   (celkem vybráno ${w.treasury.totalRaised}, utraceno ${w.treasury.totalSpent})`);
       for (const m of w.milestones) {
-        console.log(`   ${m.reached ? "✅" : "⬜"} ${m.title.padEnd(28)} ${bar(Math.min(w.treasury.balance, m.threshold), m.threshold, 16)} ${m.threshold}`);
+        const progress = m.threshold === null ? "odemyká se rozhodnutím" : `${bar(Math.min(w.treasury.totalRaised, m.threshold), m.threshold, 16)} ${m.threshold}`;
+        console.log(`   ${m.reached ? "✅" : "⬜"} ${m.title.padEnd(28)} ${m.reached ? `odemčeno (${m.unlockedBy})` : progress}`);
       }
       const flags = Object.entries(w.flags);
       if (flags.length) console.log(`\n🚩 Příznaky: ${flags.map(([k, v]) => `${k}=${v}`).join(", ")}`);
-      if (s.activeRound) {
+
+      if (s.activeRound && s.preview) {
         const r = s.activeRound;
         const total = r.liveTally.reduce((a, t) => a + t.weight, 0);
-        console.log(`\n🗳  Kolo ${r.id} (pro díl ${r.forEpisode}) – ${r.question}`);
+        console.log(`\n🗳  Kolo ${r.id} (pro díl ${r.forEpisode}) – ${formatTimeLeft(r.closesAt)}`);
+        console.log(`   ${r.question}`);
         for (const o of r.options) {
           const t = r.liveTally.find((x) => x.optionId === o.id)!;
-          console.log(`   ${o.id}) ${o.label.padEnd(36)} ${bar(t.weight, Math.max(total, 1))} ${t.weight} b. (${t.votes} hl.)`);
+          const affordable = w.treasury.balance >= o.cost ? "✔" : `chybí ${o.cost - w.treasury.balance}`;
+          console.log(`   ${o.id}) ${o.label.padEnd(34)} ${bar(t.weight, Math.max(total, 1), 16)} ${String(t.weight).padStart(3)} b. (${t.votes} hl.)  cena ${o.cost} ${cur} [${affordable}]`);
+          if (o.cost > 0) console.log(`      nouzově: ${o.fallback.label}`);
         }
-        console.log(`   Kvórum: ${total}/${r.rules.quorumWeight}, nouzové řešení: ${r.rules.fallbackOptionId}`);
+        const byType = Object.entries(s.preview.pointsByType).map(([k, v]) => `${k} ${v}`).join(", ");
+        console.log(`   Body v kole: ${s.preview.roundPoints} ${cur}${byType ? ` (${byType})` : ""} · kvórum ${total}/${r.rules.quorumWeight}`);
+        printEvaluation(s.preview, cur, "🔮 Kdyby se kolo uzavřelo teď");
       } else {
-        console.log("\n🗳  Žádné aktivní hlasování.");
+        console.log("\n🗳  Žádné otevřené hlasování.");
       }
       if (s.episodes.length) {
         console.log("\n🎬 Díly:");
@@ -60,7 +100,9 @@ async function main(argv: string[]) {
       }
       if (w.decisionHistory.length) {
         console.log("\n📜 Historie rozhodnutí:");
-        for (const d of w.decisionHistory) console.log(`   díl ${d.episode}: ${d.question} → ${d.winningOptionId} ${d.winningLabel} (${d.method})`);
+        for (const d of w.decisionHistory) {
+          console.log(`   díl ${d.episode}: ${d.winningOptionId} ${d.winningLabel} → ${d.outcome === "funded" ? "splněno" : `nouzově: ${d.appliedLabel}`} (zaplaceno ${d.spent}/${d.cost})`);
+        }
       }
       console.log("");
       return;
@@ -69,18 +111,25 @@ async function main(argv: string[]) {
     case "characters": {
       for (const c of await app.getCharacters()) {
         console.log(`- ${c.id.padEnd(16)} ${c.name}${c.nickname ? ` „${c.nickname}“` : ""} – ${c.role} [${c.status}${c.canSpeak ? "" : ", nemluví"}]`);
-        console.log(`  ${c.personality.join(", ")}`);
       }
       return;
     }
 
     case "vote": {
       const [voterId, optionId, boost] = args;
-      if (!voterId || !optionId) throw new AppError("Použití: vote <voterId> <A|B> [boost]");
-      const roundId = await activeRoundId(app);
-      const r = await app.castVote(roundId, { voterId, optionId: optionId.toUpperCase(), boost: Number(boost ?? 0) });
-      console.log(`✔ Hlas od „${r.voter.displayName}“ pro ${r.vote.optionId} s váhou ${r.vote.weight}. Zůstatek bodů: ${r.voter.points}.`);
-      for (const m of r.reachedMilestones) console.log(`🏆 Milník dosažen: ${m.title}`);
+      if (!voterId || !optionId) throw new AppError("Použití: vote <userId> <A|B> [boost]");
+      const r = await app.castVote(await activeRoundId(app), { voterId, optionId: optionId.toUpperCase(), boost: Number(boost ?? 0) });
+      console.log(`✔ Hlas od „${r.voter.displayName}“ pro ${r.vote.optionId} (váha ${r.vote.weight}). Konto: ${r.voter.points} b. Kasa: ${r.treasuryBalance}.`);
+      for (const m of r.reachedMilestones) console.log(`🏆 Odemčeno: ${m.title}`);
+      return;
+    }
+
+    case "interact": {
+      const [userId, type, ...note] = args;
+      if (!userId || !type) throw new AppError("Použití: interact <userId> <like|comment|share|follow> [text]");
+      const r = await app.recordInteraction(await activeRoundId(app), { userId, type, note: note.join(" ") || undefined });
+      console.log(`✔ ${type} od „${userId}“: +${r.contribution.points} do kasy (${r.treasuryBalance}).`);
+      for (const m of r.reachedMilestones) console.log(`🏆 Odemčeno: ${m.title}`);
       return;
     }
 
@@ -90,27 +139,23 @@ async function main(argv: string[]) {
       return;
     }
 
-    case "close": {
-      const { round, reachedMilestones } = await app.closeRound(await activeRoundId(app));
-      console.log(`✔ Kolo uzavřeno. ${round.result!.note}`);
-      for (const m of reachedMilestones) console.log(`🏆 Milník dosažen: ${m.title}`);
+    case "close":
+    case "generate": {
+      console.log(`⏳ Uzavírám kolo a generuji díl (${app.generator.mode})…`);
+      printCloseResult(await app.closeRoundAndGenerate({ roundId: args[0] }), await currency());
       return;
     }
 
-    case "generate": {
-      console.log(`⏳ Generuji díl (${app.generator.mode})…`);
-      const { episode, nextRound } = await app.generateNextEpisode({ roundId: args[0] });
-      console.log(`✔ ${episode.id}: ${episode.title} (${episode.scenes.length} scén, ~${Math.round(episode.estimatedDurationSec)} s, ${episode.generatedBy.mode})`);
-      if (episode.generatedBy.note) console.log(`  ⚠ ${episode.generatedBy.note}`);
-      for (const w of episode.qa.warnings) console.log(`  ⚠ ${w}`);
-      console.log(`✔ Otevřeno nové hlasování ${nextRound.id}: ${nextRound.question}`);
-      console.log(`  Zobraz scénář: npm run cli -- show ${episode.id}`);
+    case "tick": {
+      const r = await app.closeExpiredRound();
+      if (r) printCloseResult(r, await currency());
+      else console.log("Nic k uzavření – aktivní kolo ještě běží (nebo žádné není).");
       return;
     }
 
     case "show": {
       const ep = args[0] ? await app.getEpisode(args[0]) : (await app.listEpisodes()).at(-1);
-      if (!ep) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- generate");
+      if (!ep) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
       console.log(formatEpisodeMarkdown(ep, await app.ctx.repo.getWorld(), await app.getCharacters()));
       return;
     }
@@ -120,7 +165,7 @@ async function main(argv: string[]) {
       if (!id) throw new AppError("Zatím žádný díl.");
       const ep = await app.produceEpisode(id);
       console.log(`✔ Postprodukce ${ep.id}: ${ep.production.status}`);
-      for (const s of ep.production.steps) console.log(`  ${s.stage.padEnd(8)} ${s.provider.padEnd(6)} ${s.status.padEnd(8)} ${s.note}${s.outputRef ? `\n           → ${s.outputRef}` : ""}`);
+      for (const s of ep.production.steps) console.log(`  ${s.stage.padEnd(8)} ${s.provider.padEnd(6)} ${s.status.padEnd(8)} ${s.note}`);
       return;
     }
 
@@ -138,7 +183,7 @@ async function main(argv: string[]) {
 
 async function activeRoundId(app: SeriesApp): Promise<string> {
   const world = await app.ctx.repo.getWorld();
-  if (!world.activeRoundId) throw new AppError("Žádné aktivní hlasování. Vygeneruj další díl: npm run cli -- generate");
+  if (!world.activeRoundId) throw new AppError("Žádné aktivní hlasování.");
   return world.activeRoundId;
 }
 

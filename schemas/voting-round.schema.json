@@ -36,12 +36,17 @@
           "description": {
             "type": "string"
           },
+          "cost": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Rozpočtový cíl – cena splnění této volby z klubové kasy"
+          },
           "effects": {
             "type": "object",
             "properties": {
               "treasuryDelta": {
                 "type": "number",
-                "description": "Změna klubové kasy"
+                "description": "Příjem (+) nebo výdaj (−) navíc, např. prodej hráče +150"
               },
               "setFlags": {
                 "type": "object",
@@ -56,11 +61,79 @@
                   ]
                 },
                 "description": "Příznaky světa, které se nastaví"
+              },
+              "unlockMilestoneIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "description": "Milníky/vylepšení, které rozhodnutí odemkne"
               }
             },
             "required": [
               "treasuryDelta",
-              "setFlags"
+              "setFlags",
+              "unlockMilestoneIds"
+            ],
+            "description": "Efekt při plném splnění (kasa pokryje cenu)"
+          },
+          "fallback": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "cost": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Cena improvizace; zaplatí se nejvýš tolik, kolik v kase je"
+              },
+              "effects": {
+                "type": "object",
+                "properties": {
+                  "treasuryDelta": {
+                    "type": "number",
+                    "description": "Příjem (+) nebo výdaj (−) navíc, např. prodej hráče +150"
+                  },
+                  "setFlags": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "description": "Příznaky světa, které se nastaví"
+                  },
+                  "unlockMilestoneIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "description": "Milníky/vylepšení, které rozhodnutí odemkne"
+                  }
+                },
+                "required": [
+                  "treasuryDelta",
+                  "setFlags",
+                  "unlockMilestoneIds"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "description",
+              "cost",
+              "effects"
             ]
           }
         },
@@ -68,7 +141,9 @@
           "id",
           "label",
           "description",
-          "effects"
+          "cost",
+          "effects",
+          "fallback"
         ]
       }
     },
@@ -80,6 +155,13 @@
           "voterId": {
             "type": "string"
           },
+          "sessionId": {
+            "description": "ID relace prohlížeče – ochrana proti hlasování pod více přezdívkami",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "optionId": {
             "type": "string",
             "pattern": "^[A-D]$"
@@ -88,7 +170,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Body, které hlasující vložil navíc"
+            "description": "Body z konta, které hlasující přidal"
           },
           "weight": {
             "type": "integer",
@@ -103,10 +185,65 @@
         },
         "required": [
           "voterId",
+          "sessionId",
           "optionId",
           "boost",
           "weight",
           "castAt"
+        ]
+      }
+    },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Klíč z config/economy.json › interactions, nebo 'boost'"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "points": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601 datum a čas"
+          },
+          "requestId": {
+            "description": "Klíč idempotence – opakovaný požadavek se nezapočte dvakrát",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "userId",
+          "sessionId",
+          "points",
+          "at",
+          "requestId",
+          "note"
         ]
       }
     },
@@ -117,20 +254,20 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Minimální součet vah; pod ním se použije nouzové řešení"
+          "description": "Minimální součet vah hlasů; pod ním vyhrává výchozí možnost"
         },
         "tieBreak": {
           "type": "string",
           "enum": [
-            "fallback",
+            "default",
             "seeded-random"
           ],
           "description": "Jak rozhodnout remízu"
         },
-        "fallbackOptionId": {
+        "defaultOptionId": {
           "type": "string",
           "pattern": "^[A-D]$",
-          "description": "Nouzové řešení při nedosaženém kvóru / remíze"
+          "description": "Výchozí možnost při nedosažení kvóra / remíze"
         },
         "maxBoostPerVote": {
           "type": "integer",
@@ -141,7 +278,7 @@
       "required": [
         "quorumWeight",
         "tieBreak",
-        "fallbackOptionId",
+        "defaultOptionId",
         "maxBoostPerVote"
       ]
     },
@@ -149,16 +286,17 @@
       "type": "string",
       "enum": [
         "open",
-        "closed",
-        "consumed"
-      ],
-      "description": "open → closed (vyhodnoceno) → consumed (díl vygenerován)"
+        "closed"
+      ]
     },
     "result": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
+            "roundId": {
+              "type": "string"
+            },
             "winnerOptionId": {
               "type": "string",
               "pattern": "^[A-D]$"
@@ -168,7 +306,7 @@
               "enum": [
                 "majority",
                 "tie_break",
-                "fallback_quorum"
+                "quorum_default"
               ]
             },
             "tally": {
@@ -208,6 +346,103 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "roundPoints": {
+              "type": "number",
+              "description": "Body nasbírané do kasy během kola"
+            },
+            "pointsByType": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "funded",
+                "fallback"
+              ],
+              "description": "funded = kasa pokryla cenu, fallback = nouzové řešení"
+            },
+            "cost": {
+              "type": "number",
+              "description": "Cena vítězné možnosti"
+            },
+            "balanceBefore": {
+              "type": "number"
+            },
+            "shortfall": {
+              "type": "number",
+              "description": "Kolik bodů chybělo (0 při splnění)"
+            },
+            "spent": {
+              "type": "number",
+              "description": "Kolik se skutečně odečetlo z kasy"
+            },
+            "balanceAfter": {
+              "type": "number"
+            },
+            "applied": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "effects": {
+                  "type": "object",
+                  "properties": {
+                    "treasuryDelta": {
+                      "type": "number",
+                      "description": "Příjem (+) nebo výdaj (−) navíc, např. prodej hráče +150"
+                    },
+                    "setFlags": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "description": "Příznaky světa, které se nastaví"
+                    },
+                    "unlockMilestoneIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "description": "Milníky/vylepšení, které rozhodnutí odemkne"
+                    }
+                  },
+                  "required": [
+                    "treasuryDelta",
+                    "setFlags",
+                    "unlockMilestoneIds"
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "description",
+                "effects"
+              ]
+            },
+            "unlockedMilestoneIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "note": {
               "type": "string"
             },
@@ -217,11 +452,22 @@
             }
           },
           "required": [
+            "roundId",
             "winnerOptionId",
             "method",
             "tally",
             "totalVotes",
             "totalWeight",
+            "roundPoints",
+            "pointsByType",
+            "outcome",
+            "cost",
+            "balanceBefore",
+            "shortfall",
+            "spent",
+            "balanceAfter",
+            "applied",
+            "unlockedMilestoneIds",
             "note",
             "decidedAt"
           ]
@@ -236,18 +482,17 @@
       "description": "ISO 8601 datum a čas"
     },
     "closesAt": {
-      "anyOf": [
-        {
-          "type": "string",
-          "description": "ISO 8601 datum a čas"
-        },
-        {
-          "type": "null"
-        }
-      ]
+      "type": "string",
+      "description": "Čas ukončení hlasování"
     },
     "episodeId": {
-      "description": "ID dílu, který z kola vznikl",
+      "description": "Díl, který z kola vznikl",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nextRoundId": {
       "type": [
         "string",
         "null"
@@ -261,11 +506,13 @@
     "context",
     "options",
     "votes",
+    "contributions",
     "rules",
     "status",
     "result",
     "openedAt",
     "closesAt",
-    "episodeId"
+    "episodeId",
+    "nextRoundId"
   ]
 }

@@ -49,7 +49,9 @@ export async function generateEpisodeScript(input: ScriptGenerationInput, opts: 
     draft: generated.draft,
     episodeNumber: input.episodeNumber,
     round: input.round,
+    evaluation: input.evaluation,
     characters: input.characters,
+    unlockableMilestoneIds: input.world.milestones.filter((m) => !m.reached).map((m) => m.id),
     generatedBy,
   });
 }

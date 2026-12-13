@@ -24,7 +24,12 @@
         <section class="card">
           <h2>Klubová kasa</h2>
           <div class="balance" id="treasury-balance"></div>
+          <p class="muted small" id="treasury-totals"></p>
           <ul class="milestones" id="milestones"></ul>
+        </section>
+        <section class="card">
+          <h2>Pohyby v kase</h2>
+          <ol class="ledger" id="ledger"></ol>
         </section>
         <section class="card">
           <h2>Příznaky světa</h2>
@@ -42,7 +47,10 @@
 
       <div class="col-main">
         <section class="card" id="round-card">
-          <h2>Hlasování</h2>
+          <div class="row-between">
+            <h2>Hlasování</h2>
+            <span class="badge" id="countdown"></span>
+          </div>
           <div id="round"></div>
         </section>
 

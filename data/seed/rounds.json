@@ -2,32 +2,154 @@
   {
     "id": "round-ep002-seed",
     "forEpisode": 2,
-    "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Má klub přestup přijmout?",
-    "context": "Kasa je skoro prázdná a nabídka by klub zachránila. Jenže Ivan je srdce týmu – a bez něj nebude kdo chytat.",
+    "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
+    "context": "Udržet Ivana stojí 150 puků (odměna, aby neodešel) – v kase je ale jen 120. Pokud komunita chce, aby zůstal, musí přispět. Jinak přijde nouzové řešení.",
     "options": [
       {
         "id": "A",
-        "label": "Odmítnout a uspořádat sbírku",
-        "description": "Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu.",
-        "effects": { "treasuryDelta": 15, "setFlags": { "ivan_v_klubu": true, "kral_urazen": true } }
+        "label": "Udržet Ivana a zaplatit mu odměnu",
+        "description": "Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen.",
+        "cost": 150,
+        "effects": {
+          "treasuryDelta": 0,
+          "setFlags": {
+            "ivan_v_klubu": true,
+            "kral_urazen": true
+          },
+          "unlockMilestoneIds": [
+            "brankar-na-plny-uvazek"
+          ]
+        },
+        "fallback": {
+          "label": "Ivan zůstane za slib a guláš",
+          "description": "Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou.",
+          "cost": 20,
+          "effects": {
+            "treasuryDelta": 0,
+            "setFlags": {
+              "ivan_v_klubu": true,
+              "ivan_motivace": "kolísavá"
+            },
+            "unlockMilestoneIds": []
+          }
+        }
       },
       {
         "id": "B",
         "label": "Prodat Ivana Zlatému Puku",
         "description": "Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim.",
-        "effects": { "treasuryDelta": 150, "setFlags": { "ivan_v_klubu": false, "ivan_hraje_za": "zlaty-puk" } }
+        "cost": 0,
+        "effects": {
+          "treasuryDelta": 150,
+          "setFlags": {
+            "ivan_v_klubu": false,
+            "ivan_hraje_za": "zlaty-puk"
+          },
+          "unlockMilestoneIds": []
+        },
+        "fallback": {
+          "label": "Prodat Ivana Zlatému Puku",
+          "description": "",
+          "cost": 0,
+          "effects": {
+            "treasuryDelta": 150,
+            "setFlags": {
+              "ivan_v_klubu": false
+            },
+            "unlockMilestoneIds": []
+          }
+        }
       }
     ],
     "votes": [
-      { "voterId": "pepa-z-tribuny", "optionId": "A", "boost": 2, "weight": 3, "castAt": "2026-12-02T18:00:00.000Z" },
-      { "voterId": "hokejova-babicka", "optionId": "A", "boost": 0, "weight": 1, "castAt": "2026-12-02T18:05:00.000Z" },
-      { "voterId": "realista-77", "optionId": "B", "boost": 1, "weight": 2, "castAt": "2026-12-02T19:10:00.000Z" }
+      {
+        "voterId": "pepa-z-tribuny",
+        "sessionId": null,
+        "optionId": "A",
+        "boost": 2,
+        "weight": 3,
+        "castAt": "2026-12-02T18:00:00.000Z"
+      },
+      {
+        "voterId": "hokejova-babicka",
+        "sessionId": null,
+        "optionId": "A",
+        "boost": 0,
+        "weight": 1,
+        "castAt": "2026-12-02T18:05:00.000Z"
+      },
+      {
+        "voterId": "realista-77",
+        "sessionId": null,
+        "optionId": "B",
+        "boost": 1,
+        "weight": 2,
+        "castAt": "2026-12-02T19:10:00.000Z"
+      }
     ],
-    "rules": { "quorumWeight": 3, "tieBreak": "fallback", "fallbackOptionId": "A", "maxBoostPerVote": 5 },
+    "contributions": [
+      {
+        "id": "seed-c1",
+        "type": "vote",
+        "userId": "pepa-z-tribuny",
+        "sessionId": null,
+        "points": 1,
+        "at": "2026-12-02T18:00:00.000Z",
+        "requestId": null,
+        "note": null
+      },
+      {
+        "id": "seed-c2",
+        "type": "boost",
+        "userId": "pepa-z-tribuny",
+        "sessionId": null,
+        "points": 2,
+        "at": "2026-12-02T18:00:00.000Z",
+        "requestId": null,
+        "note": null
+      },
+      {
+        "id": "seed-c3",
+        "type": "vote",
+        "userId": "hokejova-babicka",
+        "sessionId": null,
+        "points": 1,
+        "at": "2026-12-02T18:05:00.000Z",
+        "requestId": null,
+        "note": null
+      },
+      {
+        "id": "seed-c4",
+        "type": "vote",
+        "userId": "realista-77",
+        "sessionId": null,
+        "points": 1,
+        "at": "2026-12-02T19:10:00.000Z",
+        "requestId": null,
+        "note": null
+      },
+      {
+        "id": "seed-c5",
+        "type": "boost",
+        "userId": "realista-77",
+        "sessionId": null,
+        "points": 1,
+        "at": "2026-12-02T19:10:00.000Z",
+        "requestId": null,
+        "note": null
+      }
+    ],
+    "rules": {
+      "quorumWeight": 3,
+      "tieBreak": "default",
+      "defaultOptionId": "A",
+      "maxBoostPerVote": 5
+    },
     "status": "open",
     "result": null,
     "openedAt": "2026-12-01T10:00:00.000Z",
-    "closesAt": null,
-    "episodeId": null
+    "closesAt": "2027-12-31T20:00:00.000Z",
+    "episodeId": null,
+    "nextRoundId": null
   }
 ]

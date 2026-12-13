@@ -1,88 +1,63 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import type { VotingRound } from "../src/domain";
-import { resolveRound } from "../src/voting";
-import { createTestApp } from "./helpers";
+import { describe, expect, it } from "vitest";
+import { determineWinner } from "../src/voting";
+import { createTestApp, makeRound, SEED_ROUND } from "./helpers";
 
-const AT = "2026-12-10T12:00:00.000Z";
-function round(votes: [string, number][], rules: Partial<VotingRound["rules"]> = {}): VotingRound {
-  return {
-    id: "round-test",
-    forEpisode: 2,
-    question: "?",
-    context: "",
-    options: ["A", "B"].map((id) => ({ id, label: id, description: "", effects: { treasuryDelta: 0, setFlags: {} } })),
-    votes: votes.map(([optionId, weight], i) => ({ voterId: `v${i}`, optionId, weight, boost: weight - 1, castAt: AT })),
-    rules: { quorumWeight: 3, tieBreak: "fallback", fallbackOptionId: "B", maxBoostPerVote: 5, ...rules },
-    status: "open",
-    result: null,
-    openedAt: AT,
-    closesAt: null,
-    episodeId: null,
-  };
-}
-
-test("vyhrává možnost s nejvyšší vahou, ne s nejvíce hlasy", () => {
-  const r = resolveRound(round([["A", 1], ["A", 1], ["B", 4]]), AT);
-  assert.equal(r.winnerOptionId, "B");
-  assert.equal(r.method, "majority");
-  assert.equal(r.totalWeight, 6);
-  assert.equal(r.totalVotes, 3);
+describe("determineWinner", () => {
+  it("vyhrává nejvyšší váha, ne počet hlasů", () => {
+    const r = determineWinner(makeRound([["A", 1], ["A", 1], ["B", 4]]));
+    expect(r).toMatchObject({ winnerOptionId: "B", method: "majority", totalWeight: 6, totalVotes: 3 });
+  });
+  it("nedosažené kvórum → výchozí možnost", () => {
+    expect(determineWinner(makeRound([["A", 2]]))).toMatchObject({ winnerOptionId: "B", method: "quorum_default" });
+  });
+  it("remíza s pravidlem default → výchozí možnost", () => {
+    expect(determineWinner(makeRound([["A", 2], ["B", 2]]))).toMatchObject({ winnerOptionId: "B", method: "tie_break" });
+  });
+  it("remíza seeded-random je deterministická", () => {
+    const round = makeRound([["A", 2], ["B", 2]], { rules: { quorumWeight: 0, tieBreak: "seeded-random", defaultOptionId: "B", maxBoostPerVote: 5 } });
+    const first = determineWinner(round).winnerOptionId;
+    for (let i = 0; i < 5; i++) expect(determineWinner(round).winnerOptionId).toBe(first);
+  });
 });
 
-test("nedosažené kvórum → nouzové řešení", () => {
-  const r = resolveRound(round([["A", 2]]), AT);
-  assert.equal(r.winnerOptionId, "B");
-  assert.equal(r.method, "fallback_quorum");
-});
+describe("castVote", () => {
+  it("hlas + boost přinesou body do kasy a strhnou body z konta", async () => {
+    const { app } = await createTestApp();
+    const r = await app.castVote(SEED_ROUND, { voterId: "nova-fanynka", optionId: "B", boost: 4 });
+    expect(r.vote.weight).toBe(5);
+    expect(r.voter.points).toBe(10 - 4);
+    expect(r.treasuryBalance).toBe(120 + 1 + 4); // vote 1 + boost 4×1
+    const types = r.round.contributions.filter((c) => c.userId === "nova-fanynka").map((c) => c.type);
+    expect(types).toEqual(["vote", "boost"]);
+  });
 
-test("remíza s pravidlem fallback → nouzová možnost", () => {
-  const r = resolveRound(round([["A", 2], ["B", 2]]), AT);
-  assert.equal(r.method, "tie_break");
-  assert.equal(r.winnerOptionId, "B");
-});
+  it("brání duplicitnímu hlasu podle uživatele i podle relace", async () => {
+    const { app } = await createTestApp();
+    await expect(app.castVote(SEED_ROUND, { voterId: "pepa-z-tribuny", optionId: "A" })).rejects.toThrow(/už v tomto kole/);
+    await app.castVote(SEED_ROUND, { voterId: "x1", optionId: "A", sessionId: "session-abcdef01" });
+    await expect(app.castVote(SEED_ROUND, { voterId: "x2", optionId: "A", sessionId: "session-abcdef01" })).rejects.toThrow(/zařízení/);
+  });
 
-test("remíza seeded-random je deterministická", () => {
-  const rd = round([["A", 2], ["B", 2]], { tieBreak: "seeded-random" });
-  const first = resolveRound(rd, AT).winnerOptionId;
-  for (let i = 0; i < 5; i++) assert.equal(resolveRound(rd, AT).winnerOptionId, first);
-});
+  it("validuje vstupy", async () => {
+    const { app } = await createTestApp();
+    await expect(app.castVote(SEED_ROUND, { voterId: "x", optionId: "A", boost: 6 })).rejects.toThrow(/Maximální posílení/);
+    await expect(app.castVote(SEED_ROUND, { voterId: "x", optionId: "C" })).rejects.toThrow(/neexistuje/);
+    await expect(app.castVote(SEED_ROUND, { voterId: "<script>", optionId: "A" })).rejects.toThrow();
+    await expect(app.castVote(SEED_ROUND, { voterId: "x", optionId: "A", boost: -1 })).rejects.toThrow();
+    await expect(app.castVote("neexistuje", { voterId: "x", optionId: "A" })).rejects.toThrow(/nebylo nalezeno/);
+  });
 
-test("castVote: boost strhne body hlasujícímu a přiteče do kasy", async () => {
-  const { app } = await createTestApp();
-  const before = (await app.snapshot()).world.treasury.balance;
-  const res = await app.castVote("round-ep002-seed", { voterId: "nova-fanynka", optionId: "B", boost: 4 });
-  assert.equal(res.vote.weight, 5);
-  assert.equal(res.voter.points, 10 - 4);
-  assert.equal((await app.snapshot()).world.treasury.balance, before + 4);
-});
+  it("po termínu kola už hlasovat nejde", async () => {
+    const { app, clock } = await createTestApp();
+    clock.now += 49 * 3_600_000;
+    await expect(app.castVote(SEED_ROUND, { voterId: "pozdni", optionId: "A" })).rejects.toThrow(/vypršel/);
+  });
 
-test("castVote: duplicitní hlas, příliš velký boost a nedostatek bodů jsou odmítnuty", async () => {
-  const { app } = await createTestApp();
-  await assert.rejects(app.castVote("round-ep002-seed", { voterId: "pepa-z-tribuny", optionId: "A" }), /už v tomto kole/);
-  await assert.rejects(app.castVote("round-ep002-seed", { voterId: "x", optionId: "A", boost: 6 }), /Maximální posílení/);
-  await assert.rejects(app.castVote("round-ep002-seed", { voterId: "x", optionId: "C" }), /neexistuje/);
-  await app.castVote("round-ep002-seed", { voterId: "chudak", optionId: "A", boost: 5 });
-  await app.closeRound("round-ep002-seed");
-  // body se nemění mimo kolo; v uzavřeném kole se hlasovat nedá
-  await assert.rejects(app.castVote("round-ep002-seed", { voterId: "y", optionId: "A" }), /uzavřené/);
-});
-
-test("closeRound: odměny hlasujícím, efekty vítěze a historie rozhodnutí", async () => {
-  const { app } = await createTestApp();
-  const { round: closed } = await app.closeRound("round-ep002-seed");
-  // seed: A = 3 + 1 = 4 b., B = 2 b. → vyhrává A
-  assert.equal(closed.result?.winnerOptionId, "A");
-  assert.equal(closed.status, "closed");
-
-  const s = await app.snapshot();
-  assert.equal(s.world.treasury.balance, 120 + 15);
-  assert.equal(s.world.flags.kral_urazen, true);
-  assert.equal(s.world.activeRoundId, null);
-  assert.equal(s.world.decisionHistory.at(-1)?.winningOptionId, "A");
-
-  const pepa = await app.getVoter("pepa-z-tribuny"); // hlasoval A: 8 + 1 účast + 2 bonus
-  const realista = await app.getVoter("realista-77"); // hlasoval B: 9 + 1 účast
-  assert.equal(pepa.points, 11);
-  assert.equal(realista.points, 10);
+  it("souběžné hlasy se neztratí (zámek serializuje zápisy)", async () => {
+    const { app } = await createTestApp();
+    await Promise.all(Array.from({ length: 20 }, (_, i) => app.castVote(SEED_ROUND, { voterId: `fan-${i}`, optionId: i % 2 ? "A" : "B" })));
+    const round = await app.getRound(SEED_ROUND);
+    expect(round.votes).toHaveLength(3 + 20);
+    expect((await app.snapshot()).world.treasury.balance).toBe(120 + 20);
+  });
 });

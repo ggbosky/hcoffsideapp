@@ -1,53 +1,76 @@
-import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { test } from "node:test";
-import { createTestApp } from "./helpers";
+import { describe, expect, it } from "vitest";
+import type { ScriptGenerator } from "../src/script-generator";
+import { TemplateScriptGenerator } from "../src/script-generator";
+import { createTestApp, SEED_ROUND } from "./helpers";
 
-test("celá smyčka: hlasování → díl → nové hlasování → další díl → postprodukce", async () => {
-  const { app, dir } = await createTestApp();
+describe("pipeline: uzavření kola → díl → další kolo → postprodukce", () => {
+  it("celá smyčka přes dvě epizody", async () => {
+    const { app, dir } = await createTestApp();
 
-  await app.castVote("round-ep002-seed", { voterId: "fanousek", optionId: "B", boost: 5 }); // B = 2 + 6 = 8 > A = 4
-  const first = await app.generateNextEpisode();
-  assert.equal(first.episode.id, "ep-002");
-  assert.equal(first.episode.basedOn.winningOptionId, "B");
-  assert.equal(first.sourceRound.status, "consumed");
-  assert.equal(first.sourceRound.episodeId, "ep-002");
-  assert.equal(first.nextRound.status, "open");
-  assert.equal(first.nextRound.forEpisode, 3);
-  assert.equal(first.episode.nextRoundId, first.nextRound.id);
+    await app.castVote(SEED_ROUND, { voterId: "fanousek", optionId: "B", boost: 5 }); // B = 2 + 6 = 8 > A = 4
+    const first = await app.closeRoundAndGenerate();
+    expect(first.episode.id).toBe("ep-002");
+    expect(first.episode.basedOn).toMatchObject({ winningOptionId: "B", outcome: "funded" });
+    expect(first.closedRound).toMatchObject({ status: "closed", episodeId: "ep-002", nextRoundId: first.nextRound.id });
+    expect(first.nextRound).toMatchObject({ status: "open", forEpisode: 3 });
+    expect(first.episode.nextRoundId).toBe(first.nextRound.id);
+    // Další kolo převzalo možnosti z dílu včetně ceny a nouzového řešení
+    expect(first.nextRound.options.map((o) => o.label)).toEqual(first.episode.nextVote.options.map((o) => o.label));
+    expect(first.nextRound.options.every((o) => o.fallback.cost <= o.cost)).toBe(true);
 
-  let s = await app.snapshot();
-  assert.equal(s.world.currentEpisode, 2);
-  assert.equal(s.world.flags.ivan_v_klubu, false);
-  assert.equal(s.world.activeRoundId, first.nextRound.id);
-  assert.equal(s.world.storyLog.at(-1)?.episode, 2);
-  assert.ok(s.world.milestones.find((m) => m.id === "nove-dresy")?.reached, "kasa 120 + 5 + 150 překročila 200");
+    let s = await app.snapshot();
+    expect(s.world.currentEpisode).toBe(2);
+    expect(s.world.flags.ivan_v_klubu).toBe(false);
+    expect(s.world.activeRoundId).toBe(first.nextRound.id);
+    expect(s.world.storyLog.at(-1)?.episode).toBe(2);
+    expect(s.world.treasury.balance).toBe(120 + 1 + 5 + 150); // hlas + boost + prodej Ivana
+    expect(s.world.milestones.find((m) => m.id === "nove-dresy")?.reached).toBe(true);
 
-  // Druhý díl z nového kola (bez hlasů → kvórum nedosaženo → nouzová volba)
-  const second = await app.generateNextEpisode();
-  assert.equal(second.episode.id, "ep-003");
-  assert.equal(second.episode.basedOn.resolutionMethod, "fallback_quorum");
-  s = await app.snapshot();
-  assert.equal(s.world.currentEpisode, 3);
-  assert.equal(s.episodes.length, 2);
+    // Druhé kolo bez hlasů → kvórum nedosaženo → výchozí (nejlevnější) možnost
+    const second = await app.closeRoundAndGenerate();
+    expect(second.episode.id).toBe("ep-003");
+    expect(second.evaluation.method).toBe("quorum_default");
+    s = await app.snapshot();
+    expect(s.world.currentEpisode).toBe(3);
+    expect(s.episodes).toHaveLength(2);
 
-  // Opakované vygenerování ze spotřebovaného kola selže
-  await assert.rejects(app.generateNextEpisode({ roundId: "round-ep002-seed" }), /už díl vznikl/);
+    await expect(app.closeRoundAndGenerate({ roundId: SEED_ROUND })).rejects.toThrow(/uzavřené/);
 
-  const produced = await app.produceEpisode("ep-002");
-  assert.equal(produced.production.status, "prepared");
-  assert.deepEqual(produced.production.steps.map((st) => st.stage), ["audio", "visual", "render", "publish"]);
-  for (const f of ["audio-cues.json", "visual-prompts.json", "timeline.json", "publish.json"]) {
-    assert.ok(existsSync(path.join(dir, "output", "ep-002", f)), f);
-  }
-});
+    const produced = await app.produceEpisode("ep-002");
+    expect(produced.production.status).toBe("prepared");
+    expect(produced.production.steps.map((st) => st.stage)).toEqual(["audio", "visual", "render", "publish"]);
+    for (const f of ["audio-cues.json", "visual-prompts.json", "timeline.json", "publish.json"]) {
+      expect(existsSync(path.join(dir, "output", "ep-002", f)), f).toBe(true);
+    }
+  });
 
-test("souběžné hlasy se neztratí (zámek serializuje zápisy)", async () => {
-  const { app } = await createTestApp();
-  await Promise.all(
-    Array.from({ length: 20 }, (_, i) => app.castVote("round-ep002-seed", { voterId: `fan-${i}`, optionId: i % 2 ? "A" : "B" })),
-  );
-  const round = await app.getRound("round-ep002-seed");
-  assert.equal(round.votes.length, 3 + 20);
+  it("výsledek closeVotingRound jde přímo do generátoru scénáře", async () => {
+    const seen: unknown[] = [];
+    const spy: ScriptGenerator = {
+      mode: "template",
+      generate: async (input) => {
+        seen.push(input);
+        return new TemplateScriptGenerator().generate(input);
+      },
+    };
+    const { app } = await createTestApp({ generator: spy });
+    const r = await app.closeRoundAndGenerate();
+    expect(seen).toHaveLength(1);
+    const input = seen[0] as { evaluation: unknown; world: { activeRoundId: string | null; decisionHistory: unknown[] } };
+    expect(input.evaluation).toEqual(r.evaluation);
+    expect(input.world.decisionHistory).toHaveLength(r.world.decisionHistory.length); // svět už po rozhodnutí
+    expect(r.episode.basedOn).toMatchObject({ outcome: "fallback", appliedLabel: "Ivan zůstane za slib a guláš" });
+  });
+
+  it("automatické uzavření: nic nedělá před termínem, po termínu kolo uzavře", async () => {
+    const { app, clock } = await createTestApp();
+    expect(await app.closeExpiredRound()).toBeNull();
+    clock.now += 49 * 3_600_000;
+    const r = await app.closeExpiredRound();
+    expect(r?.closedRound.id).toBe(SEED_ROUND);
+    expect(r?.episode.id).toBe("ep-002");
+    expect(Date.parse(r!.nextRound.closesAt)).toBeGreaterThan(clock.now);
+  });
 });

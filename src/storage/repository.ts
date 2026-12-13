@@ -1,28 +1,35 @@
 import type { Character, EpisodeScript, Voter, VotingRound, WorldState } from "../domain";
 
+/** Sada změn, která se uloží atomicky – buď celá, nebo vůbec. */
+export interface ChangeSet {
+  world?: WorldState;
+  characters?: Character[];
+  /** Kola k vložení/aktualizaci (podle id). */
+  rounds?: VotingRound[];
+  voters?: Voter[];
+  /** Díly k vložení/aktualizaci (podle id). */
+  episodes?: EpisodeScript[];
+}
+
 /**
  * Rozhraní úložiště. MVP používá JSON soubory (JsonFileRepository), ale služby závisí
- * jen na tomto rozhraní – výměna za SQLite/Postgres/KV znamená napsat novou implementaci.
+ * jen na tomto rozhraní – výměna za SQLite/Postgres znamená napsat novou implementaci,
+ * kde `commit` = jedna databázová transakce.
  */
 export interface Repository {
-  init(): Promise<void>;
+  /** Připraví úložiště; `seeded: true`, pokud se data právě naplnila ze seedu. */
+  init(): Promise<{ seeded: boolean }>;
   /** Smaže běhová data a znovu je naplní ze seed dat. */
   reset(): Promise<void>;
 
   getWorld(): Promise<WorldState>;
-  saveWorld(world: WorldState): Promise<void>;
-
   getCharacters(): Promise<Character[]>;
-  saveCharacters(characters: Character[]): Promise<void>;
-
   listRounds(): Promise<VotingRound[]>;
   getRound(id: string): Promise<VotingRound | null>;
-  saveRound(round: VotingRound): Promise<void>;
-
   getVoters(): Promise<Voter[]>;
-  saveVoters(voters: Voter[]): Promise<void>;
-
   listEpisodes(): Promise<EpisodeScript[]>;
   getEpisode(id: string): Promise<EpisodeScript | null>;
-  saveEpisode(episode: EpisodeScript): Promise<void>;
+
+  /** Atomicky uloží všechny změny najednou. Při chybě validace se neuloží nic. */
+  commit(changes: ChangeSet): Promise<void>;
 }

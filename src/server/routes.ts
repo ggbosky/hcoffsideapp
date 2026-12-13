@@ -11,13 +11,17 @@ export function buildRouter(app: SeriesApp): Router {
     .get("/api/health", async () => ({ ok: true, generator: app.generator.mode }))
     .get("/api/state", () => app.snapshot())
     .get("/api/characters", () => app.getCharacters())
+    .get("/api/economy", async () => app.config.economy)
 
     // Hlasování
     .get("/api/rounds", () => app.listRounds())
     .get("/api/rounds/:id", ({ params }) => app.getRound(params.id!))
     .post("/api/rounds", ({ body }) => app.openRound(body as never))
     .post("/api/rounds/:id/votes", ({ params, body }) => app.castVote(params.id!, body as never))
-    .post("/api/rounds/:id/close", ({ params }) => app.closeRound(params.id!))
+    .get("/api/rounds/:id/preview", ({ params }) => app.previewRound(params.id!))
+    .post("/api/rounds/:id/interactions", ({ params, body }) => app.recordInteraction(params.id!, body as never))
+    // Uzavření kola = vyhodnocení + díl + navazující kolo (jedna atomická operace)
+    .post("/api/rounds/:id/close", ({ params }) => app.closeRoundAndGenerate({ roundId: params.id! }))
     .post("/api/rounds/:id/simulate", ({ params, body }) =>
       app.simulateVotes(params.id!, SimulateBodySchema.parse(body).count),
     )
@@ -33,7 +37,7 @@ export function buildRouter(app: SeriesApp): Router {
       ]);
       return raw("text/markdown; charset=utf-8", formatEpisodeMarkdown(ep, world, characters));
     })
-    .post("/api/episodes/generate", ({ body }) => app.generateNextEpisode(GenerateBodySchema.parse(body)))
+    .post("/api/episodes/generate", ({ body }) => app.closeRoundAndGenerate(GenerateBodySchema.parse(body)))
     .post("/api/episodes/:id/produce", ({ params }) => app.produceEpisode(params.id!))
 
     // Komunita

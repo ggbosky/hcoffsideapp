@@ -1,10 +1,12 @@
-import type { Character, EpisodeScript, FlagValue, GeneratedBy, Scene, VoteOption, VotingRound } from "../domain";
+import type { Character, EpisodeScript, FlagValue, GeneratedBy, RoundEvaluation, Scene, VoteOption, VotingRound } from "../domain";
 import type { EpisodeDraft } from "./draft-schema";
 
 const OPTION_IDS = ["A", "B", "C", "D"] as const;
 const MIN_SHOT_SEC = 1;
 const MAX_SHOT_SEC = 60;
-const MAX_TREASURY_DELTA = 100;
+const MAX_COST = 400;
+const MIN_TREASURY_DELTA = -100;
+const MAX_TREASURY_DELTA = 200;
 
 export const episodeId = (n: number) => `ep-${String(n).padStart(3, "0")}`;
 
@@ -12,7 +14,10 @@ export interface AssembleInput {
   draft: EpisodeDraft;
   episodeNumber: number;
   round: VotingRound;
+  evaluation: RoundEvaluation;
   characters: Character[];
+  /** ID milníků, které smí návrh dalšího hlasování odemknout. */
+  unlockableMilestoneIds: readonly string[];
   generatedBy: GeneratedBy;
 }
 
@@ -20,7 +25,15 @@ export interface AssembleInput {
  * Z konceptu (LLM/šablona) sestaví finální EpisodeScript: doplní číslování, metadata a ID,
  * ohlídá rozsahy a pravidla postav. Co opraví, zapíše do qa.warnings.
  */
-export function assembleEpisode({ draft, episodeNumber, round, characters, generatedBy }: AssembleInput): EpisodeScript {
+export function assembleEpisode({
+  draft,
+  episodeNumber,
+  round,
+  evaluation,
+  characters,
+  unlockableMilestoneIds,
+  generatedBy,
+}: AssembleInput): EpisodeScript {
   const warnings: string[] = [];
   const byId = new Map(characters.map((c) => [c.id, c]));
   const cast = new Set<string>();
@@ -75,33 +88,49 @@ export function assembleEpisode({ draft, episodeNumber, round, characters, gener
 
   if (scenes.length === 0) throw new Error("Vygenerovaný díl neobsahuje žádnou scénu se záběrem.");
 
-  const winner = round.options.find((o) => o.id === round.result!.winnerOptionId)!;
+  const winner = round.options.find((o) => o.id === evaluation.winnerOptionId)!;
 
-  // Návrh dalšího hlasování: 2–4 možnosti, ID A–D, omezený dopad na kasu.
+  // Návrh dalšího hlasování: 2–4 možnosti, ID A–D, rozumné ceny a dopady na kasu.
+  const blank = { cost: 0, treasuryDelta: 0, flagsIfFunded: [], unlockMilestoneIds: [], fallbackLabel: "", fallbackDescription: "", fallbackCost: 0, flagsIfFallback: [] };
   let proposed = draft.nextVote.options.slice(0, OPTION_IDS.length);
   if (draft.nextVote.options.length > OPTION_IDS.length) warnings.push("nextVote: nadbytečné možnosti oříznuty na 4.");
   if (proposed.length < 2) {
     warnings.push("nextVote: méně než 2 možnosti – doplněna neutrální možnost.");
-    proposed = [...proposed, { label: "Nechat to plynout", description: "Klub nic nepodnikne a počká, co přijde.", treasuryDelta: 0 }];
-    if (proposed.length < 2) proposed.unshift({ label: "Jednat hned", description: "Klub se rozhodne okamžitě.", treasuryDelta: 0 });
+    proposed = [...proposed, { ...blank, label: "Nechat to plynout", description: "Klub nic nepodnikne a počká, co přijde." }];
+    if (proposed.length < 2) proposed.unshift({ ...blank, label: "Jednat hned", description: "Klub se rozhodne okamžitě." });
   }
+  const clamp = (v: number, min: number, max: number, what: string) => {
+    const c = Math.max(min, Math.min(max, Math.round(Number.isFinite(v) ? v : 0)));
+    if (c !== v) warnings.push(`nextVote: ${what} upraveno z ${v} na ${c}.`);
+    return c;
+  };
   const nextOptions: VoteOption[] = proposed.map((o, i) => {
-    const clamped = Math.max(-MAX_TREASURY_DELTA, Math.min(MAX_TREASURY_DELTA, Math.round(o.treasuryDelta)));
-    if (clamped !== o.treasuryDelta) warnings.push(`nextVote ${OPTION_IDS[i]}: treasuryDelta upraveno na ${clamped}.`);
-    return { id: OPTION_IDS[i]!, label: o.label, description: o.description, effects: { treasuryDelta: clamped, setFlags: {} } };
+    const id = OPTION_IDS[i]!;
+    const cost = clamp(o.cost, 0, MAX_COST, `${id}.cost`);
+    return {
+      id,
+      label: o.label,
+      description: o.description,
+      cost,
+      effects: {
+        treasuryDelta: clamp(o.treasuryDelta, MIN_TREASURY_DELTA, MAX_TREASURY_DELTA, `${id}.treasuryDelta`),
+        setFlags: toFlags(o.flagsIfFunded),
+        unlockMilestoneIds: o.unlockMilestoneIds.filter((mid) => {
+          const ok = unlockableMilestoneIds.includes(mid);
+          if (!ok) warnings.push(`nextVote ${id}: neznámý/již dosažený milník „${mid}“ vynechán.`);
+          return ok;
+        }),
+      },
+      fallback: {
+        label: o.fallbackLabel || `${o.label} (nouzově)`,
+        description: o.fallbackDescription,
+        cost: clamp(o.fallbackCost, 0, cost, `${id}.fallbackCost`),
+        effects: { treasuryDelta: 0, setFlags: toFlags(o.flagsIfFallback), unlockMilestoneIds: [] },
+      },
+    };
   });
 
-  const worldFlags: Record<string, FlagValue> = {};
-  for (const { key, value } of draft.worldFlags) {
-    const k = key
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "") // odstraní diakritiku
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9_]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-    if (k) worldFlags[k] = value;
-  }
+  const worldFlags = toFlags(draft.worldFlags);
 
   return {
     id: episodeId(episodeNumber),
@@ -114,7 +143,10 @@ export function assembleEpisode({ draft, episodeNumber, round, characters, gener
       question: round.question,
       winningOptionId: winner.id,
       winningLabel: winner.label,
-      resolutionMethod: round.result!.method,
+      resolutionMethod: evaluation.method,
+      outcome: evaluation.outcome,
+      appliedLabel: evaluation.applied.label,
+      appliedDescription: evaluation.applied.description,
     },
     generatedBy,
     cast: [...cast],
@@ -127,4 +159,20 @@ export function assembleEpisode({ draft, episodeNumber, round, characters, gener
     qa: { warnings },
     production: { status: "script_only", steps: [] },
   };
+}
+
+/** Pole {key, value} → objekt příznaků se znormalizovanými klíči („Nový Brankář!“ → novy_brankar). */
+function toFlags(items: readonly { key: string; value: string }[]): Record<string, FlagValue> {
+  const flags: Record<string, FlagValue> = {};
+  for (const { key, value } of items) {
+    const k = key
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") // odstraní diakritiku
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    if (k) flags[k] = value;
+  }
+  return flags;
 }

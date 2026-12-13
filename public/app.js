@@ -5,11 +5,21 @@ const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const TIME_OF_DAY = { morning: "ráno", day: "den", evening: "večer", night: "noc" };
-const METHOD = { majority: "většinou", tie_break: "remíza → pravidlo", fallback_quorum: "nouzové řešení (kvórum)" };
+const METHOD = { majority: "většinou", tie_break: "remíza → pravidlo", quorum_default: "bez kvóra → výchozí" };
 const PRODUCTION = { script_only: "jen scénář", prepared: "podklady připraveny", produced: "video hotové", published: "zveřejněno", failed: "chyba" };
+const INTERACTION_ICON = { like: "👍", comment: "💬", share: "🔁", follow: "➕" };
 
 let state = null;
 let selectedEpisodeId = null;
+
+/** ID relace prohlížeče – server podle něj brání vícenásobnému hlasování z jednoho zařízení. */
+const sessionId =
+  localStorage.getItem("sessionId") ??
+  (() => {
+    const id = crypto.randomUUID().replaceAll("-", "");
+    localStorage.setItem("sessionId", id);
+    return id;
+  })();
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -27,7 +37,7 @@ function toast(message, isError = false) {
   el.textContent = message;
   el.className = `toast show${isError ? " error" : ""}`;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (el.className = "toast"), isError ? 7000 : 3500);
+  toast.timer = setTimeout(() => (el.className = "toast"), isError ? 7000 : 4500);
 }
 
 /** Spustí akci s vypnutými tlačítky a následným obnovením stavu. */
@@ -45,11 +55,19 @@ async function action(fn, successMessage) {
   }
 }
 
+const cur = () => state.world.treasury.currency;
 const characterName = (id) => {
   const c = state.characters.find((x) => x.id === id);
   return c ? (c.nickname ?? c.name) : id;
 };
 const locationName = (id) => state.world.locations.find((l) => l.id === id)?.name ?? id;
+const milestoneLines = (list) => list.map((m) => `\n🏆 Odemčeno: ${m.title}`).join("");
+const currentUser = () => {
+  const id = $("#voter-id")?.value.trim();
+  if (!id) throw new Error("Vyplň přezdívku.");
+  localStorage.setItem("voterId", id);
+  return id;
+};
 
 // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -65,16 +83,25 @@ function renderHeader() {
 
 function renderTreasury() {
   const { world } = state;
-  const cur = world.treasury.currency;
-  $("#treasury-balance").textContent = `${world.treasury.balance} ${cur}`;
+  const t = world.treasury;
+  $("#treasury-balance").textContent = `${t.balance} ${cur()}`;
+  $("#treasury-totals").textContent = `Celkem vybráno ${t.totalRaised} · utraceno ${t.totalSpent}`;
   $("#milestones").innerHTML = world.milestones
     .map((m) => {
-      const pct = Math.min(100, Math.round((world.treasury.balance / m.threshold) * 100));
+      const byDecision = m.threshold === null;
+      const pct = byDecision ? 0 : Math.min(100, Math.round((t.totalRaised / m.threshold) * 100));
+      const right = m.reached ? "odemčeno" : byDecision ? "rozhodnutím" : `${m.threshold} ${esc(cur())}`;
       return `<li class="milestone ${m.reached ? "reached" : ""}" title="${esc(m.description)}">
-        <div class="row-between"><span>${m.reached ? "✅" : "⬜"} ${esc(m.title)}</span><small>${m.threshold} ${esc(cur)}</small></div>
-        <div class="progress"><span style="width:${m.reached ? 100 : pct}%"></span></div>
+        <div class="row-between"><span>${m.reached ? "✅" : byDecision ? "🔒" : "⬜"} ${esc(m.title)}</span><small>${right}</small></div>
+        ${byDecision && !m.reached ? "" : `<div class="progress"><span style="width:${m.reached ? 100 : pct}%"></span></div>`}
       </li>`;
     })
+    .join("");
+
+  $("#ledger").innerHTML = [...t.ledger]
+    .reverse()
+    .slice(0, 30)
+    .map((e) => `<li><span>${esc(e.reason)}</span><span class="${e.delta >= 0 ? "plus" : "minus"}">${e.delta >= 0 ? "+" : ""}${e.delta}</span></li>`)
     .join("");
 
   const flags = Object.entries(world.flags);
@@ -84,89 +111,151 @@ function renderTreasury() {
 
   $("#history").innerHTML = world.decisionHistory.length
     ? world.decisionHistory
-        .map((d) => `<li><b>Díl ${d.episode}:</b> ${esc(d.winningOptionId)} – ${esc(d.winningLabel)} <span class="muted">(${METHOD[d.method] ?? d.method}, ${d.totalWeight} b.)</span></li>`)
+        .map(
+          (d) => `<li><b>Díl ${d.episode}:</b> ${esc(d.winningOptionId)} – ${esc(d.winningLabel)}
+          ${d.outcome === "funded" ? "✅" : `→ 🛠 <i>${esc(d.appliedLabel)}</i>`}
+          <span class="muted">(${METHOD[d.method] ?? d.method}, zaplaceno ${d.spent}/${d.cost})</span></li>`,
+        )
         .join("")
     : `<li class="muted">Zatím žádné rozhodnutí.</li>`;
 
   $("#voters").innerHTML = state.topVoters.length
-    ? state.topVoters.map((v) => `<li>${esc(v.displayName)} – ${v.points} b. <span class="muted">(${v.votesCast}× hlasoval/a)</span></li>`).join("")
+    ? state.topVoters.map((v) => `<li>${esc(v.displayName)} – ${v.points} b. <span class="muted">(${v.votesCast}× hlas)</span></li>`).join("")
     : `<li class="muted">Zatím nikdo.</li>`;
+}
+
+function renderCountdown() {
+  const round = state?.activeRound;
+  const el = $("#countdown");
+  if (!round) return (el.textContent = "");
+  const ms = Date.parse(round.closesAt) - Date.now();
+  if (ms <= 0) return (el.textContent = "⏰ čas vypršel – kolo se uzavře");
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  const s = Math.floor((ms % 60_000) / 1000);
+  el.textContent = `⏳ konec za ${h} h ${String(m).padStart(2, "0")} min ${String(s).padStart(2, "0")} s`;
 }
 
 function renderRound() {
   const round = state.activeRound;
+  const preview = state.preview;
   const el = $("#round");
   if (!round) {
-    el.innerHTML = `<p class="muted">Žádné otevřené hlasování.</p>
-      <div class="row"><button class="gold" id="btn-generate">🎬 Vygenerovat další díl</button></div>`;
-    $("#btn-generate").onclick = generateEpisode;
+    el.innerHTML = `<p class="muted">Žádné otevřené hlasování.</p>`;
     return;
   }
+  const balance = state.world.treasury.balance;
   const total = round.liveTally.reduce((s, t) => s + t.weight, 0);
-  const cur = state.world.treasury.currency;
+  const leader = preview?.winnerOptionId;
+
+  const options = round.options
+    .map((o) => {
+      const t = round.liveTally.find((x) => x.optionId === o.id) ?? { weight: 0, votes: 0 };
+      const pct = total ? Math.round((t.weight / total) * 100) : 0;
+      const funded = balance >= o.cost;
+      const fundPct = o.cost ? Math.min(100, Math.round((balance / o.cost) * 100)) : 100;
+      const income = o.effects.treasuryDelta ? ` · příjem ${o.effects.treasuryDelta > 0 ? "+" : ""}${o.effects.treasuryDelta}` : "";
+      return `<div class="option ${o.id === leader ? "leading" : ""}">
+        <div class="option-head">
+          <div><span class="option-id">${esc(o.id)}</span><b>${esc(o.label)}</b></div>
+          <button class="small" data-vote="${esc(o.id)}">Hlasovat ${esc(o.id)}</button>
+        </div>
+        <div>${esc(o.description)}</div>
+        <div class="bar"><span style="width:${pct}%"></span></div>
+        <div class="row-between effects">
+          <span>${t.weight} b. · ${t.votes} hlasů · ${pct} %${o.id === round.rules.defaultOptionId ? " · výchozí bez kvóra" : ""}</span>
+          <span>cena ${o.cost} ${esc(cur())}${income} · ${funded ? "✔ v kase je dost" : `chybí ${Math.round((o.cost - balance) * 100) / 100}`}</span>
+        </div>
+        <div class="funding ${funded ? "ok" : ""}" title="Pokrytí ceny z kasy"><span style="width:${fundPct}%"></span></div>
+        ${o.cost > 0 ? `<div class="fallback-note">🛠 Když nebude dost bodů: <b>${esc(o.fallback.label)}</b>${o.fallback.description ? ` – ${esc(o.fallback.description)}` : ""}</div>` : ""}
+      </div>`;
+    })
+    .join("");
+
+  const byType = preview
+    ? Object.entries(preview.pointsByType)
+        .map(([k, v]) => `${INTERACTION_ICON[k] ?? ""} ${esc(k)} ${v}`)
+        .join(" · ")
+    : "";
+
+  const previewBox = preview
+    ? `<div class="preview ${preview.outcome}">
+        <h4>🔮 Kdyby se kolo uzavřelo teď: ${preview.outcome === "funded" ? "✅ splněno" : "🛠 nouzové řešení"}</h4>
+        <div>Vítěz <b>${esc(preview.winnerOptionId)}</b> → „${esc(preview.applied.label)}“</div>
+        <div class="muted small">Kasa ${preview.balanceBefore} → ${preview.balanceAfter} ${esc(cur())}
+          (cena ${preview.cost}, zaplaceno ${preview.spent}${preview.shortfall ? `, <b>chybí ${preview.shortfall}</b>` : ""})</div>
+        <div class="muted small">Body nasbírané v kole: <b>${preview.roundPoints}</b>${byType ? ` (${byType})` : ""}</div>
+      </div>`
+    : "";
+
+  const interactions = state.interactions
+    .filter((i) => i.type !== "vote")
+    .map((i) => `<button class="small ghost" data-interact="${esc(i.type)}" title="${esc(i.label)} – limit ${i.limit.max}× ${i.limit.scope === "round" ? "za kolo" : "celkem"}">${INTERACTION_ICON[i.type] ?? "•"} ${esc(i.label)} +${i.points}</button>`)
+    .join("");
+
   el.innerHTML = `
-    <p class="muted">Kolo <code>${esc(round.id)}</code> · rozhoduje o dílu ${round.forEpisode}</p>
+    <p class="muted">Kolo <code>${esc(round.id)}</code> · rozhoduje o dílu ${round.forEpisode} · konec ${new Date(round.closesAt).toLocaleString("cs-CZ")}</p>
     <h3>${esc(round.question)}</h3>
     <p>${esc(round.context)}</p>
-    ${round.options
-      .map((o) => {
-        const t = round.liveTally.find((x) => x.optionId === o.id) ?? { weight: 0, votes: 0 };
-        const pct = total ? Math.round((t.weight / total) * 100) : 0;
-        const d = o.effects.treasuryDelta;
-        return `<div class="option">
-          <div class="option-head">
-            <div><span class="option-id">${esc(o.id)}</span><b>${esc(o.label)}</b></div>
-            <button class="small" data-vote="${esc(o.id)}">Hlasovat ${esc(o.id)}</button>
-          </div>
-          <div>${esc(o.description)}</div>
-          <div class="bar"><span style="width:${pct}%"></span></div>
-          <div class="row-between effects">
-            <span>${t.weight} b. · ${t.votes} hlasů · ${pct} %</span>
-            <span>kasa ${d >= 0 ? "+" : ""}${d} ${esc(cur)}${o.id === round.rules.fallbackOptionId ? " · nouzová volba" : ""}</span>
-          </div>
-        </div>`;
-      })
-      .join("")}
+    ${options}
     <div class="row vote-form">
       <label>Přezdívka <input id="voter-id" placeholder="např. pepa-z-tribuny" value="${esc(localStorage.getItem("voterId") ?? "")}" /></label>
       <label>Posílení <input id="boost" type="number" min="0" max="${round.rules.maxBoostPerVote}" value="0" /></label>
-      <span class="muted">1 hlas zdarma + až ${round.rules.maxBoostPerVote} bodů navíc (body jdou do kasy)</span>
+      <span class="muted small">1 hlas zdarma + až ${round.rules.maxBoostPerVote} bodů z konta (jdou do kasy)</span>
     </div>
-    <p class="muted">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)} · nouzová volba: ${esc(round.rules.fallbackOptionId)}</p>
+    <div class="row interactions"><span class="muted small">Podpoř kasu:</span> ${interactions}</div>
+    ${previewBox}
+    <p class="muted small">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)}</p>
     <div class="row">
       <button class="ghost" id="btn-simulate">🎲 Simulovat 10 hlasů</button>
-      <button class="ghost" id="btn-close">🔒 Uzavřít kolo</button>
-      <button class="gold" id="btn-generate">🎬 Uzavřít a vygenerovat díl</button>
+      <button class="gold" id="btn-close">🎬 Uzavřít kolo a vygenerovat další díl</button>
     </div>`;
 
   el.querySelectorAll("[data-vote]").forEach((btn) => {
-    btn.onclick = () => {
-      const voterId = $("#voter-id").value.trim();
-      if (!voterId) return toast("Vyplň přezdívku.", true);
-      localStorage.setItem("voterId", voterId);
-      const boost = Number($("#boost").value || 0);
+    btn.onclick = () =>
       action(
-        () => api(`/api/rounds/${round.id}/votes`, { method: "POST", body: { voterId, optionId: btn.dataset.vote, boost } }),
-        (r) => `Hlas pro ${r.vote.optionId} (váha ${r.vote.weight}). Zůstatek bodů: ${r.voter.points}.` +
-          r.reachedMilestones.map((m) => `\n🏆 ${m.title}`).join(""),
+        () =>
+          api(`/api/rounds/${round.id}/votes`, {
+            method: "POST",
+            body: { voterId: currentUser(), optionId: btn.dataset.vote, boost: Number($("#boost").value || 0), sessionId },
+          }),
+        (r) => `Hlas pro ${r.vote.optionId} (váha ${r.vote.weight}). Konto: ${r.voter.points} b. Kasa: ${r.treasuryBalance}.${milestoneLines(r.reachedMilestones)}`,
+      );
+  });
+  el.querySelectorAll("[data-interact]").forEach((btn) => {
+    btn.onclick = () => {
+      const type = btn.dataset.interact;
+      const note = type === "comment" ? prompt("Tvůj komentář:") : undefined;
+      if (type === "comment" && !note) return;
+      action(
+        () =>
+          api(`/api/rounds/${round.id}/interactions`, {
+            method: "POST",
+            body: { userId: currentUser(), type, sessionId, note, requestId: crypto.randomUUID() },
+          }),
+        (r) => `+${r.contribution.points} do kasy (${r.treasuryBalance}).${milestoneLines(r.reachedMilestones)}`,
       );
     };
   });
   $("#btn-simulate").onclick = () =>
     action(() => api(`/api/rounds/${round.id}/simulate`, { method: "POST", body: { count: 10 } }), "Přidáno 10 hlasů.");
-  $("#btn-close").onclick = () =>
-    action(() => api(`/api/rounds/${round.id}/close`, { method: "POST" }), (r) =>
-      `Kolo uzavřeno: ${r.round.result.note}` + r.reachedMilestones.map((m) => `\n🏆 ${m.title}`).join(""));
-  $("#btn-generate").onclick = generateEpisode;
+  $("#btn-close").onclick = closeAndGenerate;
 }
 
-function generateEpisode() {
-  toast("Generuji díl… (s Claude to může trvat i několik minut)");
+function closeAndGenerate() {
+  toast("Vyhodnocuji kolo a píšu díl… (s Claude to může trvat i několik minut)");
   action(
     () => api("/api/episodes/generate", { method: "POST", body: {} }),
     (r) => {
-      selectedEpisodeId = r.episode.id;
-      return `Hotovo: ${r.episode.id} „${r.episode.title}“` + (r.episode.generatedBy.note ? `\n⚠ ${r.episode.generatedBy.note}` : "");
+      selectedEpisodeId = r.episode?.id ?? selectedEpisodeId;
+      const ev = r.evaluation;
+      return (
+        `${ev.outcome === "funded" ? "✅ Splněno" : "🛠 Nouzové řešení"}: ${ev.applied.label}\n` +
+        `Kasa ${ev.balanceBefore} → ${ev.balanceAfter}.` +
+        milestoneLines(r.reachedMilestones) +
+        (r.episode ? `\n🎬 ${r.episode.id} „${r.episode.title}“` : "") +
+        (r.episode?.generatedBy.note ? `\n⚠ ${r.episode.generatedBy.note}` : "")
+      );
     },
   );
 }
@@ -189,16 +278,18 @@ function renderEpisodeTabs() {
 async function renderEpisode() {
   const el = $("#episode");
   if (!selectedEpisodeId) {
-    el.innerHTML = `<p class="muted">Zatím nebyl vygenerován žádný díl. Uzavři hlasování a klikni na „Vygenerovat díl“.</p>`;
+    el.innerHTML = `<p class="muted">Zatím nebyl vygenerován žádný díl. Klikni na „Uzavřít kolo a vygenerovat další díl“.</p>`;
     return;
   }
   const ep = await api(`/api/episodes/${selectedEpisodeId}`);
   const gen = ep.generatedBy;
+  const b = ep.basedOn;
   el.innerHTML = `
     <h3>Díl ${ep.episodeNumber}: ${esc(ep.title)}</h3>
     <p><i>${esc(ep.logline)}</i></p>
     <div class="episode-meta">
-      <span class="badge">volba ${esc(ep.basedOn.winningOptionId)}: ${esc(ep.basedOn.winningLabel)}</span>
+      <span class="badge">volba ${esc(b.winningOptionId)}: ${esc(b.winningLabel)}</span>
+      <span class="badge">${b.outcome === "funded" ? "✅ splněno" : `🛠 nouzově: ${esc(b.appliedLabel)}`}</span>
       <span class="badge">${gen.mode === "claude" ? `✨ ${esc(gen.model ?? "Claude")}` : "🧩 šablona"}</span>
       <span class="badge">~${Math.round(ep.estimatedDurationSec)} s · ${ep.scenes.length} scén</span>
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
@@ -210,7 +301,9 @@ async function renderEpisode() {
     ${ep.scenes.map(renderScene).join("")}
     <h4>Navazující hlasování</h4>
     <p><b>${esc(ep.nextVote.question)}</b></p>
-    <ul>${ep.nextVote.options.map((o) => `<li><b>${esc(o.id)}</b>: ${esc(o.label)} – ${esc(o.description)}</li>`).join("")}</ul>
+    <ul>${ep.nextVote.options
+      .map((o) => `<li><b>${esc(o.id)}</b>: ${esc(o.label)} (cena ${o.cost}) – ${esc(o.description)}${o.cost > 0 ? `<br /><span class="muted small">nouzově: ${esc(o.fallback.label)}</span>` : ""}</li>`)
+      .join("")}</ul>
     ${ep.qa.warnings.length ? `<h4>QA upozornění</h4><ul>${ep.qa.warnings.map((w) => `<li class="warning">${esc(w)}</li>`).join("")}</ul>` : ""}
     ${ep.production.steps.length ? `<h4>Postprodukce</h4><ul>${ep.production.steps
       .map((s) => `<li>${esc(s.stage)} · ${esc(s.provider)} · ${esc(s.status)} – ${esc(s.note)}</li>`)
@@ -255,10 +348,14 @@ function renderCharacters() {
 }
 
 async function refresh() {
+  // Zachovat rozepsanou přezdívku/posílení přes překreslení.
+  const typedUser = $("#voter-id")?.value;
   state = await api("/api/state");
   renderHeader();
   renderTreasury();
   renderRound();
+  renderCountdown();
+  if (typedUser) $("#voter-id") && ($("#voter-id").value = typedUser);
   renderEpisodeTabs();
   renderCharacters();
   await renderEpisode();
@@ -269,5 +366,11 @@ $("#btn-reset").onclick = () => {
   selectedEpisodeId = null;
   action(() => api("/api/reset", { method: "POST" }), "Data obnovena.");
 };
+
+setInterval(renderCountdown, 1000);
+// Průběžné výsledky: obnova stavu každých 15 s (když uživatel zrovna nepíše).
+setInterval(() => {
+  if (document.activeElement?.tagName !== "INPUT") refresh().catch(() => {});
+}, 15000);
 
 refresh().catch((err) => toast(err.message, true));

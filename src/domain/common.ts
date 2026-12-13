@@ -9,3 +9,14 @@ export type FlagValue = z.infer<typeof FlagValueSchema>;
 
 /** Slug ID (malá písmena, číslice, pomlčky) – stabilní klíč pro postavy, lokace, milníky. */
 export const SlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ID musí být slug (a-z, 0-9, -)");
+
+/** ID fanouška / uživatele (přezdívka). */
+export const UserIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[\p{L}\p{N}_.-]+$/u, "ID smí obsahovat písmena, číslice, _ . -");
+
+/** ID relace prohlížeče / klienta (např. UUID z localStorage). */
+export const SessionIdSchema = z.string().trim().min(8).max(128).regex(/^[A-Za-z0-9_-]+$/);

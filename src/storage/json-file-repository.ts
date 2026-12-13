@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import {
   CharacterListSchema,
+  CURRENT_SCHEMA_VERSION,
   EpisodeScriptSchema,
   VoterListSchema,
   VotingRoundListSchema,
@@ -14,7 +15,7 @@ import {
   type VotingRound,
   type WorldState,
 } from "../domain";
-import type { Repository } from "./repository";
+import type { ChangeSet, Repository } from "./repository";
 
 const FILES = {
   world: "world.json",
@@ -30,9 +31,24 @@ const SCHEMAS = {
   voters: VoterListSchema,
 } as const;
 
+/** Journal rozpracované transakce – při pádu uprostřed zápisu se po restartu dokončí. */
+const JOURNAL = ".transaction.json";
+
+interface PendingWrite {
+  /** Cesta relativně k dataDir. */
+  file: string;
+  content: string;
+}
+
 /**
- * Úložiště nad lokálními JSON soubory. Každý zápis je atomický (zápis do .tmp + rename)
- * a každé čtení se validuje schématem, takže ruční úpravy dat se poznají hned.
+ * Úložiště nad lokálními JSON soubory.
+ *
+ * Konzistence:
+ *  - každé čtení se validuje schématem,
+ *  - `commit()` nejdřív zvaliduje VŠECHNY změny, pak zapíše journal (se fsync),
+ *    teprve potom přepisuje soubory (každý přes .tmp + rename) a nakonec journal smaže.
+ *    Když proces spadne uprostřed, `init()` journal najde a zápis dokončí → data nikdy
+ *    nezůstanou napůl (např. uzavřené kolo bez odečtené kasy).
  */
 export class JsonFileRepository implements Repository {
   private readonly episodesDir: string;
@@ -44,64 +60,58 @@ export class JsonFileRepository implements Repository {
     this.episodesDir = path.join(dataDir, "episodes");
   }
 
-  async init(): Promise<void> {
-    if (!existsSync(path.join(this.dataDir, FILES.world))) {
+  async init(): Promise<{ seeded: boolean }> {
+    await this.recoverJournal();
+    const worldFile = this.file("world");
+    if (!existsSync(worldFile)) {
       await this.reset();
+      return { seeded: true };
+    }
+
+    // Data ze starší verze aplikace → záloha a nové naplnění ze seedu.
+    const version = (JSON.parse(await readFile(worldFile, "utf8")) as { schemaVersion?: number }).schemaVersion;
+    if (version !== CURRENT_SCHEMA_VERSION) {
+      const backup = `${this.dataDir}.backup-v${version ?? "?"}-${Date.now()}`;
+      await rename(this.dataDir, backup);
+      console.warn(`[storage] Běhová data mají verzi ${version}, aplikace ${CURRENT_SCHEMA_VERSION}. Záloha: ${backup}`);
+      await this.reset();
+      return { seeded: true };
     }
     await mkdir(this.episodesDir, { recursive: true });
+    return { seeded: false };
   }
 
   async reset(): Promise<void> {
     await rm(this.dataDir, { recursive: true, force: true });
     await mkdir(this.episodesDir, { recursive: true });
+    const writes: PendingWrite[] = [];
     for (const key of Object.keys(FILES) as (keyof typeof FILES)[]) {
-      const seedPath = path.join(this.seedDir, FILES[key]);
-      const data = await readValidated(seedPath, SCHEMAS[key] as z.ZodType<unknown>);
-      await writeAtomic(path.join(this.dataDir, FILES[key]), data);
+      const data = await readValidated(path.join(this.seedDir, FILES[key]), SCHEMAS[key] as z.ZodType<unknown>);
+      writes.push({ file: FILES[key], content: serialize(data) });
     }
+    await this.applyAtomically(writes);
   }
 
   getWorld(): Promise<WorldState> {
     return readValidated(this.file("world"), WorldStateSchema);
   }
-  saveWorld(world: WorldState): Promise<void> {
-    return writeAtomic(this.file("world"), WorldStateSchema.parse(world));
-  }
-
   getCharacters(): Promise<Character[]> {
     return readValidated(this.file("characters"), CharacterListSchema);
   }
-  saveCharacters(characters: Character[]): Promise<void> {
-    return writeAtomic(this.file("characters"), CharacterListSchema.parse(characters));
-  }
-
   listRounds(): Promise<VotingRound[]> {
     return readValidated(this.file("rounds"), VotingRoundListSchema);
   }
   async getRound(id: string): Promise<VotingRound | null> {
     return (await this.listRounds()).find((r) => r.id === id) ?? null;
   }
-  async saveRound(round: VotingRound): Promise<void> {
-    const rounds = await this.listRounds();
-    const idx = rounds.findIndex((r) => r.id === round.id);
-    if (idx >= 0) rounds[idx] = round;
-    else rounds.push(round);
-    await writeAtomic(this.file("rounds"), VotingRoundListSchema.parse(rounds));
-  }
-
   getVoters(): Promise<Voter[]> {
     return readValidated(this.file("voters"), VoterListSchema);
-  }
-  saveVoters(voters: Voter[]): Promise<void> {
-    return writeAtomic(this.file("voters"), VoterListSchema.parse(voters));
   }
 
   async listEpisodes(): Promise<EpisodeScript[]> {
     if (!existsSync(this.episodesDir)) return [];
-    const files = (await readdir(this.episodesDir)).filter((f) => f.endsWith(".json")).sort();
-    const episodes = await Promise.all(
-      files.map((f) => readValidated(path.join(this.episodesDir, f), EpisodeScriptSchema)),
-    );
+    const files = (await readdir(this.episodesDir)).filter((f) => f.endsWith(".json"));
+    const episodes = await Promise.all(files.map((f) => readValidated(path.join(this.episodesDir, f), EpisodeScriptSchema)));
     return episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
   }
   async getEpisode(id: string): Promise<EpisodeScript | null> {
@@ -110,15 +120,71 @@ export class JsonFileRepository implements Repository {
     if (!existsSync(file)) return null;
     return readValidated(file, EpisodeScriptSchema);
   }
-  saveEpisode(episode: EpisodeScript): Promise<void> {
-    const valid = EpisodeScriptSchema.parse(episode);
-    return writeAtomic(path.join(this.episodesDir, `${valid.id}.json`), valid);
+
+  async commit(changes: ChangeSet): Promise<void> {
+    // 1) Validace všeho předem – nevalidní změna nezpůsobí žádný zápis.
+    const writes: PendingWrite[] = [];
+    if (changes.world) writes.push({ file: FILES.world, content: serialize(WorldStateSchema.parse(changes.world)) });
+    if (changes.characters) {
+      writes.push({ file: FILES.characters, content: serialize(CharacterListSchema.parse(changes.characters)) });
+    }
+    if (changes.voters) writes.push({ file: FILES.voters, content: serialize(VoterListSchema.parse(changes.voters)) });
+    if (changes.rounds?.length) {
+      const rounds = await this.listRounds();
+      for (const r of changes.rounds) {
+        const idx = rounds.findIndex((x) => x.id === r.id);
+        if (idx >= 0) rounds[idx] = r;
+        else rounds.push(r);
+      }
+      writes.push({ file: FILES.rounds, content: serialize(VotingRoundListSchema.parse(rounds)) });
+    }
+    for (const ep of changes.episodes ?? []) {
+      const valid = EpisodeScriptSchema.parse(ep);
+      writes.push({ file: path.join("episodes", `${valid.id}.json`), content: serialize(valid) });
+    }
+    if (writes.length) await this.applyAtomically(writes);
+  }
+
+  private async applyAtomically(writes: PendingWrite[]): Promise<void> {
+    const journal = path.join(this.dataDir, JOURNAL);
+    await writeDurable(journal, JSON.stringify({ createdAt: new Date().toISOString(), writes }));
+    await this.replay(writes);
+    await rm(journal, { force: true });
+  }
+
+  private async replay(writes: PendingWrite[]): Promise<void> {
+    for (const w of writes) {
+      const target = path.join(this.dataDir, w.file);
+      await mkdir(path.dirname(target), { recursive: true });
+      const tmp = `${target}.${process.pid}.tmp`;
+      await writeDurable(tmp, w.content);
+      await rename(tmp, target);
+    }
+  }
+
+  /** Dokončí transakci přerušenou pádem procesu (zápis je idempotentní). */
+  private async recoverJournal(): Promise<void> {
+    const journal = path.join(this.dataDir, JOURNAL);
+    if (!existsSync(journal)) return;
+    let parsed: { writes: PendingWrite[] } | null = null;
+    try {
+      parsed = JSON.parse(await readFile(journal, "utf8"));
+    } catch {
+      // Journal se nedopsal → žádný datový soubor se ještě nezačal přepisovat; stačí ho zahodit.
+    }
+    if (parsed?.writes) {
+      console.warn(`[storage] Dokončuji přerušenou transakci (${parsed.writes.length} souborů).`);
+      await this.replay(parsed.writes);
+    }
+    await rm(journal, { force: true });
   }
 
   private file(key: keyof typeof FILES): string {
     return path.join(this.dataDir, FILES[key]);
   }
 }
+
+const serialize = (data: unknown) => `${JSON.stringify(data, null, 2)}\n`;
 
 async function readValidated<T>(file: string, schema: z.ZodType<T>): Promise<T> {
   let raw: unknown;
@@ -128,15 +194,17 @@ async function readValidated<T>(file: string, schema: z.ZodType<T>): Promise<T> 
     throw new Error(`Nelze načíst ${file}: ${(err as Error).message}`);
   }
   const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    throw new Error(`Neplatná data v ${file}:\n${z.prettifyError(parsed.error)}`);
-  }
+  if (!parsed.success) throw new Error(`Neplatná data v ${file}:\n${z.prettifyError(parsed.error)}`);
   return parsed.data;
 }
 
-async function writeAtomic(file: string, data: unknown): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, "utf8");
-  await rename(tmp, file);
+/** Zápis s fsync – data jsou na disku dřív, než pokračujeme. */
+async function writeDurable(file: string, content: string): Promise<void> {
+  const handle = await open(file, "w");
+  try {
+    await handle.writeFile(content, "utf8");
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
 }

@@ -6,10 +6,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { EconomyConfigSchema } from "../src/economy";
 import {
   CharacterListSchema,
   CharacterSchema,
   EpisodeScriptSchema,
+  RoundEvaluationSchema,
   VoterListSchema,
   VotingRoundListSchema,
   VotingRoundSchema,
@@ -25,6 +27,8 @@ const schemas: Record<string, z.ZodType> = {
   "voting-rounds": VotingRoundListSchema,
   voters: VoterListSchema,
   "episode-script": EpisodeScriptSchema,
+  "round-evaluation": RoundEvaluationSchema,
+  "economy-config": EconomyConfigSchema,
 };
 
 await mkdir(OUT, { recursive: true });

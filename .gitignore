@@ -6,3 +6,4 @@ dist/
 data/runtime/
 *.tmp
 .DS_Store
+data/runtime.backup-*/

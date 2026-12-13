@@ -1,46 +1,40 @@
-import type { FlagValue, Milestone, VotingRound, WorldState } from "../domain";
+import type { FlagValue, Milestone, RoundEvaluation, VotingRound, WorldState } from "../domain";
+import { postToTreasury } from "../economy/treasury";
 
 /*
  * Čisté funkce nad stavem světa. Každá vrací NOVÝ objekt (vstup nemění),
- * takže se dají snadno testovat a skládat.
+ * takže se dají snadno testovat, skládat a uložit jedním atomickým commitem.
  */
 
-export interface TreasuryMeta {
-  at: string;
-  episode: number | null;
-  refId: string | null;
-}
-
-/** Připíše/odepíše částku z klubové kasy a zapíše pohyb do účetní knihy. */
-export function applyTreasuryDelta(world: WorldState, delta: number, reason: string, meta: TreasuryMeta): WorldState {
-  if (delta === 0) return world;
-  const next = structuredClone(world);
-  next.treasury.balance = Math.round((next.treasury.balance + delta) * 100) / 100;
-  next.treasury.ledger.push({
-    at: meta.at,
-    delta,
-    balanceAfter: next.treasury.balance,
-    reason,
-    episode: meta.episode,
-    refId: meta.refId,
-  });
-  next.updatedAt = meta.at;
-  return next;
-}
-
-/** Odemkne milníky, jejichž práh kasa dosáhla. Jednou dosažený milník zůstává dosažený. */
+/**
+ * Odemkne prahové milníky – rozhoduje celkem vybraná částka (`totalRaised`), ne aktuální
+ * zůstatek, aby utrácení za rozhodnutí milníky "nezamykalo".
+ */
 export function updateMilestones(world: WorldState, at: string): { world: WorldState; reached: Milestone[] } {
-  const pending = world.milestones.filter((m) => !m.reached && world.treasury.balance >= m.threshold);
-  if (pending.length === 0) return { world, reached: [] };
+  const raised = world.treasury.totalRaised;
+  const due = world.milestones.filter((m) => !m.reached && m.threshold !== null && raised >= m.threshold);
+  if (due.length === 0) return { world, reached: [] };
+  return unlockMilestones(world, due.map((m) => m.id), "threshold", at);
+}
+
+/** Odemkne konkrétní milníky (např. jako efekt rozhodnutí). Neexistující a již dosažené ignoruje. */
+export function unlockMilestones(
+  world: WorldState,
+  ids: readonly string[],
+  unlockedBy: string,
+  at: string,
+): { world: WorldState; reached: Milestone[] } {
+  const wanted = new Set(ids);
+  if (!world.milestones.some((m) => wanted.has(m.id) && !m.reached)) return { world, reached: [] };
   const next = structuredClone(world);
   const reached: Milestone[] = [];
   for (const m of next.milestones) {
-    if (!m.reached && next.treasury.balance >= m.threshold) {
-      m.reached = true;
-      m.reachedAtEpisode = next.currentEpisode;
-      if (m.unlockFlag) next.flags[m.unlockFlag] = true;
-      reached.push(m);
-    }
+    if (!wanted.has(m.id) || m.reached) continue;
+    m.reached = true;
+    m.reachedAtEpisode = next.currentEpisode;
+    m.unlockedBy = unlockedBy;
+    if (m.unlockFlag) next.flags[m.unlockFlag] = true;
+    reached.push(m);
   }
   next.updatedAt = at;
   return { world: next, reached };
@@ -55,34 +49,55 @@ export function setFlags(world: WorldState, flags: Record<string, FlagValue>, at
 }
 
 /**
- * Promítne vyhodnocené hlasovací kolo do světa: efekty vítězné možnosti (kasa, příznaky)
- * a záznam do historie rozhodnutí. Kolo musí mít výsledek.
+ * Promítne výsledek Evaluation Engine do světa:
+ *  1. odečte z kasy cenu (vítězné volby, nebo nouzového řešení),
+ *  2. zaúčtuje případný příjem/výdaj z efektu,
+ *  3. nastaví příznaky, odemkne milníky (z efektu i prahové),
+ *  4. zapíše záznam do historie rozhodnutí.
  */
-export function applyDecision(world: WorldState, round: VotingRound, at: string): WorldState {
-  if (!round.result) throw new Error(`Kolo ${round.id} nemá výsledek`);
-  const winner = round.options.find((o) => o.id === round.result!.winnerOptionId);
-  if (!winner) throw new Error(`Vítězná možnost ${round.result.winnerOptionId} v kole ${round.id} neexistuje`);
-
-  let next = applyTreasuryDelta(world, winner.effects.treasuryDelta, `Rozhodnutí komunity: ${winner.label}`, {
-    at,
-    episode: round.forEpisode,
-    refId: round.id,
+export function applyEvaluation(
+  world: WorldState,
+  round: VotingRound,
+  ev: RoundEvaluation,
+  at: string,
+): { world: WorldState; reached: Milestone[] } {
+  const meta = { at, episode: round.forEpisode, refId: round.id };
+  let next = postToTreasury(world, {
+    ...meta,
+    delta: -ev.spent,
+    kind: "cost",
+    reason: ev.outcome === "funded" ? `Splněno: ${ev.applied.label}` : `Nouzové řešení: ${ev.applied.label}`,
   });
-  next = setFlags(next, winner.effects.setFlags, at);
-  next = structuredClone(next);
+  next = postToTreasury(next, {
+    ...meta,
+    delta: ev.applied.effects.treasuryDelta,
+    kind: "effect",
+    reason: `Efekt rozhodnutí: ${ev.applied.label}`,
+  });
+  next = setFlags(next, ev.applied.effects.setFlags, at);
+
+  const byDecision = unlockMilestones(next, ev.applied.effects.unlockMilestoneIds, `decision:${round.id}`, at);
+  const byThreshold = updateMilestones(byDecision.world, at);
+  next = structuredClone(byThreshold.world);
+
+  const winner = round.options.find((o) => o.id === ev.winnerOptionId)!;
   next.decisionHistory.push({
     episode: round.forEpisode,
     roundId: round.id,
     question: round.question,
     winningOptionId: winner.id,
     winningLabel: winner.label,
-    method: round.result.method,
-    totalWeight: round.result.totalWeight,
+    method: ev.method,
+    outcome: ev.outcome,
+    appliedLabel: ev.applied.label,
+    cost: ev.cost,
+    spent: ev.spent,
+    totalWeight: ev.totalWeight,
     decidedAt: at,
   });
   if (next.activeRoundId === round.id) next.activeRoundId = null;
   next.updatedAt = at;
-  return next;
+  return { world: next, reached: [...byDecision.reached, ...byThreshold.reached] };
 }
 
 /** Uzavře díl: posune čítač epizod a zapíše shrnutí do kroniky pro kontinuitu dalších dílů. */
@@ -98,9 +113,11 @@ export function completeEpisode(
   return next;
 }
 
-/** Nejbližší nedosažený milník (pro UI a prompt). */
+/** Nejbližší nedosažený prahový milník (pro UI a prompt). */
 export function nextMilestone(world: WorldState): Milestone | null {
   return (
-    [...world.milestones].filter((m) => !m.reached).sort((a, b) => a.threshold - b.threshold)[0] ?? null
+    world.milestones
+      .filter((m) => !m.reached && m.threshold !== null)
+      .sort((a, b) => a.threshold! - b.threshold!)[0] ?? null
   );
 }

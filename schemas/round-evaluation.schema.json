@@ -1,0 +1,183 @@
+{
+  "$id": "round-evaluation.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "roundId": {
+      "type": "string"
+    },
+    "winnerOptionId": {
+      "type": "string",
+      "pattern": "^[A-D]$"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "majority",
+        "tie_break",
+        "quorum_default"
+      ]
+    },
+    "tally": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "pattern": "^[A-D]$"
+          },
+          "votes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "optionId",
+          "votes",
+          "weight"
+        ]
+      }
+    },
+    "totalVotes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalWeight": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "roundPoints": {
+      "type": "number",
+      "description": "Body nasbírané do kasy během kola"
+    },
+    "pointsByType": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "funded",
+        "fallback"
+      ],
+      "description": "funded = kasa pokryla cenu, fallback = nouzové řešení"
+    },
+    "cost": {
+      "type": "number",
+      "description": "Cena vítězné možnosti"
+    },
+    "balanceBefore": {
+      "type": "number"
+    },
+    "shortfall": {
+      "type": "number",
+      "description": "Kolik bodů chybělo (0 při splnění)"
+    },
+    "spent": {
+      "type": "number",
+      "description": "Kolik se skutečně odečetlo z kasy"
+    },
+    "balanceAfter": {
+      "type": "number"
+    },
+    "applied": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "effects": {
+          "type": "object",
+          "properties": {
+            "treasuryDelta": {
+              "type": "number",
+              "description": "Příjem (+) nebo výdaj (−) navíc, např. prodej hráče +150"
+            },
+            "setFlags": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Příznaky světa, které se nastaví"
+            },
+            "unlockMilestoneIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "description": "Milníky/vylepšení, které rozhodnutí odemkne"
+            }
+          },
+          "required": [
+            "treasuryDelta",
+            "setFlags",
+            "unlockMilestoneIds"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "description",
+        "effects"
+      ]
+    },
+    "unlockedMilestoneIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "note": {
+      "type": "string"
+    },
+    "decidedAt": {
+      "type": "string",
+      "description": "ISO 8601 datum a čas"
+    }
+  },
+  "required": [
+    "roundId",
+    "winnerOptionId",
+    "method",
+    "tally",
+    "totalVotes",
+    "totalWeight",
+    "roundPoints",
+    "pointsByType",
+    "outcome",
+    "cost",
+    "balanceBefore",
+    "shortfall",
+    "spent",
+    "balanceAfter",
+    "applied",
+    "unlockedMilestoneIds",
+    "note",
+    "decidedAt"
+  ]
+}

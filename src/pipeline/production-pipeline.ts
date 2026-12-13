@@ -52,6 +52,6 @@ export async function produceEpisode(
   }
 
   const updated: EpisodeScript = { ...episode, production: { status, steps } };
-  await ctx.repo.saveEpisode(updated);
+  await ctx.repo.commit({ episodes: [updated] });
   return updated;
 }

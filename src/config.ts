@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
 
 // Načti .env, pokud existuje (Node >= 22, bez externí závislosti). Existující proměnné se nepřepisují.
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -21,12 +22,10 @@ export interface AppConfig {
     /** true, pokud je v prostředí API klíč nebo token. */
     hasCredentials: boolean;
   };
-  economy: {
-    startingPoints: number;
-    participationReward: number;
-    winBonus: number;
-    boostToTreasuryRate: number;
-  };
+  /** Bodová ekonomika z config/economy.json (cesta: ECONOMY_CONFIG). */
+  economy: EconomyConfig;
+  /** Jak často server kontroluje kola po termínu (s); 0 = automatické uzavírání vypnuto. */
+  autoCloseCheckSec: number;
   providers: {
     audio: string;
     visual: string;
@@ -69,12 +68,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
       maxTokens: int(env, "CLAUDE_MAX_TOKENS", 32000),
       hasCredentials: Boolean(env.ANTHROPIC_API_KEY?.trim() || env.ANTHROPIC_AUTH_TOKEN?.trim()),
     },
-    economy: {
-      startingPoints: int(env, "STARTING_POINTS", 10),
-      participationReward: int(env, "PARTICIPATION_REWARD", 1),
-      winBonus: int(env, "WIN_BONUS", 2),
-      boostToTreasuryRate: int(env, "BOOST_TO_TREASURY_RATE", 1),
-    },
+    economy: loadEconomyConfig(path.resolve(env.ECONOMY_CONFIG ?? "./config/economy.json")),
+    autoCloseCheckSec: int(env, "AUTO_CLOSE_CHECK_SEC", 60),
     providers: {
       audio: env.AUDIO_PROVIDER?.trim() || "stub",
       visual: env.VISUAL_PROVIDER?.trim() || "stub",

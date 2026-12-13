@@ -16,6 +16,8 @@ export function buildEpisodeDraftSchema(characterIds: readonly string[], locatio
   const CharacterId = z.enum(characterIds as [string, ...string[]]);
   const LocationId = z.enum(locationIds as [string, ...string[]]);
 
+  const Flag = z.object({ key: z.string().describe("snake_case klíč"), value: z.string() });
+
   const Dialogue = z.object({
     characterId: CharacterId,
     text: z.string().describe("Replika – krátká, přirozená, max. ~20 slov"),
@@ -47,9 +49,7 @@ export function buildEpisodeDraftSchema(characterIds: readonly string[], locatio
     synopsis: z.string().describe("Shrnutí dílu v 3–5 větách – uloží se do kroniky seriálu"),
     scenes: z.array(Scene),
     continuityNotes: z.array(z.string()).describe("Co se ve světě trvale změnilo / na co navázat"),
-    worldFlags: z
-      .array(z.object({ key: z.string().describe("snake_case klíč"), value: z.string() }))
-      .describe("Trvalé změny stavu světa (jen důležité)"),
+    worldFlags: z.array(Flag).describe("Trvalé změny stavu světa (jen důležité)"),
     nextVote: z.object({
       question: z.string().describe("Otázka pro komunitu – cliffhanger na konci dílu"),
       context: z.string(),
@@ -57,7 +57,14 @@ export function buildEpisodeDraftSchema(characterIds: readonly string[], locatio
         z.object({
           label: z.string(),
           description: z.string(),
-          treasuryDelta: z.number().describe("Dopad na klubovou kasu, -100 až +100"),
+          cost: z.number().describe("Cena splnění z klubové kasy (0–400); 0 = nic nestojí"),
+          treasuryDelta: z.number().describe("Příjem/výdaj navíc při splnění (-100 až +200), obvykle 0"),
+          flagsIfFunded: z.array(Flag).describe("Trvalé změny světa při splnění"),
+          unlockMilestoneIds: z.array(z.string()).describe("ID milníků „odemykaných rozhodnutím“, které splnění odemkne"),
+          fallbackLabel: z.string().describe("Nouzové řešení, když na volbu nebudou v kase body"),
+          fallbackDescription: z.string(),
+          fallbackCost: z.number().describe("Cena improvizace, nižší než cost"),
+          flagsIfFallback: z.array(Flag),
         }),
       ),
     }),

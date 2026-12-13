@@ -1,0 +1,24 @@
+{
+  "$schema": "../schemas/economy-config.schema.json",
+  "interactions": {
+    "vote":    { "label": "Hlas",              "points": 1,  "limit": { "scope": "round",    "max": 1 } },
+    "like":    { "label": "Podpora (like)",    "points": 1,  "limit": { "scope": "round",    "max": 1 } },
+    "comment": { "label": "Komentář",          "points": 2,  "limit": { "scope": "round",    "max": 3 } },
+    "share":   { "label": "Sdílení",           "points": 5,  "limit": { "scope": "round",    "max": 1 } },
+    "follow":  { "label": "Nový sledující",    "points": 10, "limit": { "scope": "lifetime", "max": 1 } }
+  },
+  "boost": {
+    "maxPerVote": 5,
+    "treasuryPointsPerBoost": 1
+  },
+  "wallet": {
+    "startingPoints": 10,
+    "participationReward": 1,
+    "winBonus": 2
+  },
+  "round": {
+    "durationHours": 48,
+    "quorumWeight": 3,
+    "tieBreak": "default"
+  }
+}

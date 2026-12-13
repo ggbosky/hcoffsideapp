@@ -1,9 +1,14 @@
 import { z } from "zod";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
-import { OptionIdSchema, ResolutionMethodSchema } from "./voting";
+import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema } from "./voting";
+
+export const CURRENT_SCHEMA_VERSION = 2;
+
+export const LedgerKindSchema = z.enum(["contribution", "boost", "cost", "effect", "adjustment"]);
 
 export const LedgerEntrySchema = z.object({
   at: IsoDateSchema,
+  kind: LedgerKindSchema,
   delta: z.number(),
   balanceAfter: z.number(),
   reason: z.string(),
@@ -15,9 +20,13 @@ export const MilestoneSchema = z.object({
   id: SlugSchema,
   title: z.string(),
   description: z.string(),
-  threshold: z.number().describe("Zůstatek kasy, při kterém se milník odemkne"),
+  threshold: z
+    .number()
+    .nullable()
+    .describe("Odemkne se, když celkem vybrané body (totalRaised) dosáhnou prahu; null = jen rozhodnutím"),
   reached: z.boolean(),
   reachedAtEpisode: z.number().int().nullable(),
+  unlockedBy: z.string().nullable().describe("'threshold' nebo 'decision:<roundId>'"),
   unlockFlag: z.string().nullable().describe("Příznak světa nastavený na true po dosažení"),
 });
 
@@ -35,6 +44,10 @@ export const DecisionRecordSchema = z.object({
   winningOptionId: OptionIdSchema,
   winningLabel: z.string(),
   method: ResolutionMethodSchema,
+  outcome: RoundOutcomeSchema,
+  appliedLabel: z.string().describe("Co se skutečně stalo (vítězná volba, nebo nouzové řešení)"),
+  cost: z.number(),
+  spent: z.number(),
   totalWeight: z.number().int(),
   decidedAt: IsoDateSchema,
 });
@@ -56,11 +69,13 @@ export const SeriesInfoSchema = z.object({
 });
 
 export const WorldStateSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
   series: SeriesInfoSchema,
   treasury: z.object({
     balance: z.number(),
-    currency: z.string().describe("Název měny, např. 'puky'"),
+    currency: z.string().describe("Název měny, např. 'puků'"),
+    totalRaised: z.number().describe("Celkem vybráno od komunity (příspěvky, posílení, příjmy)"),
+    totalSpent: z.number().describe("Celkem utraceno na rozhodnutí"),
     ledger: z.array(LedgerEntrySchema),
   }),
   milestones: z.array(MilestoneSchema),
@@ -73,6 +88,7 @@ export const WorldStateSchema = z.object({
   updatedAt: IsoDateSchema,
 });
 
+export type LedgerKind = z.infer<typeof LedgerKindSchema>;
 export type LedgerEntry = z.infer<typeof LedgerEntrySchema>;
 export type Milestone = z.infer<typeof MilestoneSchema>;
 export type Location = z.infer<typeof LocationSchema>;

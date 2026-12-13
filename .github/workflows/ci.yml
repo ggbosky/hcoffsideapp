@@ -18,7 +18,10 @@ jobs:
       - run: npm test
       - name: Smoke test CLI (offline generátor)
         run: |
-          npm run cli -- generate
+          npm run cli -- vote ci-fan A 5
+          npm run cli -- interact ci-fan share
+          npm run cli -- close
+          npm run cli -- tick
           npm run cli -- produce
         env:
           SCRIPT_GENERATOR: template

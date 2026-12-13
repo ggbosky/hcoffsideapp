@@ -41,8 +41,22 @@
           "enum": [
             "majority",
             "tie_break",
-            "fallback_quorum"
+            "quorum_default"
           ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "funded",
+            "fallback"
+          ],
+          "description": "funded = volba splněna, fallback = nouzové řešení"
+        },
+        "appliedLabel": {
+          "type": "string"
+        },
+        "appliedDescription": {
+          "type": "string"
         }
       },
       "required": [
@@ -50,7 +64,10 @@
         "question",
         "winningOptionId",
         "winningLabel",
-        "resolutionMethod"
+        "resolutionMethod",
+        "outcome",
+        "appliedLabel",
+        "appliedDescription"
       ]
     },
     "generatedBy": {
@@ -316,12 +333,17 @@
               "description": {
                 "type": "string"
               },
+              "cost": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Rozpočtový cíl – cena splnění této volby z klubové kasy"
+              },
               "effects": {
                 "type": "object",
                 "properties": {
                   "treasuryDelta": {
                     "type": "number",
-                    "description": "Změna klubové kasy"
+                    "description": "Příjem (+) nebo výdaj (−) navíc, např. prodej hráče +150"
                   },
                   "setFlags": {
                     "type": "object",
@@ -336,11 +358,79 @@
                       ]
                     },
                     "description": "Příznaky světa, které se nastaví"
+                  },
+                  "unlockMilestoneIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "description": "Milníky/vylepšení, které rozhodnutí odemkne"
                   }
                 },
                 "required": [
                   "treasuryDelta",
-                  "setFlags"
+                  "setFlags",
+                  "unlockMilestoneIds"
+                ],
+                "description": "Efekt při plném splnění (kasa pokryje cenu)"
+              },
+              "fallback": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "cost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Cena improvizace; zaplatí se nejvýš tolik, kolik v kase je"
+                  },
+                  "effects": {
+                    "type": "object",
+                    "properties": {
+                      "treasuryDelta": {
+                        "type": "number",
+                        "description": "Příjem (+) nebo výdaj (−) navíc, např. prodej hráče +150"
+                      },
+                      "setFlags": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean"
+                          ]
+                        },
+                        "description": "Příznaky světa, které se nastaví"
+                      },
+                      "unlockMilestoneIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        },
+                        "description": "Milníky/vylepšení, které rozhodnutí odemkne"
+                      }
+                    },
+                    "required": [
+                      "treasuryDelta",
+                      "setFlags",
+                      "unlockMilestoneIds"
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "description",
+                  "cost",
+                  "effects"
                 ]
               }
             },
@@ -348,7 +438,9 @@
               "id",
               "label",
               "description",
-              "effects"
+              "cost",
+              "effects",
+              "fallback"
             ]
           }
         }

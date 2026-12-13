@@ -1,7 +1,8 @@
 import { loadConfig, type AppConfig } from "./config";
-import type { Character, EpisodeScript, Voter, VotingRound, WorldState } from "./domain";
+import type { Character, EpisodeScript, RoundEvaluation, Voter, VotingRound, WorldState } from "./domain";
+import { recordInteraction, type InteractionInput } from "./economy";
 import { createProviders, type ProductionProviders } from "./integrations";
-import { generateNextEpisode } from "./pipeline/episode-pipeline";
+import { closeExpiredRound, closeRoundAndGenerateEpisode } from "./pipeline/episode-pipeline";
 import { produceEpisode } from "./pipeline/production-pipeline";
 import { createScriptGenerator, TemplateScriptGenerator, type ScriptGenerator } from "./script-generator";
 import { Mutex } from "./shared/mutex";
@@ -9,7 +10,7 @@ import { systemClock, type Clock, type ServiceContext } from "./shared/context";
 import { notFound } from "./shared/errors";
 import { JsonFileRepository } from "./storage/json-file-repository";
 import type { Repository } from "./storage/repository";
-import { castVote, closeRound, openRound, tallyVotes, type CastVoteInput, type OpenRoundInput } from "./voting";
+import { castVote, openRound, previewRound, tallyVotes, type CastVoteInput, type NextRoundProposal } from "./voting";
 import { nextMilestone } from "./world-state";
 
 export interface AppOptions {
@@ -24,6 +25,10 @@ export interface StateSnapshot {
   world: WorldState;
   characters: Character[];
   activeRound: (VotingRound & { liveTally: ReturnType<typeof tallyVotes> }) | null;
+  /** Průběžný náhled vyhodnocení aktivního kola („kdyby se uzavřelo teď“). */
+  preview: RoundEvaluation | null;
+  /** Typy interakcí a jejich body (z config/economy.json) – pro UI. */
+  interactions: { type: string; label: string; points: number; limit: { scope: string; max: number } }[];
   nextMilestone: WorldState["milestones"][number] | null;
   episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production">[];
   topVoters: Voter[];
@@ -52,8 +57,19 @@ export class SeriesApp {
     this.providers = opts.providers ?? createProviders(this.config);
   }
 
-  init(): Promise<void> {
-    return this.ctx.repo.init();
+  async init(): Promise<void> {
+    const { seeded } = await this.ctx.repo.init();
+    if (seeded) await this.reanchorSeedRound();
+  }
+
+  /** Seed kolo má v datech pevné datum – po naplnění ho posuneme na „teď + délka kola“. */
+  private async reanchorSeedRound(): Promise<void> {
+    const world = await this.ctx.repo.getWorld();
+    const round = world.activeRoundId ? await this.ctx.repo.getRound(world.activeRoundId) : null;
+    if (!round || round.status !== "open") return;
+    const now = this.ctx.clock();
+    const closesAt = new Date(now.getTime() + this.config.economy.round.durationHours * 3_600_000).toISOString();
+    await this.ctx.repo.commit({ rounds: [{ ...round, openedAt: now.toISOString(), closesAt }] });
   }
 
   async snapshot(): Promise<StateSnapshot> {
@@ -69,6 +85,8 @@ export class SeriesApp {
       world,
       characters,
       activeRound: active ? { ...active, liveTally: tallyVotes(active) } : null,
+      preview: active?.status === "open" ? await previewRound(this.ctx, active.id) : null,
+      interactions: Object.entries(this.config.economy.interactions).map(([type, r]) => ({ type, ...r })),
       nextMilestone: nextMilestone(world),
       episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production }) => ({
         id,
@@ -116,22 +134,35 @@ export class SeriesApp {
   castVote(roundId: string, input: CastVoteInput) {
     return this.lock.run(() => castVote(this.ctx, roundId, input));
   }
-  closeRound(roundId: string) {
-    return this.lock.run(() => closeRound(this.ctx, roundId));
+  recordInteraction(roundId: string, input: InteractionInput) {
+    return this.lock.run(() => recordInteraction(this.ctx, roundId, input));
   }
-  openRound(input: OpenRoundInput) {
+  previewRound(roundId: string) {
+    return previewRound(this.ctx, roundId);
+  }
+  openRound(input: NextRoundProposal) {
     return this.lock.run(() => openRound(this.ctx, input));
   }
-  generateNextEpisode(opts: { roundId?: string } = {}) {
-    const fallback =
-      this.config.fallbackOnError && this.generator.mode !== "template" ? new TemplateScriptGenerator() : null;
-    return this.lock.run(() => generateNextEpisode(this.ctx, { generator: this.generator, fallback }, opts));
+  /** „Uzavřít kolo a vygenerovat další díl“ (bez roundId = aktivní kolo). */
+  closeRoundAndGenerate(opts: { roundId?: string } = {}) {
+    return this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), opts));
+  }
+  /** Uzavře aktivní kolo, pokud mu vypršel čas. Volá ho plánovač serveru / `cli tick`. */
+  closeExpiredRound() {
+    return this.lock.run(() => closeExpiredRound(this.ctx, this.pipelineDeps()));
+  }
+  private pipelineDeps() {
+    const fallback = this.config.fallbackOnError && this.generator.mode !== "template" ? new TemplateScriptGenerator() : null;
+    return { generator: this.generator, fallback };
   }
   produceEpisode(episodeId: string) {
     return this.lock.run(() => produceEpisode(this.ctx, this.providers, episodeId));
   }
   reset() {
-    return this.lock.run(() => this.ctx.repo.reset());
+    return this.lock.run(async () => {
+      await this.ctx.repo.reset();
+      await this.reanchorSeedRound();
+    });
   }
 
   /** Vývojový pomocník: odevzdá `count` náhodných hlasů od fiktivních fanoušků. */
@@ -142,6 +173,7 @@ export class SeriesApp {
       const option = round.options[Math.floor(Math.random() * round.options.length)]!;
       await this.castVote(roundId, {
         voterId: `fan-${Math.random().toString(36).slice(2, 8)}`,
+        sessionId: `sim-${Math.random().toString(36).slice(2, 14)}`,
         optionId: option.id,
         boost: Math.floor(Math.random() * (maxBoost + 1)),
       });

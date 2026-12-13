@@ -11,6 +11,11 @@ export function formatEpisodeMarkdown(ep: EpisodeScript, world: WorldState, char
   out.push(`# Díl ${ep.episodeNumber}: ${ep.title}`);
   out.push(`_${ep.logline}_`, "");
   out.push(`- Rozhodnutí komunity: **${ep.basedOn.winningOptionId} – ${ep.basedOn.winningLabel}** (${ep.basedOn.resolutionMethod})`);
+  out.push(
+    ep.basedOn.outcome === "funded"
+      ? `- Rozpočet: ✅ splněno`
+      : `- Rozpočet: 🛠 nedostatek bodů → nouzové řešení **${ep.basedOn.appliedLabel}**`,
+  );
   out.push(`- Generováno: ${ep.generatedBy.mode}${ep.generatedBy.model ? ` (${ep.generatedBy.model})` : ""}${ep.generatedBy.note ? ` – ${ep.generatedBy.note}` : ""}`);
   out.push(`- Odhadovaná délka: ${Math.round(ep.estimatedDurationSec)} s, obsazení: ${ep.cast.map(name).join(", ")}`, "");
   out.push(`## Synopse`, ep.synopsis, "");
@@ -30,7 +35,9 @@ export function formatEpisodeMarkdown(ep: EpisodeScript, world: WorldState, char
 
   out.push(`## Hlasování pro další díl`, `**${ep.nextVote.question}**`, ep.nextVote.context, "");
   for (const o of ep.nextVote.options) {
-    out.push(`- **${o.id}: ${o.label}** – ${o.description} (kasa ${o.effects.treasuryDelta >= 0 ? "+" : ""}${o.effects.treasuryDelta})`);
+    const income = o.effects.treasuryDelta ? `, příjem ${o.effects.treasuryDelta >= 0 ? "+" : ""}${o.effects.treasuryDelta}` : "";
+    out.push(`- **${o.id}: ${o.label}** – ${o.description} (cena ${o.cost} ${world.treasury.currency}${income})`);
+    if (o.cost > 0) out.push(`  - nouzové řešení: ${o.fallback.label}${o.fallback.description ? ` – ${o.fallback.description}` : ""}`);
   }
   if (ep.qa.warnings.length) {
     out.push("", "## QA upozornění", ...ep.qa.warnings.map((w) => `- ${w}`));

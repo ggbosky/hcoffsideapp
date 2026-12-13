@@ -32,7 +32,8 @@ ${world.locations.map((l) => `- ${l.id}: ${l.name} – ${l.description}`).join("
 5. Píšeš pro animaci a syntetický dabing: repliky krátké (max. ~20 slov), jednoznačné, bez scénických poznámek v textu repliky. Emoci a způsob podání dej do polí emotion/delivery.
 6. Struktura: 3–5 scén, v každé 2–5 záběrů, záběr typicky 3–12 s. Součet délek ať odpovídá cílové délce dílu.
 7. visualNotes piš jako podklad pro generování obrazu (kompozice, úhel kamery, světlo, pózy, výrazy). soundNotes jako podklad pro zvukaře (hudba, ruchy, atmosféra).
-8. Díl končí cliffhangerem a hlasováním (nextVote) se dvěma smysluplnými, odlišnými možnostmi. Každá má dopad na kasu (treasuryDelta, -100 až +100) – obvykle jedna láká penězi, druhá srdcem.
+8. Díl končí cliffhangerem a hlasováním (nextVote) se dvěma smysluplnými, odlišnými možnostmi. Každá má cenu (cost) z klubové kasy a nouzové řešení (fallback), které nastane, když komunita na volbu nenasbírá dost bodů. Dražší volba má být lákavější; nouzové řešení je improvizace s komickým nebo hořkosladkým výsledkem. Cenu volte s ohledem na stav kasy – aby se o ni vyplatilo bojovat.
+11. Pokud komunita vyhrála volbu, ale v kase nebylo dost bodů, díl ukazuje NOUZOVÉ ŘEŠENÍ (improvizaci), ne původní plán – a postavy to komentují.
 9. worldFlags používej jen pro trvalé změny (např. status postavy, nový vztah, ztracený předmět).
 10. Rodinný humor: žádné vulgarity, násilí jen slapstickové.`;
 }
@@ -52,9 +53,9 @@ function formatCharacter(c: Character): string {
 }
 
 export function buildUserPrompt(input: ScriptGenerationInput): string {
-  const { world, round, episodeNumber } = input;
-  const result = round.result!;
-  const winner = round.options.find((o) => o.id === result.winnerOptionId)!;
+  const { world, round, episodeNumber, evaluation: ev } = input;
+  const winner = round.options.find((o) => o.id === ev.winnerOptionId)!;
+  const cur = world.treasury.currency;
   const milestone = nextMilestone(world);
   const recentLog = world.storyLog.slice(-8);
   const recentDecisions = world.decisionHistory.slice(-5);
@@ -65,21 +66,32 @@ export function buildUserPrompt(input: ScriptGenerationInput): string {
 Otázka: ${round.question}
 Kontext: ${round.context || "–"}
 Možnosti:
-${round.options.map((o) => `- ${o.id}: ${o.label} – ${o.description}`).join("\n")}
-Výsledek: vyhrála možnost ${winner.id} „${winner.label}“ (${result.note})
-Hlasy: ${result.tally.map((t) => `${t.optionId}=${t.weight} b. / ${t.votes} hlasů`).join(", ")}
+${round.options.map((o) => `- ${o.id}: ${o.label} – ${o.description} (cena ${o.cost} ${cur})`).join("\n")}
+Vítěz hlasování: ${winner.id} „${winner.label}“
+Hlasy: ${ev.tally.map((t) => `${t.optionId}=${t.weight} b. / ${t.votes} hlasů`).join(", ")}; komunita v kole přispěla ${ev.roundPoints} ${cur}
+Rozpočet: ${
+    ev.outcome === "funded"
+      ? `SPLNĚNO – kasa měla ${ev.balanceBefore} ${cur}, zaplaceno ${ev.spent} ${cur}.`
+      : `NEDOSTATEK BODŮ – chybělo ${ev.shortfall} ${cur}. Platí NOUZOVÉ ŘEŠENÍ.`
+  }
+CO SE SKUTEČNĚ STANE (osa dílu): „${ev.applied.label}“ – ${ev.applied.description}
+Odemčeno: ${ev.unlockedMilestoneIds.join(", ") || "nic"}
+Poznámka: ${ev.note}
 
 ## Stav světa
-- Klubová kasa: ${world.treasury.balance} ${world.treasury.currency}
-- Nejbližší milník: ${milestone ? `${milestone.title} při ${milestone.threshold} ${world.treasury.currency}` : "všechny milníky splněny"}
+- Klubová kasa po rozhodnutí: ${world.treasury.balance} ${cur} (celkem vybráno ${world.treasury.totalRaised} ${cur})
+- Nejbližší milník: ${milestone ? `${milestone.title} při celkem vybraných ${milestone.threshold} ${cur}` : "žádný prahový milník"}
 - Dosažené milníky: ${world.milestones.filter((m) => m.reached).map((m) => m.title).join(", ") || "žádné"}
 - Příznaky světa: ${JSON.stringify(world.flags)}
+
+## Milníky odemykané rozhodnutím (lze použít v nextVote.options[].unlockMilestoneIds)
+${world.milestones.filter((m) => !m.reached && m.threshold === null).map((m) => `- ${m.id}: ${m.title} – ${m.description}`).join("\n") || "- (žádné)"}
 
 ## Kronika (předchozí díly)
 ${recentLog.map((e) => `- Díl ${e.episode} „${e.title}“: ${e.summary}`).join("\n") || "- (zatím nic)"}
 
 ## Poslední rozhodnutí komunity
-${recentDecisions.map((d) => `- Díl ${d.episode}: ${d.question} → ${d.winningLabel}`).join("\n") || "- (zatím žádná)"}
+${recentDecisions.map((d) => `- Díl ${d.episode}: ${d.question} → ${d.winningLabel}${d.outcome === "fallback" ? ` (nouzově: ${d.appliedLabel})` : ""}`).join("\n") || "- (zatím žádná)"}
 
 Vrať celý díl ve strukturovaném formátu.`;
 }

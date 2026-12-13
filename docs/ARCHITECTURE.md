@@ -11,23 +11,38 @@
 - **Fasáda `SeriesApp`** skládá závislosti a serializuje zápisy zámkem (`Mutex`), takže souběžné
   hlasy z webu se neztratí. Server i CLI používají jen ji.
 
-## Tok jednoho dílu
+## Tok jednoho kola a dílu
 
 ```
-POST /api/episodes/generate
-  └─ pipeline/episode-pipeline.ts › generateNextEpisode
-       1. najde zdrojové kolo (explicitní → aktivní → poslední uzavřené)
-       2. je-li otevřené: voting › closeRound
-            resolveRound (kvórum, remíza) → odměny fanouškům → applyDecision (kasa, příznaky,
-            historie) → updateMilestones
-       3. script-generator › generateEpisodeScript
-            ClaudeScriptGenerator | TemplateScriptGenerator → EpisodeDraft
-            (při chybě záložní šablona) → assembleEpisode (číslování, QA opravy) → EpisodeScript
-       4. world-state › completeEpisode (čítač dílů, kronika, příznaky z dílu)
-       5. kolo → status "consumed"; voting › openRound z episode.nextVote
+POST /api/rounds/:id/votes          voting-service › castVote
+POST /api/rounds/:id/interactions   economy/contributions › recordInteraction
+  validace (Zod) → kolo otevřené a před termínem → limity / duplicity (userId, sessionId, requestId)
+  → Contribution do kola → economy/treasury › postToTreasury (účetní kniha) → prahové milníky
+  → jeden repo.commit(world, voters, rounds)
+
+POST /api/episodes/generate | /api/rounds/:id/close | plánovač serveru (AUTO_CLOSE_CHECK_SEC) | cli tick
+  └─ pipeline/episode-pipeline.ts › closeRoundAndGenerateEpisode
+       └─ voting-service › closeVotingRound(ctx, roundId, { planNext })
+            a) voting/evaluation › evaluateRound (čistá funkce)
+                 tally + body kola podle typu → determineWinner (většina / kvórum / remíza)
+                 → kasa ≥ cena ? funded : fallback (cena nouzového řešení, max. zůstatek)
+            b) world-state › applyEvaluation – zaúčtuje cenu a efekt, příznaky, milníky, historie
+            c) odměny fanouškům (účast + bonus vítězům)
+            d) planNext(evaluation, svět po rozhodnutí) → script-generator › generateEpisodeScript
+                 Claude | šablona → EpisodeDraft → assembleEpisode → EpisodeScript
+               world-state › completeEpisode
+            e) voting-service › buildRound(episode.nextVote) → nové otevřené kolo
+            f) JEDEN repo.commit(world, voters, [uzavřené kolo, nové kolo], episode)
 POST /api/episodes/:id/produce
   └─ pipeline/production-pipeline.ts › audio → visual → render → publish (stuby → manifesty)
 ```
+
+### Atomické ukládání (`storage/json-file-repository.ts`)
+
+`commit(changeSet)` nejdřív zvaliduje **všechny** měněné soubory (chyba = nic se nezapíše), pak zapíše
+journal `.transaction.json` (fsync), každý soubor přes `*.tmp` + `rename` (fsync) a nakonec journal smaže.
+Když proces spadne uprostřed, `init()` při dalším startu journal dokončí; nedopsaný journal zahodí.
+Nesouhlasí-li `schemaVersion` běhových dat, adresář se zazálohuje a naplní ze seedu.
 
 ## Datové modely
 
@@ -38,13 +53,14 @@ Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
 | Pole | Význam |
 |---|---|
 | `series` | „bible“ seriálu: název, logline, tón, publikum, jazyk, cílová délka dílu |
-| `treasury.balance`, `currency` | klubová kasa a název měny |
-| `treasury.ledger[]` | účetní kniha: `{at, delta, balanceAfter, reason, episode, refId}` |
-| `milestones[]` | `{id, title, threshold, reached, reachedAtEpisode, unlockFlag}` |
+| `schemaVersion` | verze datového modelu (2) |
+| `treasury.balance`, `totalRaised`, `totalSpent`, `currency` | klubová kasa |
+| `treasury.ledger[]` | účetní kniha: `{at, kind: contribution\|boost\|cost\|effect\|adjustment, delta, balanceAfter, reason, episode, refId}` |
+| `milestones[]` | `{id, title, threshold \| null, reached, reachedAtEpisode, unlockFlag, unlockedBy}` |
 | `currentEpisode` | číslo posledního hotového dílu |
 | `locations[]` | `{id, name, description, visualNotes}` |
 | `flags` | trvalé příznaky světa (`string \| number \| boolean`) |
-| `decisionHistory[]` | `{episode, roundId, question, winningOptionId, winningLabel, method, totalWeight, decidedAt}` |
+| `decisionHistory[]` | `{episode, roundId, question, winningOptionId, winningLabel, method, outcome: funded\|fallback, appliedLabel, cost, spent, totalWeight, decidedAt}` |
 | `storyLog[]` | kronika dílů `{episode, title, summary}` – kontext pro další scénáře |
 | `activeRoundId` | ID otevřeného hlasování |
 
@@ -61,21 +77,27 @@ i `assembleEpisode`), `status` (`active`/`absent`/`retired`), `relationships[]`,
 | Pole | Význam |
 |---|---|
 | `forEpisode`, `question`, `context` | o čem a pro který díl se hlasuje |
-| `options[]` | 2–4 možnosti `{id: A–D, label, description, effects: {treasuryDelta, setFlags}}` |
-| `votes[]` | `{voterId, optionId, boost, weight = 1 + boost, castAt}` |
-| `rules` | `{quorumWeight, tieBreak: fallback \| seeded-random, fallbackOptionId, maxBoostPerVote}` |
-| `status` | `open` → `closed` (vyhodnoceno) → `consumed` (vznikl díl) |
-| `result` | `{winnerOptionId, method: majority \| tie_break \| fallback_quorum, tally[], totalVotes, totalWeight, note, decidedAt}` |
-| `episodeId` | díl, který z kola vznikl |
+| `options[]` | 2–4 možnosti `{id: A–D, label, description, cost, effects: {treasuryDelta, setFlags, unlockMilestoneIds}, fallback: {label, description, cost, effects}}` |
+| `votes[]` | `{voterId, sessionId, optionId, boost, weight = 1 + boost, castAt}` |
+| `contributions[]` | body kola `{id, type: vote\|boost\|like\|comment\|share\|follow, userId, sessionId, points, at, requestId, note}` |
+| `rules` | `{quorumWeight, tieBreak: default \| seeded-random, defaultOptionId, maxBoostPerVote}` |
+| `openedAt`, `closesAt` | začátek a termín kola |
+| `status` | `open` → `closed` (vyhodnoceno, díl vznikl ve stejné transakci) |
+| `result` | `RoundEvaluation`: `{winnerOptionId, method: majority\|tie_break\|quorum_default, tally[], roundPoints, pointsByType, outcome: funded\|fallback, cost, balanceBefore, shortfall, spent, balanceAfter, applied, unlockedMilestoneIds, note}` |
+| `episodeId`, `nextRoundId` | díl, který z kola vznikl, a navazující kolo |
 
-Fanoušci (`voters.json`): `{id, displayName, points, votesCast, joinedAt}`.
+Fanoušci (`voters.json`): `{id, displayName, points, votesCast, joinedAt, followedAt}`.
+
+Ekonomika (`config/economy.json`, schéma `schemas/economy-config.schema.json`):
+`interactions.{typ}: {label, points, limit: {scope: round|lifetime, max}}`, `boost`, `wallet`, `round`.
 
 ### Scénář dílu — `EpisodeScript` (`data/runtime/episodes/ep-XXX.json`)
 
 ```
 EpisodeScript
 ├─ id, episodeNumber, title, logline, synopsis
-├─ basedOn {roundId, question, winningOptionId, winningLabel, resolutionMethod}
+├─ basedOn {roundId, question, winningOptionId, winningLabel, resolutionMethod,
+│          outcome, appliedLabel, appliedDescription}   ← co se skutečně stalo
 ├─ generatedBy {mode: claude|template, model, generatedAt, note, usage}
 ├─ cast[], estimatedDurationSec
 ├─ scenes[]
@@ -100,7 +122,8 @@ sestaví `assembleEpisode`, která navíc:
 
 - převede repliky němých postav na akci,
 - doplní mluvčí do záběru, ohlídá délky záběrů (1–60 s),
-- omezí dopady dalšího hlasování na kasu (±100), zajistí 2–4 možnosti,
+- ohlídá ceny a dopady dalšího hlasování (cena 0–400, příjem −100…+200, nouzové řešení ≤ cena,
+  jen existující milníky), zajistí 2–4 možnosti,
 - znormalizuje klíče příznaků (`„Nový Brankář!“` → `novy_brankar`).
 
 ## Jak rozšiřovat

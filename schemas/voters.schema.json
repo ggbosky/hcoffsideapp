@@ -14,7 +14,8 @@
       "points": {
         "type": "integer",
         "minimum": 0,
-        "maximum": 9007199254740991
+        "maximum": 9007199254740991,
+        "description": "Osobní konto bodů pro posilování hlasů"
       },
       "votesCast": {
         "type": "integer",
@@ -24,6 +25,17 @@
       "joinedAt": {
         "type": "string",
         "description": "ISO 8601 datum a čas"
+      },
+      "followedAt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "description": "ISO 8601 datum a čas"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -31,7 +43,8 @@
       "displayName",
       "points",
       "votesCast",
-      "joinedAt"
+      "joinedAt",
+      "followedAt"
     ]
   }
 }

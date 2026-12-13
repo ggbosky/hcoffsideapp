@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "series": {
     "id": "hc-offside",
     "title": "HC Offside",
@@ -12,9 +12,12 @@
   "treasury": {
     "balance": 120,
     "currency": "puků",
+    "totalRaised": 120,
+    "totalSpent": 0,
     "ledger": [
       {
         "at": "2026-12-01T10:00:00.000Z",
+        "kind": "adjustment",
         "delta": 120,
         "balanceAfter": 120,
         "reason": "Počáteční stav kasy (výtěžek z tomboly)",
@@ -27,37 +30,51 @@
     {
       "id": "nove-dresy",
       "title": "Nové dresy",
-      "description": "Tým konečně přestane hrát v dresech po dorostu z roku 1998.",
+      "description": "Fanoušci celkem přispějí 200 puků – tým konečně přestane hrát v dresech po dorostu z roku 1998.",
       "threshold": 200,
       "reached": false,
       "reachedAtEpisode": null,
+      "unlockedBy": null,
       "unlockFlag": "nove_dresy"
+    },
+    {
+      "id": "brankar-na-plny-uvazek",
+      "title": "Brankář na plný úvazek",
+      "description": "Klub si udrží Ivana a zaplatí mu odměnu – odemyká se rozhodnutím.",
+      "threshold": null,
+      "reached": false,
+      "reachedAtEpisode": null,
+      "unlockedBy": null,
+      "unlockFlag": "ivan_plny_uvazek"
     },
     {
       "id": "nova-rolba",
       "title": "Nová (použitá) rolba",
-      "description": "Stará rolba Božena odejde do zaslouženého důchodu.",
-      "threshold": 400,
+      "description": "Stará rolba Božena odejde do důchodu – odemyká se rozhodnutím.",
+      "threshold": null,
       "reached": false,
       "reachedAtEpisode": null,
+      "unlockedBy": null,
       "unlockFlag": "nova_rolba"
     },
     {
       "id": "turnaj-v-tatrach",
       "title": "Zájezd na turnaj v Tatrách",
-      "description": "Celý klub vyrazí autobusem na prestižní turnaj amatérů.",
-      "threshold": 650,
+      "description": "Fanoušci celkem přispějí 500 puků.",
+      "threshold": 500,
       "reached": false,
       "reachedAtEpisode": null,
+      "unlockedBy": null,
       "unlockFlag": "turnaj_v_tatrach"
     },
     {
       "id": "postup-do-krajske-ligy",
       "title": "Postup do krajské ligy",
-      "description": "Klub splní licenční podmínky vyšší soutěže.",
+      "description": "Fanoušci celkem přispějí 1000 puků.",
       "threshold": 1000,
       "reached": false,
       "reachedAtEpisode": null,
+      "unlockedBy": null,
       "unlockFlag": "krajska_liga"
     }
   ],

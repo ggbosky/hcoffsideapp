@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
-import { OptionIdSchema, ResolutionMethodSchema, VoteOptionSchema } from "./voting";
+import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema, VoteOptionSchema } from "./voting";
 
 export const ShotTypeSchema = z.enum([
   "establishing",
@@ -83,6 +83,9 @@ export const EpisodeScriptSchema = z.object({
     winningOptionId: OptionIdSchema,
     winningLabel: z.string(),
     resolutionMethod: ResolutionMethodSchema,
+    outcome: RoundOutcomeSchema.describe("funded = volba splněna, fallback = nouzové řešení"),
+    appliedLabel: z.string(),
+    appliedDescription: z.string(),
   }),
   generatedBy: GeneratedBySchema,
   cast: z.array(SlugSchema),

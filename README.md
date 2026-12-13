@@ -1,12 +1,13 @@
 # HC Offside – interaktivní animovaný seriál s hlasováním komunity
 
 MVP jádro pro seriál, jehož děj řídí fanoušci. Obsahuje **stav světa a klubové kasy**, **postavy**,
-**hlasování s body**, **generátor strukturovaného scénáře** (Claude API + offline šablona) a jednoduchý
+**hlasování a bodovou ekonomiku** (hlasy, lajky, komentáře, sdílení, sledující plní kasu; volby mají cenu
+a nouzové řešení), **automatické uzavírání kol**, **generátor strukturovaného scénáře** (Claude API + offline šablona) a jednoduchý
 **webový dashboard** i **CLI**. Moduly pro hlas (TTS), obraz, render videa a publikaci jsou připravené
 jako rozhraní se stuby – v dalších krocích se jen doplní implementace.
 
 ```
-hlasování komunity ──► vyhodnocení kola ──► efekty na svět a kasu ──► scénář dalšího dílu
+hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──► splněno / nouzové řešení ──► scénář dílu
         ▲                                                                   │
         └──────────── nové hlasování (cliffhanger z konce dílu) ◄──────────┘
                                                                             │
@@ -31,8 +32,10 @@ Nebo vše z terminálu:
 ```bash
 npm run cli -- status              # stav světa, kasa, milníky, aktivní hlasování
 npm run cli -- vote pepa B 2       # hlas pro B posílený 2 body (váha 3)
+npm run cli -- interact pepa share # interakce: like | comment [text] | share | follow
 npm run cli -- simulate 20         # 20 náhodných hlasů fiktivních fanoušků
-npm run cli -- generate            # uzavře kolo, napíše díl, otevře nové hlasování
+npm run cli -- close               # uzavře kolo, napíše díl, otevře nové hlasování (alias: generate)
+npm run cli -- tick                # uzavře kolo jen tehdy, když mu vypršel čas (pro cron)
 npm run cli -- show                # vypíše poslední scénář jako Markdown
 npm run cli -- produce             # postprodukční stuby → manifesty v data/runtime/output/
 npm run cli -- reset               # vrátí data do výchozího stavu ze seed souborů
@@ -60,11 +63,14 @@ jsou enumy), **streaming** a **server-side fallback** (při odmítnutí požadav
 Pokud se k API přihlašuješ jinak než proměnnou prostředí (např. přes `ant auth login`), nastav
 `SCRIPT_GENERATOR=claude`.
 
-Ostatní proměnné (port, cesty k datům, ekonomika, poskytovatelé) jsou popsané v [`.env.example`](.env.example).
+Ostatní proměnné (port, cesty k datům, poskytovatelé) jsou popsané v [`.env.example`](.env.example).
+Bodová ekonomika se nastavuje v **jednom souboru** [`config/economy.json`](config/economy.json)
+(jiný soubor: `ECONOMY_CONFIG`), automatické uzavírání kol `AUTO_CLOSE_CHECK_SEC` (výchozí 60 s, `0` = vypnuto).
 
 ## Struktura repozitáře
 
 ```
+├── config/economy.json       # váhy interakcí, boost, konta, délka kola (JEDINÉ místo pro ekonomiku)
 ├── data/
 │   ├── seed/                 # výchozí svět: world, characters, rounds, voters (verzováno)
 │   ├── examples/             # ukázkový vygenerovaný díl (JSON + Markdown)
@@ -74,9 +80,10 @@ Ostatní proměnné (port, cesty k datům, ekonomika, poskytovatelé) jsou popsa
 ├── scripts/export-schemas.ts
 ├── src/
 │   ├── domain/               # Zod schémata a typy: world, character, voting, episode
-│   ├── storage/              # rozhraní Repository + JSON implementace (atomické zápisy)
+│   ├── economy/              # konfigurace, kasa (účetní kniha), interakce a jejich limity
+│   ├── storage/              # rozhraní Repository + JSON implementace (atomické transakce s journalem)
 │   ├── world-state/          # čisté funkce: kasa, milníky, rozhodnutí, kronika
-│   ├── voting/               # sčítání, vyhodnocení (kvórum, remízy), hlasování s body
+│   ├── voting/               # sčítání, Evaluation Engine (splněno/nouzově), hlasy, closeVotingRound
 │   ├── script-generator/     # prompt, Claude generátor, šablonový generátor, sestavení + QA, Markdown
 │   ├── pipeline/             # smyčka dílu + postprodukce (audio → obraz → render → publikace)
 │   ├── integrations/         # rozhraní + stuby: audio/, visual/, renderer/, publisher/
@@ -84,21 +91,39 @@ Ostatní proměnné (port, cesty k datům, ekonomika, poskytovatelé) jsou popsa
 │   ├── cli/                  # příkazová řádka
 │   ├── app.ts                # fasáda / composition root (server i CLI používají jen ji)
 │   └── config.ts             # konfigurace z proměnných prostředí
-├── tests/                    # node:test – hlasování, svět, generátor, celá smyčka
+├── tests/                    # Vitest – vyhodnocení, ekonomika, hlasování, úložiště, generátor, smyčka
 └── docs/ARCHITECTURE.md      # datové modely, tok dat, jak rozšiřovat
 ```
 
-## Pravidla hry (výchozí ekonomika)
+## Pravidla hry (bodová ekonomika)
 
-- Každý fanoušek má **konto bodů** (nový začíná s `STARTING_POINTS` = 10).
-- V každém kole má **1 hlas zdarma** (váha 1) a může ho **posílit** až o `maxBoostPerVote` bodů
-  (váha = 1 + boost). Použité body tečou do **klubové kasy**.
-- Po uzavření kola dostane každý hlasující `PARTICIPATION_REWARD` bodů, vítězná strana navíc `WIN_BONUS`.
-- Vítězná možnost má **efekty** – změnu kasy a příznaky světa (`ivan_v_klubu: false` …).
-- **Kvórum**: když součet vah nedosáhne `quorumWeight`, použije se **nouzové řešení** (`fallbackOptionId`).
-- **Remíza**: pravidlo `fallback` (nouzová možnost, je-li mezi remizujícími) nebo `seeded-random`
-  (deterministický los podle ID kola – výsledek je reprodukovatelný).
-- Když kasa dosáhne prahu **milníku**, milník se odemkne a nastaví příznak (např. `nove_dresy`).
+Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
+
+| Interakce | Body do kasy | Limit |
+|---|---|---|
+| `vote` – hlas | 1 | 1× za kolo (podle `userId` **i** `sessionId`) |
+| `like` | 1 | 1× za kolo |
+| `comment` | 2 | 3× za kolo |
+| `share` | 5 | 1× za kolo |
+| `follow` – nový sledující | 10 | 1× navždy |
+| boost hlasu | 1 za bod (`treasuryPointsPerBoost`) | max. `maxPerVote` = 5, platí se z konta fanouška |
+
+- Fanoušek začíná s `wallet.startingPoints` body na kontě; po uzavření kola dostane `participationReward`,
+  vítězná strana navíc `winBonus`. Váha hlasu = 1 + boost.
+- Každá možnost má **cenu** (`cost`), **efekty** (`treasuryDelta`, `setFlags`, `unlockMilestoneIds`)
+  a **nouzové řešení** (`fallback` s vlastní nižší cenou a efekty).
+- Kolo má **cíl** (cenu vítězné možnosti) a **termín** `closesAt` (`round.durationHours` od otevření).
+- **`closeVotingRound()`**: sečte hlasy a body kola → určí vítěze (většina vah; pod kvórem nebo při remíze
+  výchozí = nejlevnější možnost, nebo `seeded-random` los) → **kasa ≥ cena?**
+  - ano → odečte cenu, uplatní efekty, odemkne milníky, zapíše historii (`outcome: "funded"`),
+  - ne → **nouzové řešení**: zaplatí jen jeho cenu (max. zůstatek – kasa nejde do mínusu), jeho efekty,
+    zapíše historii (`outcome: "fallback"`),
+  - → předá výsledek generátoru scénáře a z cliffhangeru dílu **založí další kolo**.
+  Vše (svět, konta, obě kola, díl) se uloží **jednou atomickou transakcí** – když generování selže,
+  nezmění se nic.
+- **Milníky**: s prahem (`threshold`) se odemykají podle celkem vybraných bodů (`totalRaised`),
+  bez prahu (`null`) jen rozhodnutím komunity (`unlockMilestoneIds`).
+- Opakovaný požadavek se stejným `requestId` se nezapočte dvakrát (bezpečné opakování z webu).
 
 ## HTTP API
 
@@ -107,11 +132,14 @@ Ostatní proměnné (port, cesty k datům, ekonomika, poskytovatelé) jsou popsa
 | GET | `/api/state` | Kompletní přehled (svět, postavy, aktivní kolo s průběžným sčítáním, díly, fanoušci) |
 | GET | `/api/characters` | Postavy |
 | GET | `/api/rounds`, `/api/rounds/:id` | Hlasovací kola |
-| POST | `/api/rounds` | Otevře vlastní kolo `{question, context, options:[{id,label,description,effects?}], rules?}` |
-| POST | `/api/rounds/:id/votes` | Hlas `{voterId, optionId, boost?}` |
-| POST | `/api/rounds/:id/close` | Uzavře a vyhodnotí kolo |
+| GET | `/api/economy` | Načtená konfigurace ekonomiky |
+| POST | `/api/rounds` | Otevře vlastní kolo `{question, context, options:[{id,label,description,cost,effects?,fallback?}]}` |
+| POST | `/api/rounds/:id/votes` | Hlas `{voterId, optionId, boost?, sessionId?}` |
+| POST | `/api/rounds/:id/interactions` | Interakce `{userId, type: like\|comment\|share\|follow, sessionId?, requestId?, note?}` |
+| GET | `/api/rounds/:id/preview` | Co by se stalo, kdyby se kolo uzavřelo teď |
+| POST | `/api/rounds/:id/close` | `closeVotingRound` + vygeneruje díl + otevře další kolo |
 | POST | `/api/rounds/:id/simulate` | Vývoj: náhodné hlasy `{count}` |
-| POST | `/api/episodes/generate` | Vygeneruje další díl `{roundId?}` |
+| POST | `/api/episodes/generate` | Totéž pro aktivní kolo `{roundId?}` (tlačítko „Uzavřít kolo a vygenerovat další díl“) |
 | GET | `/api/episodes`, `/api/episodes/:id` | Díly (JSON) |
 | GET | `/api/episodes/:id/markdown` | Scénář jako Markdown |
 | POST | `/api/episodes/:id/produce` | Spustí postprodukční pipeline (zatím stuby) |
@@ -127,9 +155,13 @@ Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (
 
 ```bash
 npm run check       # typecheck + testy
-npm test            # jen testy (node:test přes tsx)
+npm test            # jen testy (Vitest)
 npm run schemas     # přegeneruje JSON Schema v /schemas po změně modelů
 ```
+
+> **Upgrade z kroku 1:** běhová data se starou verzí schématu se při startu automaticky zazálohují do
+> `data/runtime.backup-v<verze>-<čas>/` a naplní znovu ze seedu. Proměnné `STARTING_POINTS`,
+> `PARTICIPATION_REWARD`, `WIN_BONUS` nahradil `config/economy.json`.
 
 ## Další kroky (roadmapa)
 

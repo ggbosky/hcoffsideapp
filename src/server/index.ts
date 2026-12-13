@@ -48,12 +48,39 @@ export async function startServer(app = new SeriesApp()) {
   });
 
   await new Promise<void>((resolve) => server.listen(app.config.port, resolve));
+  startAutoClose(app);
   const genInfo =
     app.generator.mode === "claude" ? `Claude (${app.config.claude.model}, effort ${app.config.claude.effort})` : "šablona (offline)";
   console.log(`▶ Dashboard: http://localhost:${app.config.port}`);
   console.log(`  Generátor scénářů: ${genInfo}`);
   console.log(`  Data: ${app.config.dataDir}`);
+  console.log(
+    app.config.autoCloseCheckSec > 0
+      ? `  Automatické uzavírání kol po termínu: kontrola každých ${app.config.autoCloseCheckSec} s`
+      : "  Automatické uzavírání kol: vypnuto",
+  );
   return server;
+}
+
+/** Plánovač: kolo, kterému vypršel čas, se samo uzavře a vznikne z něj další díl. */
+function startAutoClose(app: SeriesApp) {
+  if (app.config.autoCloseCheckSec <= 0) return;
+  let running = false;
+  const timer = setInterval(async () => {
+    if (running) return; // generování s Claude může trvat déle než interval
+    running = true;
+    try {
+      const result = await app.closeExpiredRound();
+      if (result) {
+        console.log(`⏰ Kolo ${result.closedRound.id} vypršelo → ${result.evaluation.outcome}, díl ${result.episode.id}, nové kolo ${result.nextRound.id}`);
+      }
+    } catch (err) {
+      console.error("⏰ Automatické uzavření kola selhalo:", (err as Error).message);
+    } finally {
+      running = false;
+    }
+  }, app.config.autoCloseCheckSec * 1000);
+  timer.unref();
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

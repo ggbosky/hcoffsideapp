@@ -5,7 +5,7 @@
   "properties": {
     "schemaVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "series": {
       "type": "object",
@@ -55,7 +55,15 @@
         },
         "currency": {
           "type": "string",
-          "description": "Název měny, např. 'puky'"
+          "description": "Název měny, např. 'puků'"
+        },
+        "totalRaised": {
+          "type": "number",
+          "description": "Celkem vybráno od komunity (příspěvky, posílení, příjmy)"
+        },
+        "totalSpent": {
+          "type": "number",
+          "description": "Celkem utraceno na rozhodnutí"
         },
         "ledger": {
           "type": "array",
@@ -65,6 +73,16 @@
               "at": {
                 "type": "string",
                 "description": "ISO 8601 datum a čas"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "contribution",
+                  "boost",
+                  "cost",
+                  "effect",
+                  "adjustment"
+                ]
               },
               "delta": {
                 "type": "number"
@@ -97,6 +115,7 @@
             },
             "required": [
               "at",
+              "kind",
               "delta",
               "balanceAfter",
               "reason",
@@ -109,6 +128,8 @@
       "required": [
         "balance",
         "currency",
+        "totalRaised",
+        "totalSpent",
         "ledger"
       ]
     },
@@ -128,8 +149,11 @@
             "type": "string"
           },
           "threshold": {
-            "type": "number",
-            "description": "Zůstatek kasy, při kterém se milník odemkne"
+            "description": "Odemkne se, když celkem vybrané body (totalRaised) dosáhnou prahu; null = jen rozhodnutím",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "reached": {
             "type": "boolean"
@@ -144,6 +168,13 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "unlockedBy": {
+            "description": "'threshold' nebo 'decision:<roundId>'",
+            "type": [
+              "string",
+              "null"
             ]
           },
           "unlockFlag": {
@@ -161,6 +192,7 @@
           "threshold",
           "reached",
           "reachedAtEpisode",
+          "unlockedBy",
           "unlockFlag"
         ]
       }
@@ -240,8 +272,25 @@
             "enum": [
               "majority",
               "tie_break",
-              "fallback_quorum"
+              "quorum_default"
             ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "funded",
+              "fallback"
+            ]
+          },
+          "appliedLabel": {
+            "type": "string",
+            "description": "Co se skutečně stalo (vítězná volba, nebo nouzové řešení)"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "spent": {
+            "type": "number"
           },
           "totalWeight": {
             "type": "integer",
@@ -260,6 +309,10 @@
           "winningOptionId",
           "winningLabel",
           "method",
+          "outcome",
+          "appliedLabel",
+          "cost",
+          "spent",
           "totalWeight",
           "decidedAt"
         ]

@@ -1,20 +1,23 @@
 {
   "id": "ep-002",
   "episodeNumber": 2,
-  "title": "Odmítnout a uspořádat sbírku",
-  "logline": "Klub HC Offside se vyrovnává s rozhodnutím „Odmítnout a uspořádat sbírku“ a čelí novému dilematu.",
-  "synopsis": "Komunita rozhodla: Odmítnout a uspořádat sbírku. Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu. Do kasy přibylo 15 puků. Teď máme 135. Na konci dílu přichází nová zkouška: Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+  "title": "Udržet Ivana a zaplatit mu odměnu",
+  "logline": "Klub HC Offside uskuteční rozhodnutí „Udržet Ivana a zaplatit mu odměnu“ a čelí novému dilematu.",
+  "synopsis": "Komunita rozhodla: Udržet Ivana a zaplatit mu odměnu. Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen. Zaplatili jsme 150 puků. V kase je 2. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
   "basedOn": {
     "roundId": "round-ep002-seed",
-    "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Má klub přestup přijmout?",
+    "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
     "winningOptionId": "A",
-    "winningLabel": "Odmítnout a uspořádat sbírku",
-    "resolutionMethod": "majority"
+    "winningLabel": "Udržet Ivana a zaplatit mu odměnu",
+    "resolutionMethod": "majority",
+    "outcome": "funded",
+    "appliedLabel": "Udržet Ivana a zaplatit mu odměnu",
+    "appliedDescription": "Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen."
   },
   "generatedBy": {
     "mode": "template",
     "model": null,
-    "generatedAt": "2026-12-13T15:09:51.725Z",
+    "generatedAt": "2026-12-13T17:15:26.318Z",
     "note": null,
     "usage": null
   },
@@ -31,7 +34,7 @@
       "sceneNumber": 1,
       "locationId": "zimni-stadion",
       "timeOfDay": "morning",
-      "summary": "Klub se probouzí do dne, kdy se naplní rozhodnutí komunity: „Odmítnout a uspořádat sbírku“.",
+      "summary": "Klub se probouzí do dne, kdy se naplní rozhodnutí komunity: „Udržet Ivana a zaplatit mu odměnu“.",
       "shots": [
         {
           "shotNumber": 1,
@@ -66,7 +69,7 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Tak je rozhodnuto: Odmítnout a uspořádat sbírku.",
+              "text": "Tak je rozhodnuto: Udržet Ivana a zaplatit mu odměnu.",
               "emotion": "odhodlání",
               "delivery": "pevně, s krátkou pauzou před výsledkem"
             },
@@ -111,7 +114,7 @@
       "sceneNumber": 2,
       "locationId": "satna",
       "timeOfDay": "day",
-      "summary": "Rozhodnutí se projevuje naplno: Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu.",
+      "summary": "Rozhodnutí se projevuje naplno: Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen.",
       "shots": [
         {
           "shotNumber": 1,
@@ -122,7 +125,7 @@
             "kapitanka-dasa",
             "pokladnik-mirek"
           ],
-          "action": "Tým uvádí rozhodnutí do praxe. Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu.",
+          "action": "Tým uvádí rozhodnutí do praxe. Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen.",
           "emotions": [],
           "dialogue": [],
           "soundNotes": "Svižná hudba, ruch lidí, bouchání puků o mantinel.",
@@ -150,7 +153,7 @@
           "dialogue": [
             {
               "characterId": "pokladnik-mirek",
-              "text": "Do kasy přibylo 15 puků. Teď máme 135.",
+              "text": "Zaplatili jsme 150 puků. V kase je 2.",
               "emotion": "úleva",
               "delivery": "věcně, s důrazem na číslo"
             },
@@ -212,7 +215,7 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Do cíle „Nové dresy“ nám chybí 65 puků.",
+              "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 48 puků.",
               "emotion": "zamyšlení",
               "delivery": "pomalu"
             },
@@ -248,7 +251,7 @@
           "dialogue": [
             {
               "characterId": "rival-kral",
-              "text": "Odmítnout a uspořádat sbírku? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
+              "text": "Udržet Ivana a zaplatit mu odměnu? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
               "emotion": "povýšenost",
               "delivery": "líně, s úšklebkem"
             },
@@ -268,7 +271,7 @@
       "sceneNumber": 4,
       "locationId": "zimni-stadion",
       "timeOfDay": "night",
-      "summary": "Cliffhanger: Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+      "summary": "Cliffhanger: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
       "shots": [
         {
           "shotNumber": 1,
@@ -278,7 +281,7 @@
             "trener-bohous",
             "pokladnik-mirek"
           ],
-          "action": "Přijde nečekaná zpráva. Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+          "action": "Přijde nečekaná zpráva. Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
           "emotions": [
             {
               "characterId": "trener-bohous",
@@ -292,7 +295,7 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Rolba je zase porouchaná. Opravit ji, nebo zkusit led upravit ručně?",
+              "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
               "emotion": "napětí",
               "delivery": "pomalu, důrazně"
             },
@@ -323,35 +326,65 @@
     }
   ],
   "continuityNotes": [
-    "Rozhodnutí „Odmítnout a uspořádat sbírku“ bylo uskutečněno.",
-    "Do kasy přibylo 15 puků. Teď máme 135."
+    "Rozhodnutí „Udržet Ivana a zaplatit mu odměnu“ bylo uskutečněno.",
+    "Zaplatili jsme 150 puků. V kase je 2."
   ],
   "worldFlags": {},
   "nextVote": {
-    "question": "Rolba je zase porouchaná. Opravit ji, nebo zkusit led upravit ručně?",
-    "context": "Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+    "question": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
+    "context": "Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
     "options": [
       {
         "id": "A",
-        "label": "Zaplatit opravu",
+        "label": "Koupit novou (použitou) rolbu",
         "description": "Drahé, ale led bude jako zrcadlo.",
+        "cost": 250,
         "effects": {
-          "treasuryDelta": -40,
-          "setFlags": {}
+          "treasuryDelta": 0,
+          "setFlags": {
+            "rolba_bozena_funguje": "v důchodu"
+          },
+          "unlockMilestoneIds": [
+            "nova-rolba"
+          ]
+        },
+        "fallback": {
+          "label": "Haluška to spraví drátem",
+          "description": "Rolba pojede, ale jen dozadu.",
+          "cost": 10,
+          "effects": {
+            "treasuryDelta": 0,
+            "setFlags": {
+              "rolba_bozena_funguje": "jen dozadu"
+            },
+            "unlockMilestoneIds": []
+          }
         }
       },
       {
         "id": "B",
         "label": "Celý tým s hadicí a koštětem",
         "description": "Zadarmo, zato velmi zábavně a s nejistým výsledkem.",
+        "cost": 0,
         "effects": {
           "treasuryDelta": 0,
-          "setFlags": {}
+          "setFlags": {},
+          "unlockMilestoneIds": []
+        },
+        "fallback": {
+          "label": "Celý tým s hadicí",
+          "description": "",
+          "cost": 0,
+          "effects": {
+            "treasuryDelta": 0,
+            "setFlags": {},
+            "unlockMilestoneIds": []
+          }
         }
       }
     ]
   },
-  "nextRoundId": "round-ep003-mxlzclwx",
+  "nextRoundId": "round-ep003-mxm3u3n3",
   "qa": {
     "warnings": []
   },
