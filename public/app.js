@@ -65,7 +65,9 @@ function toast(message, isError = false) {
 
 /** Spustí akci s vypnutými tlačítky a následným obnovením stavu. */
 async function action(fn, successMessage) {
-  document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  // Vypnout jen tlačítka, která byla zapnutá (trvale vypnutá – např. render bez FFmpeg – nechat být).
+  const buttons = [...document.querySelectorAll("button:not([disabled])")];
+  buttons.forEach((b) => (b.disabled = true));
   try {
     const result = await fn();
     const msg = typeof successMessage === "function" ? successMessage(result) : successMessage;
@@ -74,7 +76,7 @@ async function action(fn, successMessage) {
   } catch (err) {
     toast(err.message, true);
   } finally {
-    document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    buttons.forEach((b) => (b.disabled = false));
   }
 }
 
@@ -317,12 +319,13 @@ async function renderEpisode() {
       <span class="badge">~${Math.round(ep.estimatedDurationSec)} s · ${ep.scenes.length} scén</span>
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
       ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
-      <button class="small ghost" id="btn-produce">⚙️ Postprodukce (stuby)</button>
+      <button class="small ghost" id="btn-produce" title="Audio → vizuály a video → publikace (chybějící kroky doplní)">📤 Celá produkce + publikace</button>
       <button class="small ghost" id="btn-markdown">📄 Markdown</button>
     </div>
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
     ${await renderAudioPanel(ep)}
+    ${await renderVideoPanel(ep)}
     ${ep.scenes.map(renderScene).join("")}
     <h4>Navazující hlasování</h4>
     <p><b>${esc(ep.nextVote.question)}</b></p>
@@ -334,8 +337,22 @@ async function renderEpisode() {
       .map((s) => `<li>${esc(s.stage)} · ${esc(s.provider)} · ${esc(s.status)} – ${esc(s.note)}</li>`)
       .join("")}</ul>` : ""}`;
   $("#btn-markdown").onclick = () => openApi(`/api/episodes/${ep.id}/markdown`);
-  $("#btn-produce").onclick = () =>
-    action(() => api(`/api/episodes/${ep.id}/produce`, { method: "POST" }), (r) => `Postprodukce: ${PRODUCTION[r.production.status]}`);
+  $("#btn-produce").onclick = () => {
+    toast("📤 Produkce: chybějící audio a video se nejdřív vyrobí – může to trvat i několik minut…");
+    action(() => api(`/api/episodes/${ep.id}/produce`, { method: "POST" }), (r) => `Produkce: ${PRODUCTION[r.production.status]}`);
+  };
+  const renderVideo = (preview) => {
+    toast(preview ? `⚡ Renderuji rychlý náhled (${state.video.previewSeconds} s)…` : "🎬 Generuji vizuály a renderuji celé video – může to trvat několik minut…");
+    action(
+      () => api(`/api/episodes/${ep.id}/video`, { method: "POST", body: { preview } }),
+      (r) => {
+        const v = preview ? r.video.preview : r.video.full;
+        return `🎬 ${preview ? "Náhled" : "Video"} hotové: ${tc(v.durationSeconds)} · ${v.width}×${v.height} · render ${v.elapsedSeconds} s`;
+      },
+    );
+  };
+  $("#btn-video-preview").onclick = () => renderVideo(true);
+  $("#btn-video").onclick = () => renderVideo(false);
   $("#btn-audio").onclick = () => {
     toast(state.tts.silent ? "🎙 Generuji tiché zástupné klipy (mock)…" : "🎙 Namlouvám repliky – může to chvíli trvat…");
     action(
@@ -343,6 +360,14 @@ async function renderEpisode() {
       (r) => `🎙 Audio hotové: ${tc(r.audio.totalDurationSeconds)} (${r.audio.lines} replik${r.audio.cachedLines ? `, ${r.audio.cachedLines} z cache` : ""}).`,
     );
   };
+  el.querySelectorAll("[data-seek]").forEach((fig) => {
+    fig.onclick = () => {
+      const video = el.querySelector(".video-box video");
+      if (!video) return;
+      video.currentTime = Number(fig.dataset.seek);
+      video.play().catch(() => {});
+    };
+  });
   el.querySelectorAll("[data-play]").forEach((btn) => {
     btn.onclick = () => {
       linePlayer.src = media(btn.dataset.play);
@@ -392,6 +417,73 @@ async function renderAudioPanel(ep) {
       <a href="${media(a.manifestPath)}" target="_blank">audio-manifest.json</a></p>
     ${a.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("")}
   </div>`;
+}
+
+const CAMERA = { static: "statická", "push-in": "nájezd", "pull-out": "odjezd", "pan-left": "posun ←", "pan-right": "posun →" };
+const POSITION = { left: "vlevo", center: "uprostřed", right: "vpravo" };
+const BOARD = { title: "titulní karta", decision: "rozhodnutí komunity", treasury: "kasa", milestone: "milník", vote: "hlasování" };
+
+/** Vizuály a video: akce, přehrávač s titulky, storyboard, vizuální plán. */
+async function renderVideoPanel(ep) {
+  const r = state.video;
+  const disabled = r.ok ? "" : `disabled title="${esc(r.detail)}"`;
+  const head = `<div class="audio-head"><h4>🎬 Vizuály a video</h4><span class="badge">${r.ok ? esc(r.detail) : "render nedostupný"}</span>
+    <span class="badge">obrázky: ${esc(r.images)}</span>
+    <button class="small ghost" id="btn-video-preview" ${disabled}>⚡ Rychlý náhled (${r.previewSeconds} s)</button>
+    <button class="small" id="btn-video" ${disabled}>🎬 Vygenerovat vizuály a vyrenderovat video</button></div>`;
+  const failed = ep.production.steps.find((s) => s.stage === "render" && s.status === "failed");
+  const notes = [
+    r.ok ? "" : `<p class="warning small">⚠ ${esc(r.detail)}</p>`,
+    failed ? `<p class="warning">⚠ Poslední render selhal: ${esc(failed.note)}</p>` : "",
+  ].join("");
+  if (!ep.audio) return `<div class="audio-panel">${head}${notes}<p class="muted">Video se řídí časovou osou audia – nejdřív vygeneruj audio (nebo klikni na render, audio se vyrobí samo).</p></div>`;
+
+  const v = ep.video;
+  // Náhledový obrázek přehrávače = snímek storyboardu na začátku vyrenderovaného úseku.
+  const posterFor = (render) => {
+    const frame = (v?.storyboard ?? []).filter((f) => f.startTimeSeconds <= (render.fromSeconds ?? 0) + 0.001).at(-1);
+    return frame ? ` poster="${media(frame.path)}"` : "";
+  };
+  const player = (render, label) =>
+    render
+      ? `<div class="video-box"><div class="muted small">${label} · ${render.width}×${render.height} @ ${render.fps} fps · ${tc(render.durationSeconds)}${render.fromSeconds ? ` od ${tc(render.fromSeconds)}` : ""} · ${(render.sizeBytes / 1048576).toFixed(1)} MB · render ${render.elapsedSeconds} s · <a href="${media(render.path)}" download>stáhnout MP4</a></div>
+        <video controls preload="metadata"${posterFor(render)} src="${media(render.path)}">${v.subtitlesVttPath && !render.fromSeconds ? `<track kind="subtitles" srclang="cs" label="Čeština" src="${media(v.subtitlesVttPath)}">` : ""}</video></div>`
+      : "";
+  const stats = v
+    ? `<ul class="tracks">
+        <li><span>🎞 Segmenty a stavy</span><span class="muted small">${v.segments} segmentů · ${v.states} vizuálních stavů · ${v.boards} tabulí</span></li>
+        <li><span>🖼 Obrázky</span><span class="muted small">${v.assets.library}× knihovna · ${v.assets.generated}× vygenerováno · ${v.assets.placeholder}× zástupný</span></li>
+        <li><span>💬 Titulky</span><span class="muted small">${v.subtitles} titulků${v.subtitlesPath ? ` · <a href="${media(v.subtitlesPath)}" target="_blank">SRT</a>` : ""}</span></li>
+      </ul>`
+    : state.video?.ok
+      ? `<p class="muted">Video zatím nevzniklo. Začni rychlým náhledem – ověří kompozici, titulky a časování za pár sekund.</p>`
+      : "";
+  const storyboard = v?.storyboard.length
+    ? `<div class="storyboard">${v.storyboard
+        .map((s) => `<figure data-seek="${s.startTimeSeconds}"><img loading="lazy" src="${media(s.path)}" alt="${esc(s.label)}" /><figcaption>${tc(s.startTimeSeconds)} · ${esc(s.label)}</figcaption></figure>`)
+        .join("")}</div>`
+    : "";
+  const plan = await api(`/api/episodes/${ep.id}/visual-plan`).catch(() => null);
+  const planTable = plan
+    ? `<details class="plan"><summary>Vizuální plán: ${plan.segments.length} segmentů (kamera, postavy, tabule)</summary>
+        <table class="audio-scenes"><thead><tr><th>Segment</th><th>Čas</th><th>Kamera</th><th>Na scéně (🗣 mluví)</th><th>Tabule</th></tr></thead><tbody>
+        ${plan.segments
+          .map((s) => {
+            const who = [...new Map(s.states.flatMap((st) => st.characters).map((c) => [c.characterId, c])).values()]
+              .map((c) => `${esc(c.name)} <span class="muted">(${POSITION[c.position]})</span>`)
+              .join(", ");
+            const speakers = [...new Set(s.states.filter((st) => st.speakerId).map((st) => st.characters.find((c) => c.speaking)?.name))].filter(Boolean);
+            return `<tr><td>${esc(s.label)}</td><td>${tc(s.startTimeSeconds)}–${tc(s.endTimeSeconds)}</td><td>${CAMERA[s.camera.type] ?? s.camera.type}</td>
+              <td>${who || "–"}${speakers.length ? `<br /><span class="muted small">🗣 ${speakers.map(esc).join(", ")}</span>` : ""}</td>
+              <td>${s.boards.map((b) => BOARD[b.kind] ?? b.kind).join(", ") || "–"}</td></tr>`;
+          })
+          .join("")}
+        </tbody></table></details>`
+    : "";
+  const warnings = v?.warnings.length
+    ? `<details class="plan"><summary>⚠ Upozornění (${v.warnings.length})</summary>${v.warnings.map((w) => `<p class="warning small">${esc(w)}</p>`).join("")}</details>`
+    : "";
+  return `<div class="audio-panel video-panel">${head}${notes}${player(v?.full, "Celý díl")}${player(v?.preview, "Rychlý náhled")}${stats}${storyboard}${planTable}${warnings}</div>`;
 }
 
 function renderScene(scene) {

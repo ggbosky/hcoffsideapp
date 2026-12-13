@@ -1,21 +1,21 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { AudioManifestSchema } from "../audio/manifest";
 import type { EpisodeScript, ProductionStep } from "../domain";
 import { conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
-import type { AudioResult, ProductionContext, ProductionProviders } from "../integrations";
+import type { ProductionContext, ProductionProviders, RenderResult } from "../integrations";
 
 export const episodeOutputDir = (outputRoot: string, episodeId: string) => path.join(outputRoot, "episodes", episodeId);
 
 /**
- * Postprodukce dílu: audio (hotové ze zvukového studia) → obraz → render → publikace.
- * Obraz, render a publikace jsou zatím stuby zapisující manifesty do OUTPUT_DIR/episodes/<id>/.
+ * Publikace hotového dílu (audio → video jsou hotové z předchozích kroků).
+ * Publisher je zatím stub, který připraví balíček metadat (publish.json).
  */
 export async function produceEpisode(ctx: ServiceContext, providers: ProductionProviders, episodeId: string): Promise<EpisodeScript> {
   const episode = await ctx.repo.getEpisode(episodeId);
   if (!episode) throw notFound(`Díl ${episodeId}`);
   if (!episode.audio) throw conflict(`Díl ${episodeId} ještě nemá audio – nejdřív ho vygeneruj.`, "audio_missing");
+  const full = episode.video?.full;
+  if (!full) throw conflict(`Díl ${episodeId} ještě nemá vyrenderované video.`, "video_missing");
 
   const pctx: ProductionContext = {
     episode,
@@ -24,36 +24,25 @@ export async function produceEpisode(ctx: ServiceContext, providers: ProductionP
     outputDir: episodeOutputDir(ctx.config.outputDir, episode.id),
     now: nowIso(ctx),
   };
-  const audioStep = episode.production.steps.find((s) => s.stage === "audio");
-  const steps: ProductionStep[] = audioStep ? [audioStep] : [];
-  const record = (stage: ProductionStep["stage"], provider: string, r: { status: ProductionStep["status"]; outputRef: string | null; note: string }) =>
-    steps.push({ stage, provider, status: r.status, outputRef: r.outputRef, note: r.note, at: nowIso(ctx) });
-
-  let status: EpisodeScript["production"]["status"] = "prepared";
-  let stage: ProductionStep["stage"] = "visual";
+  const render: RenderResult = {
+    status: "done",
+    outputRef: full.path,
+    note: "episode.mp4",
+    videoFile: full.path,
+    durationSec: full.durationSeconds,
+  };
+  const steps: ProductionStep[] = episode.production.steps.filter((s) => s.stage !== "publish");
+  let status: EpisodeScript["production"]["status"] = "produced";
   try {
-    const manifestFile = path.join(ctx.config.outputDir, episode.audio.manifestPath);
-    const audio: AudioResult = {
-      status: "done",
-      outputRef: episode.audio.manifestPath,
-      note: "audio-manifest.json",
-      manifest: AudioManifestSchema.parse(JSON.parse(await readFile(manifestFile, "utf8"))),
-    };
-    const visual = await providers.visual.generateShots(pctx);
-    record("visual", providers.visual.name, visual);
-    stage = "render";
-    const render = await providers.renderer.render(pctx, audio, visual);
-    record("render", providers.renderer.name, render);
-    stage = "publish";
     const published = await providers.publisher.publish(pctx, render);
-    record("publish", providers.publisher.name, published);
+    // Cesty v datech dílu jsou relativní k OUTPUT_DIR (stejně jako audio a video).
+    const ref = published.outputRef && path.isAbsolute(published.outputRef) ? path.relative(ctx.config.outputDir, published.outputRef).split(path.sep).join("/") : published.outputRef;
+    steps.push({ stage: "publish", provider: providers.publisher.name, status: published.status, outputRef: ref, note: published.note, at: nowIso(ctx) });
     if (published.status === "done") status = "published";
-    else if (render.status === "done") status = "produced";
   } catch (err) {
     status = "failed";
-    steps.push({ stage, provider: "?", status: "failed", outputRef: null, note: (err as Error).message, at: nowIso(ctx) });
+    steps.push({ stage: "publish", provider: providers.publisher.name, status: "failed", outputRef: null, note: (err as Error).message, at: nowIso(ctx) });
   }
-
   const updated: EpisodeScript = { ...episode, production: { status, steps } };
   await ctx.repo.commit({ episodes: [updated] });
   return updated;

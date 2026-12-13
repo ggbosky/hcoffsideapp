@@ -1,20 +1,16 @@
 import type { AppConfig } from "../config";
 import { StubPublisher } from "./publisher/stub-publisher";
-import { StubRenderer } from "./renderer/stub-renderer";
 import type { ProductionProviders } from "./types";
-import { StubVisualProvider } from "./visual/stub-visual";
 
 export * from "./types";
 
 /**
  * Registr poskytovatelů. Novou službu přidáš tak, že implementuješ rozhraní z ./types
- * a zaregistruješ ji sem pod jménem, které pak vybereš proměnnou prostředí (např. VISUAL_PROVIDER=…).
+ * a zaregistruješ ji sem pod jménem, které pak vybereš proměnnou prostředí (např. PUBLISHER=…).
  */
 type Registry = { [K in keyof ProductionProviders]: Record<string, () => ProductionProviders[K]> };
 
 const registry: Registry = {
-  visual: { stub: () => new StubVisualProvider() },
-  renderer: { stub: () => new StubRenderer() },
   publisher: { stub: () => new StubPublisher() },
 };
 
@@ -27,8 +23,6 @@ function resolve<K extends keyof ProductionProviders>(kind: K, name: string): Pr
 
 export function createProviders(config: AppConfig): ProductionProviders {
   return {
-    visual: resolve("visual", config.providers.visual),
-    renderer: resolve("renderer", config.providers.renderer),
     publisher: resolve("publisher", config.providers.publisher),
   };
 }

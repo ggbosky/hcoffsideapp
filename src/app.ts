@@ -6,6 +6,8 @@ import { createProviders, type ProductionProviders } from "./integrations";
 import { generateEpisodeAudio } from "./pipeline/audio-pipeline";
 import { closeExpiredRound, closeRoundAndGenerateEpisode } from "./pipeline/episode-pipeline";
 import { produceEpisode } from "./pipeline/production-pipeline";
+import { generateEpisodeVideo, planEpisodeVisuals } from "./pipeline/video-pipeline";
+import { createVideoRenderer, type VideoRenderer } from "./renderer";
 import { createScriptGenerator, TemplateScriptGenerator, type ScriptGenerator } from "./script-generator";
 import { Mutex } from "./shared/mutex";
 import { systemClock, type Clock, type ServiceContext } from "./shared/context";
@@ -13,6 +15,7 @@ import { conflict, notFound } from "./shared/errors";
 import { JsonFileRepository } from "./storage/json-file-repository";
 import type { Repository } from "./storage/repository";
 import { castVote, openRound, previewRound, tallyVotes, type CastVoteInput, type NextRoundProposal } from "./voting";
+import { createVisualAssetProvider, type VisualAssetProvider } from "./visual";
 import { nextMilestone } from "./world-state";
 
 export interface AppOptions {
@@ -22,6 +25,9 @@ export interface AppOptions {
   generator?: ScriptGenerator;
   providers?: ProductionProviders;
   tts?: TTSProvider;
+  /** Vizuální knihovna – továrna, nový provider pro každý render. */
+  assets?: () => VisualAssetProvider;
+  renderer?: VideoRenderer;
 }
 
 export interface StateSnapshot {
@@ -33,10 +39,11 @@ export interface StateSnapshot {
   /** Typy interakcí a jejich body (z config/economy.json) – pro UI. */
   interactions: { type: string; label: string; points: number; limit: { scope: string; max: number } }[];
   nextMilestone: WorldState["milestones"][number] | null;
-  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio">[];
+  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video">[];
   topVoters: Voter[];
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
   tts: { provider: string; silent: boolean };
+  video: { renderer: string; ok: boolean; detail: string; images: string; previewSeconds: number };
 }
 
 /**
@@ -48,10 +55,14 @@ export class SeriesApp {
   readonly ctx: ServiceContext;
   readonly generator: ScriptGenerator;
   readonly tts: TTSProvider;
+  readonly renderer: VideoRenderer;
+  private readonly assets: () => VisualAssetProvider;
   private readonly providers: ProductionProviders;
   private readonly lock = new Mutex();
   /** Díly, pro které právě běží namlouvání (ochrana proti dvojímu spuštění). */
   private readonly audioJobs = new Set<string>();
+  /** Díly, pro které právě běží render videa. */
+  private readonly videoJobs = new Set<string>();
 
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
@@ -63,6 +74,8 @@ export class SeriesApp {
     this.generator = opts.generator ?? createScriptGenerator(this.config);
     this.providers = opts.providers ?? createProviders(this.config);
     this.tts = opts.tts ?? createTTSProvider(this.config);
+    this.renderer = opts.renderer ?? createVideoRenderer(this.config);
+    this.assets = opts.assets ?? (() => createVisualAssetProvider(this.config));
   }
 
   async init(): Promise<void> {
@@ -82,11 +95,12 @@ export class SeriesApp {
 
   async snapshot(): Promise<StateSnapshot> {
     const { repo } = this.ctx;
-    const [world, characters, episodes, voters] = await Promise.all([
+    const [world, characters, episodes, voters, render] = await Promise.all([
       repo.getWorld(),
       repo.getCharacters(),
       repo.listEpisodes(),
       repo.getVoters(),
+      this.renderer.check(),
     ]);
     const active = world.activeRoundId ? await repo.getRound(world.activeRoundId) : null;
     return {
@@ -96,7 +110,7 @@ export class SeriesApp {
       preview: active?.status === "open" ? await previewRound(this.ctx, active.id) : null,
       interactions: Object.entries(this.config.economy.interactions).map(([type, r]) => ({ type, ...r })),
       nextMilestone: nextMilestone(world),
-      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio }) => ({
+      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video }) => ({
         id,
         episodeNumber,
         title,
@@ -104,6 +118,7 @@ export class SeriesApp {
         generatedBy,
         production,
         audio,
+        video,
       })),
       topVoters: [...voters].sort((a, b) => b.points - a.points).slice(0, 10),
       generator: {
@@ -111,6 +126,13 @@ export class SeriesApp {
         model: this.generator.mode === "claude" ? this.config.claude.model : null,
       },
       tts: { provider: this.tts.name, silent: this.tts.silent },
+      video: {
+        renderer: this.renderer.name,
+        ok: render.ok,
+        detail: render.detail,
+        images: this.assets().name,
+        previewSeconds: this.config.visual.preview.seconds,
+      },
     };
   }
 
@@ -181,10 +203,36 @@ export class SeriesApp {
       this.audioJobs.delete(episodeId);
     }
   }
-  /** Postprodukce; chybí-li audio, nejdřív ho vygeneruje. */
+  /** Vizuální plán dílu (co je kdy vidět) – bez renderu. */
+  planEpisodeVisuals(episodeId: string) {
+    return planEpisodeVisuals(this.ctx, episodeId);
+  }
+  /**
+   * „Vygenerovat vizuály a vyrenderovat video“ (preview = rychlý náhled). Render běží mimo zámek,
+   * uložení výsledku pod zámkem. Chybí-li audio, nejdřív se vygeneruje.
+   */
+  async renderEpisodeVideo(
+    episodeId: string,
+    opts: { preview?: boolean; seconds?: number; from?: number; onProgress?: (fraction: number, stage: string) => void } = {},
+  ) {
+    if (this.videoJobs.has(episodeId)) throw conflict(`Video pro ${episodeId} se už renderuje.`, "video_in_progress");
+    this.videoJobs.add(episodeId);
+    try {
+      const episode = await this.getEpisode(episodeId);
+      if (!episode.audio) await this.generateEpisodeAudio(episodeId);
+      return await generateEpisodeVideo(this.ctx, { assets: this.assets, renderer: this.renderer }, episodeId, {
+        ...opts,
+        runExclusive: (fn) => this.lock.run(fn),
+      });
+    } finally {
+      this.videoJobs.delete(episodeId);
+    }
+  }
+  /** Celá produkce: audio → vizuály a video → publikace (chybějící kroky se doplní). */
   async produceEpisode(episodeId: string) {
     const episode = await this.getEpisode(episodeId);
     if (!episode.audio) await this.generateEpisodeAudio(episodeId);
+    if (!(await this.getEpisode(episodeId)).video?.full) await this.renderEpisodeVideo(episodeId);
     return this.lock.run(() => produceEpisode(this.ctx, this.providers, episodeId));
   }
   reset() {

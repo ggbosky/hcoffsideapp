@@ -3,16 +3,17 @@
 MVP jádro pro seriál, jehož děj řídí fanoušci. Obsahuje **stav světa a klubové kasy**, **postavy**,
 **hlasování a bodovou ekonomiku** (hlasy, lajky, komentáře, sdílení, sledující plní kasu; volby mají cenu
 a nouzové řešení), **automatické uzavírání kol**, **zvukové studio** (TTS přes ElevenLabs nebo offline mock,
-změřená stopáž, časová osa a audio manifest pro render), **generátor strukturovaného scénáře** (Claude API + offline šablona) a jednoduchý
-**webový dashboard** i **CLI**. Moduly pro hlas (TTS), obraz, render videa a publikaci jsou připravené
-jako rozhraní se stuby – v dalších krocích se jen doplní implementace.
+změřená stopáž, časová osa a audio manifest pro render), **vizuální vrstvu a automatickou střižnu**
+(knihovna pozadí a postav s výrazy, zástupné obrázky, volitelné generování přes OpenAI Images, vizuální plán scén,
+render MP4 přes FFmpeg s titulky, tabulemi a pohybem kamery), **generátor strukturovaného scénáře** (Claude API + offline šablona) a jednoduchý
+**webový dashboard** i **CLI**. Publikace je zatím rozhraní se stubem.
 
 ```
 hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──► splněno / nouzové řešení ──► scénář dílu
         ▲                                                                   │
         └──────────── nové hlasování (cliffhanger z konce dílu) ◄──────────┘
                                                                             │
-                         zvukové studio: repliky → WAV → stopáž → časová osa ─► (další kroky) obraz ─► render ─► publikace
+         zvukové studio: repliky → WAV → stopáž → časová osa ─► vizuální plán ─► střižna (FFmpeg) → episode.mp4 ─► publikace
 ```
 
 > Ukázková data popisují fiktivní amatérský hokejový klub „HC Offside“. Celý svět (postavy, lokace,
@@ -21,8 +22,8 @@ hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──�
 ## Živá ukázka
 
 **https://ggbosky.github.io/hcoffsideapp/** – dashboard i celá aplikace běží přímo v prohlížeči (bez serveru):
-hlasování, kasa, uzavření kola, generování dílu i zvukové studio. Data se ukládají jen v tvém prohlížeči (IndexedDB).
-Ukázka používá offline šablonový generátor a tiché mock audio; Claude, ElevenLabs a render videa běží v lokální aplikaci.
+hlasování, kasa, uzavření kola, generování dílu, zvukové studio i vizuální plán dílu. Data se ukládají jen v tvém prohlížeči (IndexedDB).
+Ukázka používá offline šablonový generátor a tiché mock audio; Claude, ElevenLabs a render videa (FFmpeg) běží v lokální aplikaci.
 
 Po změně kódu ukázku přegeneruj a commitni (CI hlídá, že je aktuální):
 
@@ -32,7 +33,8 @@ npm run build:pages   # → index.html, site/, .nojekyll
 
 ## Rychlý start
 
-Požadavky: **Node.js 22+**.
+Požadavky: **Node.js 22+**. FFmpeg pro render videa se stáhne automaticky s `npm install`
+(volitelný balíček `ffmpeg-static`); jinak ho stačí mít v `PATH` nebo nastavit `FFMPEG_PATH`.
 
 ```bash
 npm install
@@ -50,8 +52,11 @@ npm run cli -- simulate 20         # 20 náhodných hlasů fiktivních fanoušk�
 npm run cli -- close               # uzavře kolo, napíše díl, otevře nové hlasování (alias: generate)
 npm run cli -- tick                # uzavře kolo jen tehdy, když mu vypršel čas (pro cron)
 npm run cli -- audio               # namluví poslední díl, změří stopáž a zapíše časovou osu
+npm run cli -- plan                # vizuální plán posledního dílu (segmenty, kdo mluví, kamera, tabule)
+npm run cli -- video --preview     # rychlý náhled: prvních 15 s v 960×540
+npm run cli -- video               # vizuály + render celého dílu → output/episodes/ep-XXX/episode.mp4
 npm run cli -- show                # vypíše poslední scénář jako Markdown
-npm run cli -- produce             # postprodukce (audio, pak stuby obrazu/renderu/publikace) → data/runtime/output/episodes/
+npm run cli -- produce             # celá produkce: chybějící audio a video se doplní, pak publikace (stub)
 npm run cli -- reset               # vrátí data do výchozího stavu ze seed souborů
 ```
 
@@ -117,33 +122,88 @@ data/runtime/output/episodes/ep-002/
   (Voices → ID) a nahraď hlasy, které ti sednou. Chybějící `voiceId` se ohlásí dřív, než se cokoli zaplatí.
 - Namlouvání běží mimo zámek aplikace, takže hlasování mezitím funguje dál.
 
+### Vizuální vrstva a střižna (krok 4)
+
+`npm run cli -- video [ep-XXX] [--preview] [--seconds N] [--from S]` nebo v přehledu dílu tlačítka
+**„⚡ Rychlý náhled (15 s)“** a **„🎬 Vygenerovat vizuály a vyrenderovat video“** (chybí-li audio, nejdřív se vygeneruje):
+
+1. **Vizuální plán** (`buildEpisodeVisualPlan` → `buildSceneVisualPlan` pro každou scénu, čisté funkce): segmenty
+   úvod → scény → výzva přesně podle `startTimeSeconds`/`durationSeconds` z kroku 3. Pro každou scénu:
+   pozadí lokace (tónované podle denní doby), postavy vlevo/uprostřed/vpravo podle typu záběru
+   (celek, polocelek, detail, přes rameno), **mluvčí zvýrazněný** (výraz „talking“, větší, ostatní ztlumení
+   a s výrazem podle emoce), tabule (rozhodnutí z hlasování, stav kasy, milník, hlasovací volby s cenou),
+   pohyb kamery (nájezd, odjezd, švenk – plynule po celou dobu scény) a titulky po replikách.
+2. **Obrázky** (`VisualAssetProvider`): `LocalAssetProvider` bere pozadí a postavy z knihovny `assets/`
+   ([popis struktury](assets/README.md)); co chybí, nahradí **čistým zástupným PNG** (název lokace / postava
+   s výrazem a jmenovkou), takže render nikdy nespadne. S `OPENAI_API_KEY` (`IMAGE_PROVIDER=auto|openai`)
+   `ExternalImageProvider` chybějící obrázky vygeneruje přes OpenAI Images a **uloží do knihovny** – další
+   výrazy postavy vznikají úpravou jejího neutrálního obrázku (stejný vzhled), limit `maxImagesPerRun` hlídá útratu.
+3. **Skládání vrstev** (SVG → PNG přes `@resvg/resvg-js` s fontem DejaVu kvůli diakritice): vrstva scény
+   (pozadí + postavy) a průhledná vrstva rozhraní (titulky, tabule, popisek lokace) – jen při změně stavu, ne pro každý snímek.
+4. **Render** (`FFmpegRenderer`): každý segment s přesným počtem snímků (globální mřížka `round(t × fps)`),
+   pohyb kamery (`zoompan`), překrytí rozhraním a prolínačka; segmenty běží souběžně a spojí se bez překódování.
+   Pak se přimíchá dialogová stopa, hudba a efekty z `audio-manifest.json` (ztlumení hudby pod řečí) a titulky
+   jako vypínatelná stopa. Výsledek se ověří čtením MP4 (délka, stopy).
+
+```
+data/runtime/output/episodes/ep-002/
+├── visual-plan.json             # vizuální plán (segmenty, stavy, titulky, tabule, kamera; ukázka: data/examples/)
+├── subtitles.srt, subtitles.vtt # titulky celého dílu
+├── visual/storyboard/*.png      # náhled každého záběru (dashboard, přeskakování ve videu)
+├── preview.mp4                  # rychlý náhled (nižší rozlišení, prvních N s)
+└── episode.mp4                  # finální díl 1920×1080 @ 25 fps, H.264 + AAC + titulky
+```
+
+| Proměnná | Výchozí | Popis |
+|---|---|---|
+| `VISUAL_CONFIG` | `./config/visual.json` | Rozlišení, fps, kvalita, náhled, kamera, prolínačky, velikosti postav, titulky, tabule, OpenAI model a styl |
+| `VISUAL_ASSETS_DIR` | `./assets` | Knihovna obrázků pozadí a postav |
+| `IMAGE_PROVIDER` | `auto` | `auto` (OpenAI, je-li klíč) / `openai` / `local` (jen knihovna + zástupné obrázky) |
+| `OPENAI_API_KEY` | – | Klíč k OpenAI Images (model `gpt-image-2`, nastavitelný v `config/visual.json`) |
+| `FFMPEG_PATH` | – | Cesta k `ffmpeg`; prázdné = `ffmpeg-static`, pak `ffmpeg` z `PATH` |
+| `FFMPEG_JOBS` | ½ jader (max. 4) | Kolik segmentů renderovat souběžně |
+
+- **Systémové závislosti:** jen FFmpeg – instaluje se sám přes `ffmpeg-static` (Windows/macOS/Linux, x64 i ARM).
+  Když stažení selže (offline, firemní proxy): `winget install ffmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`.
+  Python ani prohlížeč nejsou potřeba.
+- **Rychlost:** 82s díl v 1080p se na 4jádrovém stroji vyrenderuje zhruba za minutu, náhled za ~3 s.
+- **Konzistence postav:** jedna postava = jedna složka `assets/characters/<id>/` s výrazy; cesty lze přepsat
+  v `characters[].visual.expressions` a `world.locations[].visual` (pozadí, varianty podle denní doby, paleta).
+- **Úprava díla:** při novém namluvení se video zneplatní (časování se mohlo změnit) – stačí znovu „Vygenerovat video“.
+
 ## Struktura repozitáře
 
 ```
 ├── config/economy.json       # váhy interakcí, boost, konta, délka kola (JEDINÉ místo pro ekonomiku)
 ├── config/audio.json         # zvukové studio: pauzy, vypravěč, hudba/SFX, ElevenLabs model a formát
+├── config/visual.json        # vizuály a střižna: rozlišení, fps, náhled, kamera, titulky, tabule, OpenAI Images
+├── assets/                   # knihovna obrázků pozadí a postav (chybějící → zástupné PNG)
 ├── data/
 │   ├── seed/                 # výchozí svět: world, characters, rounds, voters (verzováno)
 │   ├── examples/             # ukázkový vygenerovaný díl (JSON + Markdown)
 │   └── runtime/              # běhová data – vytvoří se samo, je v .gitignore
 ├── schemas/                  # JSON Schema datových modelů (generuje `npm run schemas`)
 ├── public/                   # dashboard (HTML + CSS + čisté JS, bez buildu)
-├── scripts/export-schemas.ts
+├── web/demo/                 # verze pro GitHub Pages: celá aplikace v prohlížeči (shimy node:*)
+├── index.html, site/         # sestavená ukázka (npm run build:pages)
+├── scripts/                  # export-schemas.ts, build-pages.ts
 ├── src/
 │   ├── domain/               # Zod schémata a typy: world, character, voting, episode
 │   ├── audio/                # zvukové studio: TTS adaptéry, měření, časová osa, manifest, WAV
+│   ├── visual/               # vizuální plán, knihovna obrázků (lokální / OpenAI), SVG grafika, skládání vrstev
+│   ├── renderer/             # střižna: rozhraní VideoRenderer, FFmpeg render, titulky, kontrola MP4
 │   ├── economy/              # konfigurace, kasa (účetní kniha), interakce a jejich limity
 │   ├── storage/              # rozhraní Repository + JSON implementace (atomické transakce s journalem)
 │   ├── world-state/          # čisté funkce: kasa, milníky, rozhodnutí, kronika
 │   ├── voting/               # sčítání, Evaluation Engine (splněno/nouzově), hlasy, closeVotingRound
 │   ├── script-generator/     # prompt, Claude generátor, šablonový generátor, sestavení + QA, Markdown
-│   ├── pipeline/             # smyčka dílu + postprodukce (audio → obraz → render → publikace)
-│   ├── integrations/         # rozhraní + stuby: visual/, renderer/, publisher/
+│   ├── pipeline/             # smyčka dílu, audio, video (plán → vrstvy → render), publikace
+│   ├── integrations/         # rozhraní + stub publikace
 │   ├── server/               # HTTP API + statický dashboard (node:http, bez frameworku)
 │   ├── cli/                  # příkazová řádka
 │   ├── app.ts                # fasáda / composition root (server i CLI používají jen ji)
 │   └── config.ts             # konfigurace z proměnných prostředí
-├── tests/                    # Vitest – vyhodnocení, ekonomika, hlasování, úložiště, generátor, smyčka
+├── tests/                    # Vitest – vyhodnocení, ekonomika, hlasování, úložiště, generátor, audio, video, smyčka
 └── docs/ARCHITECTURE.md      # datové modely, tok dat, jak rozšiřovat
 ```
 
@@ -196,12 +256,14 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | GET | `/api/episodes/:id/markdown` | Scénář jako Markdown |
 | POST | `/api/episodes/:id/audio` | Zvukové studio: namluví díl, změří stopáž, zapíše časovou osu |
 | GET | `/api/episodes/:id/audio-manifest` | `audio-manifest.json` dílu |
-| GET | `/media/<cesta>` | Vygenerované WAV/JSON z `OUTPUT_DIR` (přehrávač v dashboardu) |
-| POST | `/api/episodes/:id/produce` | Postprodukce (chybí-li audio, nejdřív ho vygeneruje; obraz/render/publikace jsou stuby) |
+| GET | `/api/episodes/:id/visual-plan` | Vizuální plán dílu (segmenty, postavy, kamera, tabule, titulky) |
+| POST | `/api/episodes/:id/video` | Vizuály + render `{preview?: boolean, seconds?, from?}` → `episode.mp4` / `preview.mp4` |
+| GET | `/media/<cesta>` | Vygenerované WAV/MP4/PNG/SRT/VTT/JSON z `OUTPUT_DIR` (přehrávače v dashboardu) |
+| POST | `/api/episodes/:id/produce` | Celá produkce: chybějící audio a video se doplní, pak publikace (stub) |
 | GET | `/api/voters/:id` | Konto fanouška |
 | POST | `/api/reset` | Vývoj: obnoví data ze seedu |
 
-Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (400/404/409/502).
+Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (400/404/409/502/503 – např. `renderer_unavailable`, když chybí FFmpeg).
 
 > MVP nemá autentizaci – `voterId` je jen přezdívka. Před veřejným nasazením je potřeba přihlášení
 > fanoušků, rate-limiting a vypnutí vývojových endpointů (`/simulate`, `/reset`).
@@ -215,16 +277,16 @@ npm run schemas     # přegeneruje JSON Schema v /schemas po změně modelů
 ```
 
 > **Upgrade z kroku 1 nebo 2:** běhová data se starou verzí schématu se při startu automaticky zazálohují do
-> `data/runtime.backup-v<verze>-<čas>/` a naplní znovu ze seedu. Krok 3 zvedl verzi na 3 (hlasové profily, vypravěč). Proměnné `STARTING_POINTS`,
+> `data/runtime.backup-v<verze>-<čas>/` a naplní znovu ze seedu. Krok 3 zvedl verzi na 3 (hlasové profily, vypravěč),
+> krok 4 na 4 (vizuály lokací, výrazy postav, `episode.video`). Proměnné `STARTING_POINTS`,
 > `PARTICIPATION_REWARD`, `WIN_BONUS` nahradil `config/economy.json`.
 
 ## Další kroky (roadmapa)
 
 1. ~~**Audio**~~ – hotovo v kroku 3; dál: knihovna SFX a hudby podle značek v `audio-manifest.json`.
-2. **Obraz** – `VisualProvider` (generování obrázků/klipů) z `visual-prompts.json`; reference v `characters[].visual`.
-3. **Render** – `Renderer` (FFmpeg / Remotion) z `timeline.json`.
-4. **Publikace** – `Publisher` (YouTube / TikTok / web) z `publish.json` + automatické otevření hlasování.
-5. **Úložiště** – nová implementace `Repository` (SQLite/Postgres) místo JSON souborů.
-6. **Komunita** – přihlášení fanoušků, časově omezená kola (`closesAt` + plánovač), hlasování z komentářů.
+2. ~~**Obraz a render**~~ – hotovo v kroku 4; dál: vlastní asset pack (nebo vygenerovat přes OpenAI), pohyb úst podle hlasitosti, animované přechody.
+3. **Publikace** – `Publisher` (YouTube / TikTok / web) z `publish.json` + automatické otevření hlasování.
+4. **Úložiště** – nová implementace `Repository` (SQLite/Postgres) místo JSON souborů.
+5. **Komunita** – přihlášení fanoušků, časově omezená kola (`closesAt` + plánovač), hlasování z komentářů.
 
 Podrobnosti o datových modelech a o tom, kam co doplnit: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

@@ -110,6 +110,43 @@ export const EpisodeAudioSchema = z.object({
   warnings: z.array(z.string()),
 });
 
+/** Jeden výstup renderu (celé video nebo rychlý náhled). */
+export const VideoRenderSchema = z.object({
+  path: z.string().describe("MP4 relativně k OUTPUT_DIR"),
+  renderer: z.string(),
+  width: z.number().int(),
+  height: z.number().int(),
+  fps: z.number(),
+  fromSeconds: Seconds.describe("Začátek vyrenderovaného úseku na ose dílu"),
+  durationSeconds: Seconds.describe("Délka videa změřená z MP4"),
+  sizeBytes: z.number().int(),
+  renderedAt: IsoDateSchema,
+  elapsedSeconds: Seconds,
+});
+
+/** Výsledek vizuální vrstvy a střižny – souhrn pro přehled dílu. */
+export const EpisodeVideoSchema = z.object({
+  planPath: z.string().describe("visual-plan.json relativně k OUTPUT_DIR"),
+  plannedAt: IsoDateSchema,
+  segments: z.number().int().describe("Úvod + scény + výzva k hlasování"),
+  states: z.number().int().describe("Počet vizuálních stavů (kdo je na scéně, kdo mluví)"),
+  subtitles: z.number().int(),
+  boards: z.number().int().describe("Informační tabule (kasa, rozhodnutí, milník, hlasování)"),
+  assets: z.object({
+    library: z.number().int().describe("Obrázky z knihovny"),
+    generated: z.number().int().describe("Nově vygenerované externí službou"),
+    placeholder: z.number().int().describe("Zástupné obrázky (chybí v knihovně)"),
+  }),
+  subtitlesPath: z.string().nullable().describe("Titulky SRT"),
+  subtitlesVttPath: z.string().nullable().describe("Titulky WebVTT (přehrávač v prohlížeči)"),
+  storyboard: z.array(
+    z.object({ sceneNumber: z.number().int().nullable(), shotNumber: z.number().int().nullable(), label: z.string(), startTimeSeconds: Seconds, path: z.string() }),
+  ),
+  full: VideoRenderSchema.nullable(),
+  preview: VideoRenderSchema.nullable(),
+  warnings: z.array(z.string()),
+});
+
 export const EpisodeScriptSchema = z.object({
   id: z.string(),
   episodeNumber: z.number().int().min(1),
@@ -141,9 +178,11 @@ export const EpisodeScriptSchema = z.object({
   qa: z.object({ warnings: z.array(z.string()) }),
   production: ProductionStateSchema,
   audio: EpisodeAudioSchema.nullable().default(null).describe("Výsledek zvukového studia (null = audio zatím nevzniklo)"),
+  video: EpisodeVideoSchema.nullable().default(null).describe("Vizuály a render videa (null = zatím nevzniklo)"),
 });
 
 export type ShotType = z.infer<typeof ShotTypeSchema>;
+export type TimeOfDay = z.infer<typeof TimeOfDaySchema>;
 export type DialogueLine = z.infer<typeof DialogueLineSchema>;
 export type Shot = z.infer<typeof ShotSchema>;
 export type Scene = z.infer<typeof SceneSchema>;
@@ -152,3 +191,5 @@ export type ProductionStep = z.infer<typeof ProductionStepSchema>;
 export type EpisodeScript = z.infer<typeof EpisodeScriptSchema>;
 export type EpisodeAudio = z.infer<typeof EpisodeAudioSchema>;
 export type NarrationSegment = z.infer<typeof NarrationSegmentSchema>;
+export type EpisodeVideo = z.infer<typeof EpisodeVideoSchema>;
+export type VideoRender = z.infer<typeof VideoRenderSchema>;

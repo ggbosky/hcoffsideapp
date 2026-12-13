@@ -16,9 +16,17 @@ const MIME: Record<string, string> = {
   ".png": "image/png",
 };
 
-const MEDIA_MIME: Record<string, string> = { ".wav": "audio/wav", ".mp3": "audio/mpeg", ".json": "application/json; charset=utf-8" };
+const MEDIA_MIME: Record<string, string> = {
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4",
+  ".png": "image/png",
+  ".json": "application/json; charset=utf-8",
+  ".srt": "text/plain; charset=utf-8",
+  ".vtt": "text/vtt; charset=utf-8",
+};
 
-/** Statické soubory z OUTPUT_DIR (jen audio a JSON), s podporou Range kvůli posouvání v přehrávači. */
+/** Statické soubory z OUTPUT_DIR (audio, video, obrázky, titulky, JSON), s podporou Range kvůli posouvání v přehrávači. */
 async function serveMedia(req: IncomingMessage, res: ServerResponse, root: string, rel: string) {
   const file = path.resolve(root, decodeURIComponent(rel));
   const mime = MEDIA_MIME[path.extname(file).toLowerCase()];
@@ -91,6 +99,9 @@ export async function startServer(app = new SeriesApp()) {
   console.log(`▶ Dashboard: http://localhost:${app.config.port}`);
   console.log(`  Generátor scénářů: ${genInfo}`);
   console.log(`  Zvukové studio: ${app.tts.silent ? "mock (tiché klipy, offline)" : `${app.tts.name} (${app.config.audio.tts.elevenlabs.modelId})`}`);
+  const render = await app.renderer.check();
+  console.log(`  Střižna: ${render.ok ? render.detail : `⚠ ${render.detail}`}`);
+  console.log(`  Obrázky: ${app.config.images.provider === "local" || !app.config.images.openAiApiKey ? "knihovna" : "knihovna + OpenAI"} (${app.config.images.assetsDir})`);
   console.log(`  Data: ${app.config.dataDir}`);
   console.log(
     app.config.autoCloseCheckSec > 0

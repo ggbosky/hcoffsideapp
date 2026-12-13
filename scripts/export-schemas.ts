@@ -8,6 +8,7 @@ import path from "node:path";
 import { z } from "zod";
 import { AudioConfigSchema, AudioManifestSchema } from "../src/audio";
 import { EconomyConfigSchema } from "../src/economy";
+import { VisualConfigSchema } from "../src/visual/config";
 import {
   CharacterListSchema,
   CharacterSchema,
@@ -32,6 +33,7 @@ const schemas: Record<string, z.ZodType> = {
   "economy-config": EconomyConfigSchema,
   "audio-config": AudioConfigSchema,
   "audio-manifest": AudioManifestSchema,
+  "visual-config": VisualConfigSchema,
 };
 
 await mkdir(OUT, { recursive: true });

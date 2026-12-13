@@ -162,6 +162,35 @@
         "styleNotes": {
           "type": "string",
           "description": "Popis vzhledu pro image prompt"
+        },
+        "expressions": {
+          "default": {},
+          "description": "Obrázek postavy pro každý výraz (průhledné PNG, celá postava). Chybějící → knihovna podle konvence, jinak zástupný obrázek",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "talking",
+              "surprised",
+              "tired",
+              "happy",
+              "angry",
+              "worried",
+              "sad"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!\\/)(?!.*\\.\\.)[\\w./-]+\\.(png|jpe?g)$"
+          }
+        },
+        "heightScale": {
+          "default": 1,
+          "description": "Relativní výška postavy na scéně (maskot menší, brankář větší)",
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 1.5
         }
       },
       "required": [

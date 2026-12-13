@@ -16,6 +16,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+        env:
+          # FFmpeg z balíčku ffmpeg-static – test renderu MP4 se nesmí tiše přeskočit
+          REQUIRE_FFMPEG: "1"
       - name: Ukázka pro GitHub Pages je aktuální
         run: |
           npm run build:pages
@@ -27,7 +30,11 @@ jobs:
           npm run cli -- close
           npm run cli -- tick
           npm run cli -- audio
+          npm run cli -- plan
+          npm run cli -- video --preview --seconds 5
+          npm run cli -- video
           npm run cli -- produce
+          npm run cli -- status
         env:
           SCRIPT_GENERATOR: template
           TTS_PROVIDER: mock

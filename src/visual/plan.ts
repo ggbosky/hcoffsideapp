@@ -1,0 +1,589 @@
+import { cleanTextForTts } from "../audio/studio";
+import type { Character, EpisodeScript, Expression, Scene, Shot, TimeOfDay, WorldState } from "../domain";
+import type { VisualConfig } from "./config";
+import { expressionForEmotion } from "./expressions";
+
+/*
+ * Vizuální plán dílu – ČISTÁ funkce nad scénářem s časovou osou ze zvukového studia (krok 3).
+ * Neřeší obrázky ani video, jen CO má být v každém okamžiku vidět:
+ *
+ *   segment (úvod | scéna | výzva k hlasování)  = přesně startTimeSeconds…+durationSeconds ze scénáře
+ *   ├─ pozadí (lokace + denní doba)
+ *   ├─ pohyb kamery po celou dobu segmentu (nájezd, odjezd, posun)
+ *   ├─ stavy: kdo je na scéně, kde stojí (vlevo/uprostřed/vpravo), jaký má výraz, kdo právě mluví
+ *   ├─ titulky synchronizované s replikami
+ *   └─ tabule (rozhodnutí komunity, kasa, milník, hlasování) a popisek lokace
+ */
+
+export type Position = "left" | "center" | "right";
+export type CameraMoveType = "static" | "push-in" | "pull-out" | "pan-left" | "pan-right";
+export type Framing = "empty" | "wide" | "medium" | "close-up" | "over-the-shoulder";
+
+export interface CameraMove {
+  type: CameraMoveType;
+  /** Přiblížení na začátku a konci segmentu (1 = celý obraz). */
+  fromZoom: number;
+  toZoom: number;
+  /** Střed záběru jako podíl šířky/výšky obrazu (0,5 = střed). */
+  fromX: number;
+  toX: number;
+  y: number;
+}
+
+export interface CharacterOnStage {
+  characterId: string;
+  name: string;
+  position: Position;
+  /** Střed postavy (podíl šířky obrazu). */
+  x: number;
+  /** Výška postavy jako podíl výšky obrazu (včetně heightScale a zvětšení mluvčího). */
+  height: number;
+  /** Zarovnání: „ground“ = stojí na zemi, „bust“ = detail (hlava nahoře, nohy mimo obraz). */
+  anchor: "ground" | "bust";
+  expression: Expression;
+  emotion: string | null;
+  speaking: boolean;
+  opacity: number;
+}
+
+export interface VisualState {
+  id: string;
+  start: number;
+  end: number;
+  sceneNumber: number | null;
+  shotNumber: number | null;
+  framing: Framing;
+  speakerId: string | null;
+  lineIndex: number | null;
+  characters: CharacterOnStage[];
+}
+
+export interface SubtitleCue {
+  id: string;
+  start: number;
+  end: number;
+  speaker: string | null;
+  text: string;
+  /** Text zalomený do řádků pro vypálení do obrazu. */
+  lines: string[];
+}
+
+export type BoardKind = "title" | "decision" | "treasury" | "milestone" | "vote";
+export interface BoardRow {
+  label: string;
+  value?: string;
+  tone?: "ok" | "warn" | "muted" | "accent";
+}
+export interface Board {
+  id: string;
+  kind: BoardKind;
+  layout: "corner" | "full";
+  start: number;
+  end: number;
+  title: string;
+  subtitle?: string;
+  rows: BoardRow[];
+}
+
+export interface Caption {
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface BackgroundLayer {
+  kind: "location" | "title";
+  locationId: string | null;
+  label: string;
+  timeOfDay: TimeOfDay | null;
+  /** Tónování základního pozadí podle denní doby (když chybí varianta pro danou dobu). */
+  tint: { color: string; opacity: number } | null;
+}
+
+export interface SegmentPlan {
+  id: string;
+  kind: "intro" | "scene" | "outro";
+  sceneNumber: number | null;
+  label: string;
+  startTimeSeconds: number;
+  durationSeconds: number;
+  endTimeSeconds: number;
+  background: BackgroundLayer;
+  camera: CameraMove;
+  states: VisualState[];
+  subtitles: SubtitleCue[];
+  boards: Board[];
+  caption: Caption | null;
+  transition: { fadeInSec: number; fadeOutSec: number };
+}
+
+export interface EpisodeVisualPlan {
+  version: 1;
+  episodeId: string;
+  title: string;
+  totalDurationSeconds: number;
+  segments: SegmentPlan[];
+  warnings: string[];
+}
+
+export interface PlanInput {
+  episode: EpisodeScript;
+  world: WorldState;
+  characters: Character[];
+  config: VisualConfig;
+}
+
+/** Board bez časování – čas mu přidělí segment, do kterého patří. */
+type BoardSpec = Omit<Board, "start" | "end">;
+
+export interface SceneContext extends PlanInput {
+  start: number;
+  end: number;
+  /** Tabule, které se mají ve scéně ukázat (rozhodnutí, kasa, milník…). */
+  boards: BoardSpec[];
+  warnings: string[];
+}
+
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+
+// ── celý díl ─────────────────────────────────────────────────────────────────
+
+export function buildEpisodeVisualPlan(input: PlanInput): EpisodeVisualPlan {
+  const { episode, config } = input;
+  const audio = episode.audio;
+  if (!audio) throw new Error(`Díl ${episode.id} nemá audio – vizuální plán potřebuje časovou osu ze zvukového studia.`);
+  for (const s of episode.scenes) {
+    if (s.startTimeSeconds === undefined || s.durationSeconds === undefined) {
+      throw new Error(`Scéna ${s.sceneNumber} nemá časování – přegeneruj audio.`);
+    }
+  }
+  const warnings: string[] = [];
+  const total = audio.totalDurationSeconds;
+  const fade = config.transitions.fadeSec;
+  const scenes = [...episode.scenes].sort((a, b) => a.startTimeSeconds! - b.startTimeSeconds!);
+  const sceneBoards = planSceneBoards(input, scenes);
+  const segments: SegmentPlan[] = [];
+
+  const firstStart = scenes[0]!.startTimeSeconds!;
+  if (firstStart > 0) segments.push(introSegment(input, 0, firstStart));
+
+  scenes.forEach((scene, i) => {
+    const start = scene.startTimeSeconds!;
+    // Konec = začátek další scény → segmenty na sebe navazují bez mezer i po zaokrouhlení na ms.
+    const end = scenes[i + 1]?.startTimeSeconds ?? r3(start + scene.durationSeconds!);
+    segments.push(buildSceneVisualPlan(scene, { ...input, start, end, boards: sceneBoards.get(scene.sceneNumber) ?? [], warnings }));
+  });
+
+  const lastEnd = segments.at(-1)!.endTimeSeconds;
+  if (total > lastEnd + 0.01) segments.push(outroSegment(input, lastEnd, total));
+  else segments.at(-1)!.endTimeSeconds = total;
+
+  for (const seg of segments) seg.transition = { fadeInSec: Math.min(fade, seg.durationSeconds / 4), fadeOutSec: Math.min(fade, seg.durationSeconds / 4) };
+  return { version: 1, episodeId: episode.id, title: episode.title, totalDurationSeconds: total, segments, warnings };
+}
+
+// ── jedna scéna ──────────────────────────────────────────────────────────────
+
+/**
+ * Vizuální plán scény: pozadí, postavy (pozice, výraz, kdo mluví), tabule, pohyb kamery
+ * po celou dobu `durationSeconds` scény a titulky synchronizované s délkou replik.
+ */
+export function buildSceneVisualPlan(scene: Scene, ctx: SceneContext): SegmentPlan {
+  const { world, config } = ctx;
+  const location = world.locations.find((l) => l.id === scene.locationId);
+  if (!location) ctx.warnings.push(`Scéna ${scene.sceneNumber}: neznámá lokace „${scene.locationId}“.`);
+  const hasVariant = Boolean(location?.visual.variants[scene.timeOfDay]);
+  const start = ctx.start;
+  const end = ctx.end;
+
+  const states: VisualState[] = [];
+  for (const shot of scene.shots) states.push(...shotStates(scene, shot, ctx));
+  // Záběry pokrývají celou scénu – první začíná se scénou, poslední končí s ní.
+  if (states.length) {
+    states[0]!.start = start;
+    states.at(-1)!.end = end;
+  }
+
+  const boardEnd = Math.min(start + config.boards.sceneBoardSec, end - 0.3);
+  const boards: Board[] = ctx.boards.map((b, i) => ({ ...b, id: `${b.id}`, start: r3(start + 0.5 + i * 0.3), end: r3(boardEnd) }));
+  const locationName = location?.name ?? scene.locationId;
+
+  return {
+    id: `scene-${pad(scene.sceneNumber)}`,
+    kind: "scene",
+    sceneNumber: scene.sceneNumber,
+    label: `Scéna ${scene.sceneNumber} · ${locationName}`,
+    startTimeSeconds: start,
+    durationSeconds: r3(end - start),
+    endTimeSeconds: end,
+    background: {
+      kind: "location",
+      locationId: scene.locationId,
+      label: locationName,
+      timeOfDay: scene.timeOfDay,
+      tint: hasVariant ? null : TINT[scene.timeOfDay],
+    },
+    camera: cameraFor(scene, config),
+    states,
+    subtitles: sceneSubtitles(scene, ctx, end),
+    boards: boards.filter((b) => b.end > b.start),
+    caption: { text: `${locationName} · ${TIME_LABEL[scene.timeOfDay]}`, start, end: r3(Math.min(start + 3, end)) },
+    transition: { fadeInSec: config.transitions.fadeSec, fadeOutSec: config.transitions.fadeSec },
+  };
+}
+
+const TINT: Record<TimeOfDay, { color: string; opacity: number } | null> = {
+  morning: { color: "#ffd8a8", opacity: 0.12 },
+  day: null,
+  evening: { color: "#ff7b29", opacity: 0.18 },
+  night: { color: "#0b1d51", opacity: 0.45 },
+};
+const TIME_LABEL: Record<TimeOfDay, string> = { morning: "ráno", day: "den", evening: "večer", night: "noc" };
+
+/** Kamera: podle vizuálních poznámek („nájezd“, „posun“…), jinak se pohyby střídají, aby díl nepůsobil staticky. */
+export function cameraFor(scene: Scene, config: VisualConfig): CameraMove {
+  const notes = `${scene.shots[0]?.visualNotes ?? ""} ${scene.summary}`.toLowerCase();
+  const { maxZoom, panZoom } = config.camera;
+  let type: CameraMoveType;
+  if (/(nájezd|přibl|zoom|detail)/.test(notes)) type = "push-in";
+  else if (/(odjezd|oddál|odhal)/.test(notes)) type = "pull-out";
+  else if (/(posun|švenk|napříč|panoram|jízda)/.test(notes)) type = scene.sceneNumber % 2 ? "pan-right" : "pan-left";
+  else type = (["push-in", "pan-right", "pull-out", "pan-left"] as const)[(scene.sceneNumber - 1) % 4]!;
+  return cameraMove(type, maxZoom, panZoom);
+}
+
+export function cameraMove(type: CameraMoveType, maxZoom: number, panZoom: number): CameraMove {
+  switch (type) {
+    case "push-in":
+      return { type, fromZoom: 1, toZoom: maxZoom, fromX: 0.5, toX: 0.5, y: 0.45 };
+    case "pull-out":
+      return { type, fromZoom: maxZoom, toZoom: 1, fromX: 0.5, toX: 0.5, y: 0.45 };
+    case "pan-right":
+      return { type, fromZoom: panZoom, toZoom: panZoom, fromX: 0, toX: 1, y: 0.5 };
+    case "pan-left":
+      return { type, fromZoom: panZoom, toZoom: panZoom, fromX: 1, toX: 0, y: 0.5 };
+    default:
+      return { type: "static", fromZoom: 1, toZoom: 1, fromX: 0.5, toX: 0.5, y: 0.5 };
+  }
+}
+
+// ── stavy záběru: kdo je vidět a kdo mluví ──────────────────────────────────
+
+interface Interval {
+  start: number;
+  end: number;
+  speakerId: string | null;
+  lineIndex: number | null;
+  emotion: string | null;
+}
+
+function shotStates(scene: Scene, shot: Shot, ctx: SceneContext): VisualState[] {
+  const { config } = ctx;
+  const start = shot.startTimeSeconds ?? ctx.start;
+  const end = shot.endTimeSeconds ?? ctx.end;
+  const cast = unique([...shot.characters, ...shot.dialogue.map((d) => d.characterId)]);
+  const framing = framingFor(shot, cast.length);
+
+  // Intervaly: repliky + ticho mezi nimi. Krátké pauzy (< mergeGapSec) zvýraznění nepřeruší.
+  const lines = shot.dialogue
+    .map((d, i) => ({ d, i }))
+    .filter(({ d }) => d.startTimeSeconds !== undefined && d.durationSeconds !== undefined)
+    .sort((a, b) => a.d.startTimeSeconds! - b.d.startTimeSeconds!);
+  const intervals: Interval[] = [];
+  let cursor = start;
+  for (const { d, i } of lines) {
+    const ls = d.startTimeSeconds!;
+    const le = r3(ls + d.durationSeconds!);
+    const prev = intervals.at(-1);
+    if (ls - cursor >= config.characters.mergeGapSec) intervals.push({ start: cursor, end: ls, speakerId: null, lineIndex: null, emotion: null });
+    else if (prev) prev.end = ls;
+    intervals.push({ start: intervals.length ? ls : start, end: le, speakerId: d.characterId, lineIndex: i, emotion: d.emotion });
+    cursor = le;
+  }
+  if (end - cursor >= config.characters.mergeGapSec || !intervals.length) intervals.push({ start: cursor, end, speakerId: null, lineIndex: null, emotion: null });
+  else intervals.at(-1)!.end = end;
+
+  return intervals
+    .filter((iv) => iv.end - iv.start > 0.0005)
+    .map((iv, k) => ({
+      id: `s${pad(scene.sceneNumber)}-sh${pad(shot.shotNumber)}-${pad(k + 1)}`,
+      start: r3(iv.start),
+      end: r3(iv.end),
+      sceneNumber: scene.sceneNumber,
+      shotNumber: shot.shotNumber,
+      framing,
+      speakerId: iv.speakerId,
+      lineIndex: iv.lineIndex,
+      characters: stage(cast, framing, shot, iv, ctx),
+    }));
+}
+
+export function framingFor(shot: Pick<Shot, "shotType">, castSize: number): Framing {
+  if (castSize === 0) return "empty";
+  switch (shot.shotType) {
+    case "establishing":
+    case "wide":
+      return "wide";
+    case "close-up":
+    case "extreme-close-up":
+    case "insert":
+      return "close-up";
+    case "over-the-shoulder":
+      return castSize >= 2 ? "over-the-shoulder" : "medium";
+    default:
+      return "medium";
+  }
+}
+
+/** Rozestavení postav: 1 → uprostřed, 2 → vlevo/vpravo, 3 → vlevo/uprostřed/vpravo, víc → rovnoměrně. */
+export function stagePositions(count: number): { x: number; position: Position }[] {
+  const xs = count === 1 ? [0.5] : count === 2 ? [0.3, 0.7] : count === 3 ? [0.2, 0.5, 0.8] : Array.from({ length: count }, (_, i) => 0.12 + (0.76 * i) / (count - 1));
+  return xs.map((x) => ({ x, position: x < 0.4 ? "left" : x > 0.6 ? "right" : "center" }));
+}
+
+function stage(cast: string[], framing: Framing, shot: Shot, iv: Interval, ctx: SceneContext): CharacterOnStage[] {
+  const { config } = ctx;
+  const c = config.characters;
+  const emotionOf = (id: string) => (id === iv.speakerId ? iv.emotion : (shot.emotions.filter((e) => e.characterId === id).at(-1)?.emotion ?? null));
+  const someoneSpeaks = iv.speakerId !== null;
+  const make = (id: string, x: number, baseHeight: number, anchor: CharacterOnStage["anchor"], extra: Partial<CharacterOnStage> = {}): CharacterOnStage => {
+    const ch = ctx.characters.find((cc) => cc.id === id);
+    if (!ch && !ctx.warnings.some((w) => w.includes(`„${id}“`))) ctx.warnings.push(`Postava „${id}“ není v seznamu postav – použije se zástupný obrázek.`);
+    const speaking = id === iv.speakerId;
+    const emotion = emotionOf(id);
+    return {
+      characterId: id,
+      name: ch ? (ch.nickname ?? ch.name) : id,
+      position: x < 0.4 ? "left" : x > 0.6 ? "right" : "center",
+      x,
+      height: r3(baseHeight * (ch?.visual.heightScale ?? 1) * (speaking ? c.speakerScale : 1)),
+      anchor,
+      expression: speaking ? "talking" : expressionForEmotion(emotion),
+      emotion,
+      speaking,
+      opacity: !someoneSpeaks || speaking ? 1 : c.dimOthers,
+      ...extra,
+    };
+  };
+
+  switch (framing) {
+    case "empty":
+      return [];
+    case "close-up": {
+      // Detail: jen jedna postava – kdo mluví, jinak první v záběru.
+      const id = iv.speakerId && cast.includes(iv.speakerId) ? iv.speakerId : cast[0]!;
+      return [make(id, 0.5, c.closeUpHeight, "bust")];
+    }
+    case "over-the-shoulder": {
+      // Přes rameno: v popředí u kraje je posluchač (ztlumený), naproti postava, která v záběru mluví první.
+      const mainSpeaker = shot.dialogue[0]?.characterId;
+      const front = cast.find((id) => id !== mainSpeaker) ?? cast[0]!;
+      const rest = cast.filter((id) => id !== front);
+      const back = rest.map((id, i) => make(id, rest.length === 1 ? 0.66 : 0.55 + (0.3 * i) / Math.max(1, rest.length - 1), c.mediumHeight, "ground"));
+      return [...back, make(front!, 0.14, c.closeUpHeight, "bust", { opacity: front === iv.speakerId ? 0.95 : 0.7 })];
+    }
+    default: {
+      const base = framing === "wide" ? c.wideHeight : c.mediumHeight;
+      return stagePositions(cast.length).map(({ x }, i) => make(cast[i]!, x, base, "ground"));
+    }
+  }
+}
+
+// ── titulky ──────────────────────────────────────────────────────────────────
+
+function sceneSubtitles(scene: Scene, ctx: SceneContext, sceneEnd: number): SubtitleCue[] {
+  const raw: { start: number; end: number; speaker: string | null; text: string; id: string }[] = [];
+  for (const shot of scene.shots) {
+    shot.dialogue.forEach((d, i) => {
+      if (d.startTimeSeconds === undefined || d.durationSeconds === undefined) return;
+      const ch = ctx.characters.find((c) => c.id === d.characterId);
+      raw.push({
+        id: `s${pad(scene.sceneNumber)}-sh${pad(shot.shotNumber)}-l${pad(i + 1)}`,
+        start: d.startTimeSeconds,
+        end: d.startTimeSeconds + d.durationSeconds,
+        speaker: ch ? (ch.nickname ?? ch.name) : d.characterId,
+        text: cleanTextForTts(d.text),
+      });
+    });
+  }
+  return subtitleCues(raw, ctx.config, sceneEnd);
+}
+
+/**
+ * Z replik udělá titulky: zalomí text na řádky a dlouhé repliky rozdělí na víc titulků
+ * (čas se dělí podle počtu znaků). Titulek drží `holdSec` po konci repliky, ale nepřekryje další.
+ */
+export function subtitleCues(
+  raw: { start: number; end: number; speaker: string | null; text: string; id: string }[],
+  config: VisualConfig,
+  limit: number,
+): SubtitleCue[] {
+  const { maxCharsPerLine, maxLines, holdSec } = config.subtitles;
+  const sorted = [...raw].filter((r) => r.text).sort((a, b) => a.start - b.start);
+  const cues: SubtitleCue[] = [];
+  sorted.forEach((r, idx) => {
+    const lines = wrapText(r.text, maxCharsPerLine);
+    const chunks: string[][] = [];
+    for (let i = 0; i < lines.length; i += maxLines) chunks.push(lines.slice(i, i + maxLines));
+    const totalChars = chunks.reduce((s, ch) => s + ch.join(" ").length, 0);
+    const nextStart = sorted[idx + 1]?.start ?? limit;
+    const end = Math.min(r.end + holdSec, nextStart, limit);
+    let t = r.start;
+    chunks.forEach((chunk, k) => {
+      const share = chunk.join(" ").length / totalChars;
+      const last = k === chunks.length - 1;
+      const cueEnd = last ? end : t + (r.end - r.start) * share;
+      cues.push({ id: chunks.length > 1 ? `${r.id}-${k + 1}` : r.id, start: r3(t), end: r3(cueEnd), speaker: r.speaker, text: chunk.join(" "), lines: chunk });
+      t = cueEnd;
+    });
+  });
+  return cues;
+}
+
+/** Zalomí text na řádky do `max` znaků (po slovech; příliš dlouhé slovo rozdělí). */
+export function wrapText(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    while (word.length > max) {
+      if (line) lines.push(line), (line = "");
+      lines.push(word.slice(0, max - 1) + "-");
+      word = word.slice(max - 1);
+    }
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= max) line += ` ${word}`;
+    else lines.push(line), (line = word);
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// ── úvod, výzva, tabule ─────────────────────────────────────────────────────
+
+function introSegment(input: PlanInput, start: number, end: number): SegmentPlan {
+  const { episode, world, config } = input;
+  const narration = episode.audio!.narration.find((n) => n.kind === "intro");
+  return {
+    id: "intro",
+    kind: "intro",
+    sceneNumber: null,
+    label: "Úvod",
+    startTimeSeconds: start,
+    durationSeconds: r3(end - start),
+    endTimeSeconds: end,
+    background: { kind: "title", locationId: null, label: world.series.title, timeOfDay: null, tint: null },
+    camera: cameraMove("push-in", 1 + (config.camera.maxZoom - 1) / 2, config.camera.panZoom),
+    states: [{ id: "intro-01", start, end, sceneNumber: null, shotNumber: null, framing: "empty", speakerId: null, lineIndex: null, characters: [] }],
+    subtitles: narration ? narrationCues(input, narration, "intro", end) : [],
+    boards: [
+      {
+        id: "title",
+        kind: "title",
+        layout: "full",
+        start,
+        end,
+        title: world.series.title,
+        subtitle: `Díl ${episode.episodeNumber}`,
+        rows: [{ label: episode.title, tone: "accent" }, { label: episode.logline, tone: "muted" }],
+      },
+    ],
+    caption: null,
+    transition: { fadeInSec: 0, fadeOutSec: 0 },
+  };
+}
+
+function outroSegment(input: PlanInput, start: number, end: number): SegmentPlan {
+  const { episode, world } = input;
+  const narration = episode.audio!.narration.find((n) => n.kind === "outro");
+  const cur = world.treasury.currency;
+  return {
+    id: "outro",
+    kind: "outro",
+    sceneNumber: null,
+    label: "Výzva k hlasování",
+    startTimeSeconds: start,
+    durationSeconds: r3(end - start),
+    endTimeSeconds: end,
+    background: { kind: "title", locationId: null, label: world.series.title, timeOfDay: null, tint: null },
+    camera: cameraMove("static", 1, 1),
+    states: [{ id: "outro-01", start, end, sceneNumber: null, shotNumber: null, framing: "empty", speakerId: null, lineIndex: null, characters: [] }],
+    subtitles: narration ? narrationCues(input, narration, "outro", end) : [],
+    boards: [
+      {
+        id: "vote",
+        kind: "vote",
+        layout: "full",
+        start,
+        end,
+        title: "Jak to bude dál? Rozhodněte!",
+        subtitle: episode.nextVote.question,
+        rows: episode.nextVote.options.map((o) => ({
+          label: `${o.id}  ${o.label}`,
+          value: o.cost > 0 ? `${o.cost} ${cur}` : "zdarma",
+          tone: o.cost > 0 ? "accent" : "ok",
+        })),
+      },
+    ],
+    caption: null,
+    transition: { fadeInSec: 0, fadeOutSec: 0 },
+  };
+}
+
+function narrationCues(input: PlanInput, n: { text: string; startTimeSeconds: number; durationSeconds: number }, kind: string, limit: number) {
+  const name = input.world.series.narrator.name;
+  return subtitleCues([{ id: `narration-${kind}`, start: n.startTimeSeconds, end: n.startTimeSeconds + n.durationSeconds, speaker: name, text: n.text }], input.config, limit);
+}
+
+const MONEY = /(kas[aeyu]|peněz|peníz|puk[ůy]|zaplat|rozpoč|dluh|účet|účt|sponzor|cen[auy]\b)/i;
+
+/**
+ * Tabule do scén: 1. scéna = rozhodnutí komunity, odemčené milníky v dalších scénách,
+ * stav kasy ve scéně, kde se mluví o penězích.
+ */
+function planSceneBoards(input: PlanInput, scenes: Scene[]): Map<number, BoardSpec[]> {
+  const { episode, world } = input;
+  const cur = world.treasury.currency;
+  const map = new Map<number, BoardSpec[]>();
+  const add = (sceneNumber: number, b: BoardSpec) => map.set(sceneNumber, [...(map.get(sceneNumber) ?? []), b]);
+  const b = episode.basedOn;
+  const decision = world.decisionHistory.find((d) => d.episode === episode.episodeNumber);
+
+  const first = scenes[0]!.sceneNumber;
+  add(first, {
+    id: "decision",
+    kind: "decision",
+    layout: "corner",
+    title: "Komunita rozhodla",
+    rows: [
+      { label: `${b.winningOptionId}: ${b.winningLabel}`, tone: "accent" },
+      b.outcome === "funded" ? { label: "Splněno", value: "✔", tone: "ok" } : { label: `Nouzově: ${b.appliedLabel}`, value: "⚠", tone: "warn" },
+      ...(decision ? [{ label: "Z kasy zaplaceno", value: `${decision.spent} / ${decision.cost} ${cur}`, tone: "muted" as const }] : []),
+    ],
+  });
+
+  const milestones = world.milestones.filter((m) => m.reached && m.reachedAtEpisode === episode.episodeNumber);
+  milestones.forEach((m, i) => {
+    const scene = scenes[Math.min(i + 1, scenes.length - 1)]!;
+    add(scene.sceneNumber, { id: `milestone-${m.id}`, kind: "milestone", layout: "corner", title: "Milník odemčen", rows: [{ label: m.title, tone: "ok" }, { label: m.description, tone: "muted" }] });
+  });
+
+  const balance = [...world.treasury.ledger].reverse().find((e) => e.episode !== null && e.episode <= episode.episodeNumber)?.balanceAfter ?? world.treasury.balance;
+  const moneyScene = scenes.slice(1).find((s) => !map.has(s.sceneNumber) && MONEY.test([s.summary, ...s.shots.flatMap((sh) => [sh.action, ...sh.dialogue.map((d) => d.text)])].join(" ")));
+  if (moneyScene) {
+    const next = world.milestones.filter((m) => !m.reached && m.threshold !== null).sort((x, y) => x.threshold! - y.threshold!)[0];
+    add(moneyScene.sceneNumber, {
+      id: "treasury",
+      kind: "treasury",
+      layout: "corner",
+      title: "Klubová kasa",
+      rows: [
+        { label: "Zůstatek", value: `${balance} ${cur}`, tone: "accent" },
+        ...(next ? [{ label: `Další milník: ${next.title}`, value: `${world.treasury.totalRaised} / ${next.threshold}`, tone: "muted" as const }] : []),
+      ],
+    });
+  }
+  return map;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const unique = <T>(xs: T[]) => [...new Set(xs)];

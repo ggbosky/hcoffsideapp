@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
+import { loadVisualConfig, type VisualConfig } from "./visual/config";
 
 // Načti .env, pokud existuje (Node >= 22, bez externí závislosti). Existující proměnné se nepřepisují.
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -34,9 +35,22 @@ export interface AppConfig {
     provider: "auto" | "elevenlabs" | "mock";
     elevenLabsApiKey: string | null;
   };
+  /** Vizuální vrstva a střižna z config/visual.json (cesta: VISUAL_CONFIG). */
+  visual: VisualConfig;
+  images: {
+    /** auto = OpenAI, je-li OPENAI_API_KEY; local = jen knihovna + zástupné obrázky. */
+    provider: "auto" | "local" | "openai";
+    openAiApiKey: string | null;
+    /** Vizuální knihovna (pozadí, postavy). */
+    assetsDir: string;
+  };
+  render: {
+    /** Cesta k FFmpeg; null = ffmpeg-static nebo ffmpeg v PATH. */
+    ffmpegPath: string | null;
+    /** Kolik segmentů renderovat souběžně; null = automaticky podle počtu jader. */
+    jobs: number | null;
+  };
   providers: {
-    visual: string;
-    renderer: string;
     publisher: string;
   };
 }
@@ -62,6 +76,7 @@ function oneOf<T extends string>(env: Env, key: string, allowed: readonly T[], f
 
 export function loadConfig(env: Env = process.env): AppConfig {
   const dataDir = path.resolve(env.DATA_DIR ?? "./data/runtime");
+  const visual = loadVisualConfig(path.resolve(env.VISUAL_CONFIG ?? "./config/visual.json"));
   return {
     port: int(env, "PORT", 3000),
     dataDir,
@@ -82,9 +97,17 @@ export function loadConfig(env: Env = process.env): AppConfig {
       provider: oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "mock"] as const, "auto"),
       elevenLabsApiKey: env.ELEVENLABS_API_KEY?.trim() || null,
     },
+    visual,
+    images: {
+      provider: oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai"] as const, "auto"),
+      openAiApiKey: env.OPENAI_API_KEY?.trim() || null,
+      assetsDir: path.resolve(env.VISUAL_ASSETS_DIR ?? visual.assets.dir),
+    },
+    render: {
+      ffmpegPath: env.FFMPEG_PATH?.trim() || null,
+      jobs: env.FFMPEG_JOBS?.trim() ? Math.max(1, Number.parseInt(env.FFMPEG_JOBS, 10) || 1) : null,
+    },
     providers: {
-      visual: env.VISUAL_PROVIDER?.trim() || "stub",
-      renderer: env.RENDERER?.trim() || "stub",
       publisher: env.PUBLISHER?.trim() || "stub",
     },
   };

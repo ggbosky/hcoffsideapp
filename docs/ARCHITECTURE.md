@@ -33,8 +33,10 @@ POST /api/episodes/generate | /api/rounds/:id/close | plánovač serveru (AUTO_C
                world-state › completeEpisode
             e) voting-service › buildRound(episode.nextVote) → nové otevřené kolo
             f) JEDEN repo.commit(world, voters, [uzavřené kolo, nové kolo], episode)
+POST /api/episodes/:id/video | cli video
+  └─ pipeline/video-pipeline.ts › generateEpisodeVideo   (viz „Vizuální vrstva a střižna“)
 POST /api/episodes/:id/produce
-  └─ pipeline/production-pipeline.ts › audio → visual → render → publish (stuby → manifesty)
+  └─ app.produceEpisode › chybí audio? → audio │ chybí video? → video │ production-pipeline › publish (stub)
 ```
 
 ### Atomické ukládání (`storage/json-file-repository.ts`)
@@ -67,8 +69,50 @@ Pravidla osy: záběr s dialogem = lead-in + repliky + pauzy mezi nimi + tail (m
 s `respectScriptedShotDuration` aspoň délka ze scénáře), záběr bez dialogu = `durationSec` ze scénáře,
 scény na sebe navazují bez mezer. Sekundy ve scénáři jsou zaokrouhlené na ms, osa samotná je přesná na vzorek.
 
-Postprodukce (`produceEpisode`) bere audio ze studia a do rendereru předává `audio-manifest.json`;
-stub renderer z něj skládá `timeline.json` (přesné začátky záběrů a replik).
+Střižna (krok 4) bere ze studia časy scén, záběrů a replik a z `audio-manifest.json` hudbu, efekty a úseky pro ducking.
+
+## Vizuální vrstva a střižna (`src/visual`, `src/renderer`)
+
+```
+POST /api/episodes/:id/video {preview?, seconds?, from?} | cli video [--preview]
+  └─ pipeline/video-pipeline.ts › generateEpisodeVideo
+       0. renderer.check() – chybí FFmpeg → 503 renderer_unavailable (nic se nezmění)
+       1. visual/plan.ts › buildEpisodeVisualPlan (čistá funkce) → visual-plan.json
+            segmenty: intro [0, start scény 1] → scény [start, start další scény] → outro [konec, celková délka]
+            buildSceneVisualPlan(scene): pozadí (+ tónování denní doby) │ kamera (cameraFor: nájezd/odjezd/švenk)
+              │ stavy (shotStates: kdo je v záběru, framingFor, stagePositions, mluvčí = talking + zvětšení,
+              │        ostatní ztlumení s výrazem z emoce – expressions.ts) │ tabule │ titulky (subtitleCues)
+       2. visual/compose.ts › composeLayers
+            VisualAssetProvider.background/character → PNG (knihovna │ vygenerováno │ zástupný)
+            svg.ts: vrstva scény (pozadí + postavy, supersample kvůli kameře) a vrstva rozhraní (RGBA)
+            raster.ts: SVG → PNG (@resvg/resvg-js + DejaVu), PNG deduplikované podle hashe obsahu
+            storyboard: náhled každého záběru (jen plný render)
+       3. subtitles.srt / .vtt (+ titulky pro vyrenderovaný úsek)
+       4. VideoRenderer.render → FFmpegRenderer
+            segment = concat(PNG vrstvy scény) → fps → zoompan (smoothstep) ┐
+                      concat(PNG vrstvy rozhraní) ──────────────────────────┴ overlay → fade → libx264
+            segmenty souběžně (FFMPEG_JOBS) → concat -c copy
+            mux: episode-dialogue.wav + cues z manifestu (loop, adelay, ducking) → amix → alimiter → AAC,
+                 SRT jako mov_text, +faststart
+       5. mp4-probe.ts › probeMp4 – ověří délku a stopy (bez ffprobe); odchylka > 1 snímek → upozornění
+       6. episode.video {plan, assets, subtitles, storyboard, full | preview} + kroky visual/render
+            plný render → production.status = produced; náhled stav dílu nemění
+```
+
+**Časování:** osa se dělí na snímky globálně, `frame = round(t × fps)`; segment má `round(end×fps) − round(start×fps)`
+snímků, takže se zaokrouhlení nesčítá a každý střih sedí na ±½ snímku od `startTimeSeconds` scény. Zvuk se
+skládá zvlášť a přesně podle osy studia.
+
+**Náhled:** `preview: true` → nižší rozlišení a fps z `config/visual.json › preview`, úsek `[from, from + seconds]`;
+skládá a renderuje se jen to, co do úseku zasahuje (typicky ~3 s).
+
+**Knihovna obrázků** (`VISUAL_ASSETS_DIR`, viz `assets/README.md`):
+`LocalAssetProvider` hledá `world.locations[].visual.variants[denní doba]` → `backgrounds/<id>--<doba>.png` →
+`visual.background` → `backgrounds/<id>.png`; u postav `characters[].visual.expressions[výraz]` →
+`characters/<id>/<výraz>.png` a pak náhradní výrazy (`talking → happy → neutral`…). Co chybí, dostane zástupný PNG
+(cache `OUTPUT_DIR/.visual-cache/placeholders/`). `ExternalImageProvider` (OpenAI Images, `POST /v1/images/generations`
+a `/v1/images/edits`) generuje jen chybějící obrázky, ukládá je do knihovny a další výrazy postavy dělá úpravou
+jejího neutrálního obrázku; při chybě nebo vyčerpaném `maxImagesPerRun` se vrátí k lokální knihovně.
 
 ## Datové modely
 
@@ -79,12 +123,12 @@ Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
 | Pole | Význam |
 |---|---|
 | `series` | „bible“ seriálu: název, logline, tón, publikum, jazyk, cílová délka dílu |
-| `schemaVersion` | verze datového modelu (2) |
+| `schemaVersion` | verze datového modelu (4) |
 | `treasury.balance`, `totalRaised`, `totalSpent`, `currency` | klubová kasa |
 | `treasury.ledger[]` | účetní kniha: `{at, kind: contribution\|boost\|cost\|effect\|adjustment, delta, balanceAfter, reason, episode, refId}` |
 | `milestones[]` | `{id, title, threshold \| null, reached, reachedAtEpisode, unlockFlag, unlockedBy}` |
 | `currentEpisode` | číslo posledního hotového dílu |
-| `locations[]` | `{id, name, description, visualNotes}` |
+| `locations[]` | `{id, name, description, visualNotes, visual: {background, variants{morning\|day\|evening\|night}, palette[]}}` |
 | `flags` | trvalé příznaky světa (`string \| number \| boolean`) |
 | `decisionHistory[]` | `{episode, roundId, question, winningOptionId, winningLabel, method, outcome: funded\|fallback, appliedLabel, cost, spent, totalWeight, decidedAt}` |
 | `storyLog[]` | kronika dílů `{episode, title, summary}` – kontext pro další scénáře |
@@ -96,7 +140,8 @@ Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
 `constraints[]` (závazná pravidla pro scenáristu), `canSpeak` (false = jen pantomima – hlídá to
 i `assembleEpisode`), `status` (`active`/`absent`/`retired`), `relationships[]`,
 **`voice`** (Voice Registry) `{voiceId, description, language, speed 0.7–1.2, stability, similarityBoost, styleExaggeration, deliveryNotes}`
-a **`visual`** `{provider, referenceImages[], palette[], styleNotes}` – zástupná pole pro generování obrazu.
+a **`visual`** `{provider, referenceImages[], palette[], styleNotes, expressions{neutral|talking|surprised|tired|happy|angry|worried|sad: cesta}, heightScale}`
+– obrázky výrazů z knihovny, relativní výška postavy na scéně, barvy a styl pro zástupné/generované obrázky.
 Vypravěč: `world.series.narrator {name, voice}`.
 
 ### Hlasovací kolo — `VotingRound` (`data/seed/rounds.json`)
@@ -143,7 +188,10 @@ EpisodeScript
 ├─ nextRoundId
 ├─ qa {warnings[]}                         ← co opravilo assembleEpisode
 ├─ production {status, steps[]}            ← výsledky postprodukčních fází
-└─ audio {provider, silent, totalDurationSeconds, targetDurationSeconds, lines, narration[], manifestPath, …} | null
+├─ audio {provider, silent, totalDurationSeconds, targetDurationSeconds, lines, narration[], manifestPath, …} | null
+└─ video {planPath, segments, states, subtitles, boards, assets{library, generated, placeholder},
+          subtitlesPath, subtitlesVttPath, storyboard[], warnings[],
+          full | preview: {path, renderer, width, height, fps, fromSeconds, durationSeconds, sizeBytes, elapsedSeconds}} | null
 ```
 
 LLM (i šablona) vrací jednodušší **`EpisodeDraft`** (`script-generator/draft-schema.ts`): bez ID,
@@ -161,10 +209,17 @@ sestaví `assembleEpisode`, která navíc:
 **Další TTS služba:** třída implementující `TTSProvider` (`src/audio/tts-provider.ts`) – vrací WAV
 pro jednu repliku – a volba v `createTTSProvider` (`src/audio/index.ts`).
 
-**Nový poskytovatel obrazu/renderu/publikace:**
-1. třída implementující `VisualProvider` / `Renderer` / `Publisher` z `src/integrations/types.ts`,
+**Jiný generátor obrázků:** implementuj `ImageClient` (`generate`, `edit` → PNG) v `src/visual/providers/`
+a použij ho v `createVisualAssetProvider` (`src/visual/index.ts`) – ukládání do knihovny, limit a fallback
+zajistí `ExternalImageProvider`. Úplně jiný zdroj obrázků = vlastní `VisualAssetProvider`.
+
+**Jiná střižna (např. Remotion):** implementuj `VideoRenderer` (`src/renderer/video-renderer.ts`) – dostane
+poskládané vrstvy (PNG + časy), pohyb kamery, zvukové stopy a titulky – a vrať ji z `createVideoRenderer`.
+
+**Nový poskytovatel publikace:**
+1. třída implementující `Publisher` z `src/integrations/types.ts`,
 2. zaregistrovat v `src/integrations/index.ts`,
-3. vybrat proměnnou prostředí (`VISUAL_PROVIDER`, `RENDERER`, `PUBLISHER`).
+3. vybrat proměnnou prostředí `PUBLISHER`.
 
 **Jiné úložiště:** implementuj `Repository` (`src/storage/repository.ts`) a předej ho do
 `new SeriesApp({ repo })`.

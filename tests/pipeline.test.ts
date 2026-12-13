@@ -1,9 +1,12 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { findFfmpeg } from "../src/renderer";
 import type { ScriptGenerator } from "../src/script-generator";
 import { TemplateScriptGenerator } from "../src/script-generator";
 import { createTestApp, SEED_ROUND } from "./helpers";
+
+const ffmpeg = await findFfmpeg(process.env.FFMPEG_PATH ?? null);
 
 describe("pipeline: uzavření kola → díl → další kolo → postprodukce", () => {
   it("celá smyčka přes dvě epizody", async () => {
@@ -38,11 +41,12 @@ describe("pipeline: uzavření kola → díl → další kolo → postprodukce",
 
     await expect(app.closeRoundAndGenerate({ roundId: SEED_ROUND })).rejects.toThrow(/uzavřené/);
 
+    if (!ffmpeg) return; // celá produkce renderuje video → potřebuje FFmpeg (viz tests/visual.test.ts)
     const produced = await app.produceEpisode("ep-002");
-    expect(produced.production.status).toBe("prepared");
+    expect(produced.production.status).toBe("produced"); // stub publikace nic nenahrává → zůstává „vyrobeno“
     expect(produced.production.steps.map((st) => st.stage)).toEqual(["audio", "visual", "render", "publish"]);
-    expect(produced.audio?.provider).toBe("mock"); // audio se vygenerovalo automaticky před postprodukcí
-    for (const f of ["audio-manifest.json", "visual-prompts.json", "timeline.json", "publish.json"]) {
+    expect(produced.audio?.provider).toBe("mock"); // audio i video se vygenerovaly automaticky před publikací
+    for (const f of ["audio-manifest.json", "visual-plan.json", "subtitles.srt", "episode.mp4", "publish.json"]) {
       expect(existsSync(path.join(dir, "output", "episodes", "ep-002", f)), f).toBe(true);
     }
   });

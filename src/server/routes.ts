@@ -7,6 +7,11 @@ import { formatEpisodeMarkdown } from "../script-generator";
 import { raw, Router } from "./http";
 
 const GenerateBodySchema = z.object({ roundId: z.string().optional() });
+const VideoBodySchema = z.object({
+  preview: z.boolean().default(false),
+  seconds: z.coerce.number().min(1).max(600).optional(),
+  from: z.coerce.number().min(0).optional(),
+});
 const SimulateBodySchema = z.object({ count: z.coerce.number().int().min(1).max(200).default(10) });
 
 export function buildRouter(app: SeriesApp): Router {
@@ -47,6 +52,8 @@ export function buildRouter(app: SeriesApp): Router {
       if (!ep.audio) throw new AppError(`Díl ${ep.id} zatím nemá audio.`, 404, "audio_missing");
       return JSON.parse(await readFile(path.join(app.config.outputDir, ep.audio.manifestPath), "utf8"));
     })
+    .get("/api/episodes/:id/visual-plan", ({ params }) => app.planEpisodeVisuals(params.id!))
+    .post("/api/episodes/:id/video", ({ params, body }) => app.renderEpisodeVideo(params.id!, VideoBodySchema.parse(body ?? {})))
     .post("/api/episodes/:id/produce", ({ params }) => app.produceEpisode(params.id!))
 
     // Komunita

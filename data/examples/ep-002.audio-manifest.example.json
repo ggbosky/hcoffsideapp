@@ -2,12 +2,12 @@
   "version": 1,
   "episodeId": "ep-002",
   "title": "Ivan zůstane za slib a guláš",
-  "generatedAt": "2026-12-13T17:32:27.959Z",
+  "generatedAt": "2026-12-13T19:40:31.161Z",
   "provider": "mock",
   "silent": true,
   "sampleRate": 16000,
   "channels": 1,
-  "totalDurationSeconds": 82.144,
+  "totalDurationSeconds": 82.219,
   "targetDurationSeconds": 480,
   "settings": {
     "pauseBetweenLinesSec": 0.3,
@@ -31,23 +31,23 @@
       "locationId": "satna",
       "audioFilePath": "episodes/ep-002/audio/scene-002.wav",
       "startTimeSeconds": 19.753,
-      "endTimeSeconds": 39.31,
-      "durationSeconds": 19.557
+      "endTimeSeconds": 39.385,
+      "durationSeconds": 19.632
     },
     {
       "sceneNumber": 3,
       "locationId": "stadion-zlaty-puk",
       "audioFilePath": "episodes/ep-002/audio/scene-003.wav",
-      "startTimeSeconds": 39.31,
-      "endTimeSeconds": 55.68,
+      "startTimeSeconds": 39.385,
+      "endTimeSeconds": 55.755,
       "durationSeconds": 16.37
     },
     {
       "sceneNumber": 4,
       "locationId": "zimni-stadion",
       "audioFilePath": "episodes/ep-002/audio/scene-004.wav",
-      "startTimeSeconds": 55.68,
-      "endTimeSeconds": 68.308,
+      "startTimeSeconds": 55.755,
+      "endTimeSeconds": 68.383,
       "durationSeconds": 12.629
     }
   ],
@@ -89,47 +89,47 @@
       "shotNumber": 2,
       "scriptedDurationSec": 7,
       "startTimeSeconds": 26.753,
-      "endTimeSeconds": 35.31,
-      "durationSeconds": 8.557
+      "endTimeSeconds": 35.385,
+      "durationSeconds": 8.632
     },
     {
       "sceneNumber": 2,
       "shotNumber": 3,
       "scriptedDurationSec": 4,
-      "startTimeSeconds": 35.31,
-      "endTimeSeconds": 39.31,
+      "startTimeSeconds": 35.385,
+      "endTimeSeconds": 39.385,
       "durationSeconds": 4
     },
     {
       "sceneNumber": 3,
       "shotNumber": 1,
       "scriptedDurationSec": 8,
-      "startTimeSeconds": 39.31,
-      "endTimeSeconds": 46.127,
+      "startTimeSeconds": 39.385,
+      "endTimeSeconds": 46.203,
       "durationSeconds": 6.817
     },
     {
       "sceneNumber": 3,
       "shotNumber": 2,
       "scriptedDurationSec": 6,
-      "startTimeSeconds": 46.127,
-      "endTimeSeconds": 55.68,
+      "startTimeSeconds": 46.203,
+      "endTimeSeconds": 55.755,
       "durationSeconds": 9.552
     },
     {
       "sceneNumber": 4,
       "shotNumber": 1,
       "scriptedDurationSec": 7,
-      "startTimeSeconds": 55.68,
-      "endTimeSeconds": 64.308,
+      "startTimeSeconds": 55.755,
+      "endTimeSeconds": 64.383,
       "durationSeconds": 8.629
     },
     {
       "sceneNumber": 4,
       "shotNumber": 2,
       "scriptedDurationSec": 4,
-      "startTimeSeconds": 64.308,
-      "endTimeSeconds": 68.308,
+      "startTimeSeconds": 64.383,
+      "endTimeSeconds": 68.383,
       "durationSeconds": 4
     }
   ],
@@ -194,14 +194,14 @@
         "characterId": "pokladnik-mirek",
         "speaker": "Miroslav Šustr",
         "voiceId": "onwK4e9ZLuTAKqWW03F9",
-        "text": "Chybělo nám 3 puků. Musíme improvizovat.",
+        "text": "Chybělo nám 30 puků. Musíme improvizovat.",
         "emotion": "panika",
         "delivery": "věcně, s důrazem na číslo",
         "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l01-pokladnik-mirek.wav",
         "cached": false,
         "startTimeSeconds": 26.953,
-        "endTimeSeconds": 30.21,
-        "durationSeconds": 3.258
+        "endTimeSeconds": 30.285,
+        "durationSeconds": 3.333
       },
       {
         "id": "line-s02-sh02-l02",
@@ -216,8 +216,8 @@
         "delivery": "klidně",
         "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l02-trener-bohous.wav",
         "cached": false,
-        "startTimeSeconds": 30.51,
-        "endTimeSeconds": 34.91,
+        "startTimeSeconds": 30.585,
+        "endTimeSeconds": 34.985,
         "durationSeconds": 4.4
       },
       {
@@ -228,13 +228,13 @@
         "characterId": "trener-bohous",
         "speaker": "Bohumil Krátký",
         "voiceId": "JBFqnCBsd6RMkjVDRZzb",
-        "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 53 puků.",
+        "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 80 puků.",
         "emotion": "zamyšlení",
         "delivery": "pomalu",
         "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l01-trener-bohous.wav",
         "cached": false,
-        "startTimeSeconds": 39.51,
-        "endTimeSeconds": 43.229,
+        "startTimeSeconds": 39.585,
+        "endTimeSeconds": 43.304,
         "durationSeconds": 3.719
       },
       {
@@ -250,8 +250,8 @@
         "delivery": "s úsměvem",
         "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l02-kapitanka-dasa.wav",
         "cached": false,
-        "startTimeSeconds": 43.529,
-        "endTimeSeconds": 45.727,
+        "startTimeSeconds": 43.604,
+        "endTimeSeconds": 45.803,
         "durationSeconds": 2.198
       },
       {
@@ -267,8 +267,8 @@
         "delivery": "líně, s úšklebkem",
         "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l01-rival-kral.wav",
         "cached": false,
-        "startTimeSeconds": 46.327,
-        "endTimeSeconds": 52.789,
+        "startTimeSeconds": 46.403,
+        "endTimeSeconds": 52.864,
         "durationSeconds": 6.461
       },
       {
@@ -284,8 +284,8 @@
         "delivery": "potichu, výhrůžně",
         "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l02-rival-kral.wav",
         "cached": false,
-        "startTimeSeconds": 53.089,
-        "endTimeSeconds": 55.28,
+        "startTimeSeconds": 53.164,
+        "endTimeSeconds": 55.355,
         "durationSeconds": 2.191
       },
       {
@@ -301,8 +301,8 @@
         "delivery": "pomalu, důrazně",
         "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l01-trener-bohous.wav",
         "cached": false,
-        "startTimeSeconds": 55.88,
-        "endTimeSeconds": 61.027,
+        "startTimeSeconds": 55.955,
+        "endTimeSeconds": 61.103,
         "durationSeconds": 5.148
       },
       {
@@ -318,8 +318,8 @@
         "delivery": "tiše",
         "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l02-pokladnik-mirek.wav",
         "cached": false,
-        "startTimeSeconds": 61.327,
-        "endTimeSeconds": 63.908,
+        "startTimeSeconds": 61.403,
+        "endTimeSeconds": 63.983,
         "durationSeconds": 2.581
       }
     ],
@@ -344,8 +344,8 @@
         "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým s hadicí a koštětem.",
         "audioFilePath": "episodes/ep-002/audio/narration/outro.wav",
         "cached": false,
-        "startTimeSeconds": 69.108,
-        "endTimeSeconds": 82.144,
+        "startTimeSeconds": 69.183,
+        "endTimeSeconds": 82.219,
         "durationSeconds": 13.036
       }
     ],
@@ -454,8 +454,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 35.31,
-        "endTimeSeconds": 37.81,
+        "startTimeSeconds": 35.385,
+        "endTimeSeconds": 37.885,
         "durationSeconds": 2.5
       },
       {
@@ -466,8 +466,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 35.31,
-        "endTimeSeconds": 37.81,
+        "startTimeSeconds": 35.385,
+        "endTimeSeconds": 37.885,
         "durationSeconds": 2.5
       },
       {
@@ -478,9 +478,9 @@
         "kind": "ambience",
         "gainDb": -12,
         "audioFilePath": null,
-        "startTimeSeconds": 39.31,
-        "endTimeSeconds": 46.127,
-        "durationSeconds": 6.817
+        "startTimeSeconds": 39.385,
+        "endTimeSeconds": 46.203,
+        "durationSeconds": 6.818
       },
       {
         "id": "sfx-s03-sh01-2",
@@ -490,8 +490,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 39.31,
-        "endTimeSeconds": 41.81,
+        "startTimeSeconds": 39.385,
+        "endTimeSeconds": 41.885,
         "durationSeconds": 2.5
       },
       {
@@ -502,8 +502,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 46.127,
-        "endTimeSeconds": 48.627,
+        "startTimeSeconds": 46.203,
+        "endTimeSeconds": 48.703,
         "durationSeconds": 2.5
       },
       {
@@ -514,8 +514,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 46.127,
-        "endTimeSeconds": 48.627,
+        "startTimeSeconds": 46.203,
+        "endTimeSeconds": 48.703,
         "durationSeconds": 2.5
       },
       {
@@ -526,8 +526,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 55.68,
-        "endTimeSeconds": 58.18,
+        "startTimeSeconds": 55.755,
+        "endTimeSeconds": 58.255,
         "durationSeconds": 2.5
       },
       {
@@ -538,8 +538,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 55.68,
-        "endTimeSeconds": 58.18,
+        "startTimeSeconds": 55.755,
+        "endTimeSeconds": 58.255,
         "durationSeconds": 2.5
       },
       {
@@ -550,8 +550,8 @@
         "kind": "one-shot",
         "gainDb": -6,
         "audioFilePath": null,
-        "startTimeSeconds": 64.308,
-        "endTimeSeconds": 66.808,
+        "startTimeSeconds": 64.383,
+        "endTimeSeconds": 66.883,
         "durationSeconds": 2.5
       }
     ],
@@ -609,8 +609,8 @@
         "fadeOutSec": 1.5,
         "audioFilePath": null,
         "startTimeSeconds": 19.753,
-        "endTimeSeconds": 39.31,
-        "durationSeconds": 19.557
+        "endTimeSeconds": 39.385,
+        "durationSeconds": 19.632
       },
       {
         "id": "music-s04-sh02-3",
@@ -622,8 +622,8 @@
         "fadeInSec": 1,
         "fadeOutSec": 1.5,
         "audioFilePath": null,
-        "startTimeSeconds": 64.308,
-        "endTimeSeconds": 68.308,
+        "startTimeSeconds": 64.383,
+        "endTimeSeconds": 68.383,
         "durationSeconds": 4
       },
       {
@@ -636,8 +636,8 @@
         "fadeInSec": 1,
         "fadeOutSec": 1.5,
         "audioFilePath": null,
-        "startTimeSeconds": 68.308,
-        "endTimeSeconds": 82.144,
+        "startTimeSeconds": 68.383,
+        "endTimeSeconds": 82.219,
         "durationSeconds": 13.836
       }
     ]
@@ -661,23 +661,23 @@
       },
       {
         "startTimeSeconds": 26.953,
-        "endTimeSeconds": 34.91
+        "endTimeSeconds": 34.985
       },
       {
-        "startTimeSeconds": 39.51,
-        "endTimeSeconds": 45.727
+        "startTimeSeconds": 39.585,
+        "endTimeSeconds": 45.803
       },
       {
-        "startTimeSeconds": 46.327,
-        "endTimeSeconds": 55.28
+        "startTimeSeconds": 46.403,
+        "endTimeSeconds": 55.355
       },
       {
-        "startTimeSeconds": 55.88,
-        "endTimeSeconds": 63.908
+        "startTimeSeconds": 55.955,
+        "endTimeSeconds": 63.983
       },
       {
-        "startTimeSeconds": 69.108,
-        "endTimeSeconds": 82.144
+        "startTimeSeconds": 69.183,
+        "endTimeSeconds": 82.219
       }
     ]
   },

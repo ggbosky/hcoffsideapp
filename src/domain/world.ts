@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { VoiceProfileSchema } from "./character";
+import { AssetPathSchema, VoiceProfileSchema } from "./character";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
 import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema } from "./voting";
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export const LedgerKindSchema = z.enum(["contribution", "boost", "cost", "effect", "adjustment"]);
 
@@ -36,6 +36,16 @@ export const LocationSchema = z.object({
   name: z.string(),
   description: z.string(),
   visualNotes: z.string(),
+  visual: z
+    .object({
+      background: AssetPathSchema.nullable().describe("Pozadí lokace (16:9) ve vizuální knihovně"),
+      variants: z
+        .partialRecord(z.enum(["morning", "day", "evening", "night"]), AssetPathSchema)
+        .default({})
+        .describe("Varianty pozadí podle denní doby (jinak se základní pozadí jen tónuje)"),
+      palette: z.array(z.string()).default([]).describe("Hex barvy lokace – pro zástupné pozadí"),
+    })
+    .default({ background: null, variants: {}, palette: [] }),
 });
 
 export const DecisionRecordSchema = z.object({

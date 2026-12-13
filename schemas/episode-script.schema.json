@@ -699,6 +699,297 @@
           "type": "null"
         }
       ]
+    },
+    "video": {
+      "default": null,
+      "description": "Vizuály a render videa (null = zatím nevzniklo)",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "planPath": {
+              "type": "string",
+              "description": "visual-plan.json relativně k OUTPUT_DIR"
+            },
+            "plannedAt": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "segments": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Úvod + scény + výzva k hlasování"
+            },
+            "states": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Počet vizuálních stavů (kdo je na scéně, kdo mluví)"
+            },
+            "subtitles": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "boards": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Informační tabule (kasa, rozhodnutí, milník, hlasování)"
+            },
+            "assets": {
+              "type": "object",
+              "properties": {
+                "library": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Obrázky z knihovny"
+                },
+                "generated": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Nově vygenerované externí službou"
+                },
+                "placeholder": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Zástupné obrázky (chybí v knihovně)"
+                }
+              },
+              "required": [
+                "library",
+                "generated",
+                "placeholder"
+              ]
+            },
+            "subtitlesPath": {
+              "description": "Titulky SRT",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "subtitlesVttPath": {
+              "description": "Titulky WebVTT (přehrávač v prohlížeči)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "storyboard": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sceneNumber": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "shotNumber": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "startTimeSeconds": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sceneNumber",
+                  "shotNumber",
+                  "label",
+                  "startTimeSeconds",
+                  "path"
+                ]
+              }
+            },
+            "full": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "MP4 relativně k OUTPUT_DIR"
+                    },
+                    "renderer": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fps": {
+                      "type": "number"
+                    },
+                    "fromSeconds": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Začátek vyrenderovaného úseku na ose dílu"
+                    },
+                    "durationSeconds": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Délka videa změřená z MP4"
+                    },
+                    "sizeBytes": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "renderedAt": {
+                      "type": "string",
+                      "description": "ISO 8601 datum a čas"
+                    },
+                    "elapsedSeconds": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "renderer",
+                    "width",
+                    "height",
+                    "fps",
+                    "fromSeconds",
+                    "durationSeconds",
+                    "sizeBytes",
+                    "renderedAt",
+                    "elapsedSeconds"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "preview": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "MP4 relativně k OUTPUT_DIR"
+                    },
+                    "renderer": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fps": {
+                      "type": "number"
+                    },
+                    "fromSeconds": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Začátek vyrenderovaného úseku na ose dílu"
+                    },
+                    "durationSeconds": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Délka videa změřená z MP4"
+                    },
+                    "sizeBytes": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "renderedAt": {
+                      "type": "string",
+                      "description": "ISO 8601 datum a čas"
+                    },
+                    "elapsedSeconds": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "renderer",
+                    "width",
+                    "height",
+                    "fps",
+                    "fromSeconds",
+                    "durationSeconds",
+                    "sizeBytes",
+                    "renderedAt",
+                    "elapsedSeconds"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "planPath",
+            "plannedAt",
+            "segments",
+            "states",
+            "subtitles",
+            "boards",
+            "assets",
+            "subtitlesPath",
+            "subtitlesVttPath",
+            "storyboard",
+            "full",
+            "preview",
+            "warnings"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "series": {
     "id": "hc-offside",
     "title": "HC Offside",
@@ -97,31 +97,76 @@
       "id": "zimni-stadion",
       "name": "Zimní stadion Dolní Lhota",
       "description": "Oprýskaná hala z 60. let, kde v rohu kape ze střechy a ozvučení hraje jen polku.",
-      "visualNotes": "plechová klenutá hala, modré mantinely s vybledlými reklamami, zářivky, pára od úst"
+      "visualNotes": "plechová klenutá hala, modré mantinely s vybledlými reklamami, zářivky, pára od úst",
+      "visual": {
+        "background": "backgrounds/zimni-stadion.png",
+        "variants": {},
+        "palette": [
+          "#16324f",
+          "#3f88c5",
+          "#e8f1f2"
+        ]
+      }
     },
     {
       "id": "satna",
       "name": "Šatna domácích",
       "description": "Úzká šatna s lavicemi, magnetickou taktickou tabulí a věčně rozbitou sprchou.",
-      "visualNotes": "dřevěné lavice, háčky s dresy, tabule s magnety, zelené kachličky"
+      "visualNotes": "dřevěné lavice, háčky s dresy, tabule s magnety, zelené kachličky",
+      "visual": {
+        "background": "backgrounds/satna.png",
+        "variants": {},
+        "palette": [
+          "#2d6a4f",
+          "#95d5b2",
+          "#e9d8a6"
+        ]
+      }
     },
     {
       "id": "hospoda-modra-cara",
       "name": "Hospoda U Modré čáry",
       "description": "Klubovna i štáb v jednom – tady se rozhoduje, slaví i truchlí.",
-      "visualNotes": "dřevěný obklad, fotky starých sestav na zdi, televize s hokejem, teplé světlo"
+      "visualNotes": "dřevěný obklad, fotky starých sestav na zdi, televize s hokejem, teplé světlo",
+      "visual": {
+        "background": "backgrounds/hospoda-modra-cara.png",
+        "variants": {},
+        "palette": [
+          "#6f4518",
+          "#c08552",
+          "#ffcb69"
+        ]
+      }
     },
     {
       "id": "kontejner-klubu",
       "name": "Kancelář klubu (kontejner)",
       "description": "Stavební buňka za stadionem, kde pokladník hlídá kasu a šanony.",
-      "visualNotes": "stísněný interiér, šanony, stará kasička, kalendář s rolbou, přímotop"
+      "visualNotes": "stísněný interiér, šanony, stará kasička, kalendář s rolbou, přímotop",
+      "visual": {
+        "background": "backgrounds/kontejner-klubu.png",
+        "variants": {},
+        "palette": [
+          "#495057",
+          "#adb5bd",
+          "#f8f9fa"
+        ]
+      }
     },
     {
       "id": "stadion-zlaty-puk",
       "name": "Aréna HC Zlatý Puk",
       "description": "Nablýskaný stadion bohatého rivala z vedlejšího města.",
-      "visualNotes": "moderní aréna, LED obrazovky, zlaté akcenty, prázdné VIP lóže"
+      "visualNotes": "moderní aréna, LED obrazovky, zlaté akcenty, prázdné VIP lóže",
+      "visual": {
+        "background": "backgrounds/stadion-zlaty-puk.png",
+        "variants": {},
+        "palette": [
+          "#1a1a1a",
+          "#d4af37",
+          "#fff3b0"
+        ]
+      }
     }
   ],
   "flags": {

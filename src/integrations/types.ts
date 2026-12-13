@@ -4,7 +4,7 @@ import type { Character, EpisodeScript, WorldState } from "../domain";
 /*
  * Kontrakty pro budoucí externí služby. Každá fáze má vlastní rozhraní a výsledek,
  * aby šlo jednotlivé služby (TTS, generování obrazu, render, publikace) vyměňovat nezávisle.
- * MVP obsahuje jen "stub" implementace, které zapisují manifesty (co by se vyrobilo).
+ * Publikace je zatím "stub", který zapisuje manifest (co by se nahrálo).
  */
 
 export type StageStatus = "done" | "skipped" | "failed";
@@ -31,33 +31,12 @@ export interface AudioResult extends StageResultBase {
   manifest: AudioManifest;
 }
 
-// ── visual (obrázky / animace) ───────────────────────────────────────────────
-export interface ShotVisual {
-  sceneNumber: number;
-  shotNumber: number;
-  prompt: string;
-  negativePrompt: string;
-  referenceImages: string[];
-  durationSec: number;
-  imageFile: string | null;
-  clipFile: string | null;
-}
-export interface VisualResult extends StageResultBase {
-  shots: ShotVisual[];
-}
-export interface VisualProvider {
-  readonly name: string;
-  generateShots(ctx: ProductionContext): Promise<VisualResult>;
-}
-
-// ── renderer (složení videa) ─────────────────────────────────────────────────
+// ── render ───────────────────────────────────────────────────────────────────
+// Obraz a střih dělají moduly `src/visual` a `src/renderer` (pipeline/video-pipeline.ts).
+// Do publikace jde hotové video.
 export interface RenderResult extends StageResultBase {
   videoFile: string | null;
   durationSec: number;
-}
-export interface Renderer {
-  readonly name: string;
-  render(ctx: ProductionContext, audio: AudioResult, visual: VisualResult): Promise<RenderResult>;
 }
 
 // ── publisher (YouTube / TikTok / web…) ──────────────────────────────────────
@@ -70,7 +49,5 @@ export interface Publisher {
 }
 
 export interface ProductionProviders {
-  visual: VisualProvider;
-  renderer: Renderer;
   publisher: Publisher;
 }

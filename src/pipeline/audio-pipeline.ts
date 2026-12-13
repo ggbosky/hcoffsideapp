@@ -60,10 +60,20 @@ export async function generateEpisodeAudio(
 async function saveAudio(ctx: ServiceContext, episodeId: string, step: ProductionStep, rendered: EpisodeScript | null) {
   const fresh = await ctx.repo.getEpisode(episodeId);
   if (!fresh) throw notFound(`Díl ${episodeId}`);
-  const steps = [...fresh.production.steps.filter((s) => s.stage !== "audio"), step];
-  const updated: EpisodeScript = rendered
-    ? { ...fresh, scenes: rendered.scenes, audio: rendered.audio, production: { ...fresh.production, steps } }
-    : { ...fresh, production: { ...fresh.production, steps } };
+  if (!rendered) {
+    const steps = [...fresh.production.steps.filter((s) => s.stage !== "audio"), step];
+    const updated: EpisodeScript = { ...fresh, production: { ...fresh.production, steps } };
+    await ctx.repo.commit({ episodes: [updated] });
+    return updated;
+  }
+  // Nové audio = nová časová osa → dosavadní video a jeho kroky už neplatí.
+  const updated: EpisodeScript = {
+    ...fresh,
+    scenes: rendered.scenes,
+    audio: rendered.audio,
+    video: null,
+    production: { status: "prepared", steps: [step] },
+  };
   await ctx.repo.commit({ episodes: [updated] });
   return updated;
 }

@@ -1,0 +1,362 @@
+{
+  "$id": "visual-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 7680
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 7680
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "crf": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 51,
+          "description": "Kvalita H.264 (nižší = lepší, větší soubor)"
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "ultrafast",
+            "superfast",
+            "veryfast",
+            "faster",
+            "fast",
+            "medium",
+            "slow",
+            "slower",
+            "veryslow"
+          ]
+        },
+        "supersample": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "Vrstva scény se kreslí ve vyšším rozlišení – plynulejší pohyb kamery"
+        },
+        "audioBitrate": {
+          "type": "string",
+          "pattern": "^\\d+k$"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "crf",
+        "preset",
+        "supersample",
+        "audioBitrate"
+      ]
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 7680
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 7680
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "crf": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 51,
+          "description": "Kvalita H.264 (nižší = lepší, větší soubor)"
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "ultrafast",
+            "superfast",
+            "veryfast",
+            "faster",
+            "fast",
+            "medium",
+            "slow",
+            "slower",
+            "veryslow"
+          ]
+        },
+        "supersample": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "Vrstva scény se kreslí ve vyšším rozlišení – plynulejší pohyb kamery"
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Délka rychlého náhledu od začátku dílu"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "crf",
+        "preset",
+        "supersample",
+        "seconds"
+      ]
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "maxZoom": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.5,
+          "description": "Nájezd/odjezd: maximální přiblížení"
+        },
+        "panZoom": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.5,
+          "description": "Přiblížení při bočním posunu (aby byl kam posouvat)"
+        }
+      },
+      "required": [
+        "maxZoom",
+        "panZoom"
+      ]
+    },
+    "transitions": {
+      "type": "object",
+      "properties": {
+        "fadeSec": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Prolnutí přes černou mezi segmenty"
+        }
+      },
+      "required": [
+        "fadeSec"
+      ]
+    },
+    "characters": {
+      "type": "object",
+      "properties": {
+        "wideHeight": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1.5,
+          "description": "Výška postavy v celku (podíl výšky obrazu)"
+        },
+        "mediumHeight": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1.5
+        },
+        "closeUpHeight": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2.5
+        },
+        "speakerScale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.5,
+          "description": "Zvětšení mluvící postavy"
+        },
+        "dimOthers": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Jas/neprůhlednost nemluvících postav"
+        },
+        "mergeGapSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Kratší pauza mezi replikami nepřepne zvýraznění na „nikdo nemluví“"
+        }
+      },
+      "required": [
+        "wideHeight",
+        "mediumHeight",
+        "closeUpHeight",
+        "speakerScale",
+        "dimOthers",
+        "mergeGapSec"
+      ]
+    },
+    "subtitles": {
+      "type": "object",
+      "properties": {
+        "burnIn": {
+          "type": "boolean",
+          "description": "Vypálit titulky do obrazu"
+        },
+        "softTrack": {
+          "type": "boolean",
+          "description": "Přidat titulky i jako vypínatelnou stopu MP4"
+        },
+        "showSpeaker": {
+          "type": "boolean"
+        },
+        "maxCharsPerLine": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 80
+        },
+        "maxLines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.1,
+          "description": "Velikost písma jako podíl výšky obrazu"
+        },
+        "holdSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Jak dlouho titulek zůstane po konci repliky"
+        }
+      },
+      "required": [
+        "burnIn",
+        "softTrack",
+        "showSpeaker",
+        "maxCharsPerLine",
+        "maxLines",
+        "fontSize",
+        "holdSec"
+      ]
+    },
+    "boards": {
+      "type": "object",
+      "properties": {
+        "sceneBoardSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Jak dlouho je informační tabule na začátku scény vidět"
+        }
+      },
+      "required": [
+        "sceneBoardSec"
+      ]
+    },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "Vizuální knihovna (pozadí, postavy); jiná cesta: VISUAL_ASSETS_DIR"
+        },
+        "storyboardWidth": {
+          "type": "integer",
+          "minimum": 160,
+          "maximum": 1920
+        }
+      },
+      "required": [
+        "dir",
+        "storyboardWidth"
+      ]
+    },
+    "external": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "const": "openai"
+        },
+        "model": {
+          "type": "string",
+          "description": "Model pro generování obrázků, např. gpt-image-2"
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "auto"
+          ]
+        },
+        "timeoutSec": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxImagesPerRun": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Pojistka proti nečekané útratě"
+        },
+        "generateExpressions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "talking",
+              "surprised",
+              "tired",
+              "happy",
+              "angry",
+              "worried",
+              "sad"
+            ]
+          },
+          "description": "Které výrazy postav generovat; ostatní použijí neutral"
+        },
+        "style": {
+          "type": "string",
+          "description": "Společný styl do všech promptů (konzistence)"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "quality",
+        "timeoutSec",
+        "maxImagesPerRun",
+        "generateExpressions",
+        "style"
+      ]
+    }
+  },
+  "required": [
+    "video",
+    "preview",
+    "camera",
+    "transitions",
+    "characters",
+    "subtitles",
+    "boards",
+    "assets",
+    "external"
+  ]
+}

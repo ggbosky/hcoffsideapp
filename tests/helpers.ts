@@ -5,20 +5,39 @@ import { SeriesApp } from "../src/app";
 import { loadConfig, type AppConfig } from "../src/config";
 import type { VoteOption, VotingRound, WorldState } from "../src/domain";
 import type { TTSProvider } from "../src/audio";
+import type { VideoRenderer } from "../src/renderer";
+import type { VisualAssetProvider } from "../src/visual";
 import { TemplateScriptGenerator, type ScriptGenerator } from "../src/script-generator";
 
 export const SEED_DIR = path.resolve("data/seed");
 export const T0 = Date.parse("2026-12-10T12:00:00.000Z");
 
 /** Testovací instance nad dočasným adresářem, s ovladatelnými hodinami a offline generátorem. */
-export async function createTestApp(opts: { generator?: ScriptGenerator; config?: Partial<AppConfig>; tts?: TTSProvider } = {}) {
+export async function createTestApp(
+  opts: {
+    generator?: ScriptGenerator;
+    config?: Partial<AppConfig>;
+    tts?: TTSProvider;
+    assets?: () => VisualAssetProvider;
+    renderer?: VideoRenderer;
+  } = {},
+) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "hc-offside-test-"));
   const clock = { now: T0 };
+  const base = loadConfig({ IMAGE_PROVIDER: "local" });
   const config: AppConfig = {
-    ...loadConfig({}),
+    ...base,
     dataDir: dir,
     seedDir: SEED_DIR,
     outputDir: path.join(dir, "output"),
+    // Knihovna obrázků v dočasném adresáři a malé rozlišení → rychlý render, repozitář zůstane čistý.
+    images: { ...base.images, assetsDir: path.join(dir, "assets") },
+    visual: {
+      ...base.visual,
+      video: { ...base.visual.video, width: 320, height: 180, fps: 10, supersample: 1, preset: "ultrafast" },
+      preview: { ...base.visual.preview, width: 192, height: 108, fps: 8, preset: "ultrafast", seconds: 4 },
+      assets: { ...base.visual.assets, storyboardWidth: 160 },
+    },
     ...opts.config,
   };
   const app = new SeriesApp({
@@ -26,6 +45,8 @@ export async function createTestApp(opts: { generator?: ScriptGenerator; config?
     clock: () => new Date((clock.now += 1000)), // každé volání posune čas o 1 s
     generator: opts.generator ?? new TemplateScriptGenerator(),
     tts: opts.tts,
+    assets: opts.assets,
+    renderer: opts.renderer,
   });
   await app.init();
   return { app, dir, clock };

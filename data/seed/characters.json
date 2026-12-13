@@ -52,7 +52,14 @@
         "#1d3557",
         "#e63946"
       ],
-      "styleNotes": "statný muž kolem 60, šedý knír, klubová šusťáková bunda, píšťalka na krku, termoska"
+      "styleNotes": "statný muž kolem 60, šedý knír, klubová šusťáková bunda, píšťalka na krku, termoska",
+      "expressions": {
+        "neutral": "characters/trener-bohous/neutral.png",
+        "talking": "characters/trener-bohous/talking.png",
+        "surprised": "characters/trener-bohous/surprised.png",
+        "tired": "characters/trener-bohous/tired.png"
+      },
+      "heightScale": 1
     }
   },
   {
@@ -101,7 +108,14 @@
         "#2a9d8f",
         "#264653"
       ],
-      "styleNotes": "vysoký mohutný muž kolem 35, vousy, brankářská výstroj, maska s nakresleným cihlovým vzorem"
+      "styleNotes": "vysoký mohutný muž kolem 35, vousy, brankářská výstroj, maska s nakresleným cihlovým vzorem",
+      "expressions": {
+        "neutral": "characters/brankar-ivan/neutral.png",
+        "talking": "characters/brankar-ivan/talking.png",
+        "surprised": "characters/brankar-ivan/surprised.png",
+        "tired": "characters/brankar-ivan/tired.png"
+      },
+      "heightScale": 1.08
     }
   },
   {
@@ -151,7 +165,14 @@
         "#f4a261",
         "#1d3557"
       ],
-      "styleNotes": "žena kolem 28, culík, kapitánské C na dresu, chytré hodinky, odhodlaný pohled"
+      "styleNotes": "žena kolem 28, culík, kapitánské C na dresu, chytré hodinky, odhodlaný pohled",
+      "expressions": {
+        "neutral": "characters/kapitanka-dasa/neutral.png",
+        "talking": "characters/kapitanka-dasa/talking.png",
+        "surprised": "characters/kapitanka-dasa/surprised.png",
+        "tired": "characters/kapitanka-dasa/tired.png"
+      },
+      "heightScale": 0.95
     }
   },
   {
@@ -200,7 +221,14 @@
         "#8d99ae",
         "#edf2f4"
       ],
-      "styleNotes": "drobný muž kolem 70, brýle na řetízku, vesta, kalkulačka v ruce, šanon pod paží"
+      "styleNotes": "drobný muž kolem 70, brýle na řetízku, vesta, kalkulačka v ruce, šanon pod paží",
+      "expressions": {
+        "neutral": "characters/pokladnik-mirek/neutral.png",
+        "talking": "characters/pokladnik-mirek/talking.png",
+        "surprised": "characters/pokladnik-mirek/surprised.png",
+        "tired": "characters/pokladnik-mirek/tired.png"
+      },
+      "heightScale": 0.88
     }
   },
   {
@@ -242,7 +270,14 @@
         "#6c584c",
         "#adc178"
       ],
-      "styleNotes": "muž kolem 55, montérky, beranice, francouzák v kapse, věčně zamračený"
+      "styleNotes": "muž kolem 55, montérky, beranice, francouzák v kapse, věčně zamračený",
+      "expressions": {
+        "neutral": "characters/spravce-haluska/neutral.png",
+        "talking": "characters/spravce-haluska/talking.png",
+        "surprised": "characters/spravce-haluska/surprised.png",
+        "tired": "characters/spravce-haluska/tired.png"
+      },
+      "heightScale": 1
     }
   },
   {
@@ -292,7 +327,14 @@
         "#d4af37",
         "#000000"
       ],
-      "styleNotes": "muž kolem 60, perfektní účes, kašmírový kabát, zlatý prsten s pukem, sluneční brýle i v hale"
+      "styleNotes": "muž kolem 60, perfektní účes, kašmírový kabát, zlatý prsten s pukem, sluneční brýle i v hale",
+      "expressions": {
+        "neutral": "characters/rival-kral/neutral.png",
+        "talking": "characters/rival-kral/talking.png",
+        "surprised": "characters/rival-kral/surprised.png",
+        "tired": "characters/rival-kral/tired.png"
+      },
+      "heightScale": 1
     }
   },
   {
@@ -338,7 +380,14 @@
         "#8b5a2b",
         "#1d3557"
       ],
-      "styleNotes": "plyšový bobr v nadměrném dresu s číslem 0, velké zuby, plochý ocas jako hokejka"
+      "styleNotes": "plyšový bobr v nadměrném dresu s číslem 0, velké zuby, plochý ocas jako hokejka",
+      "expressions": {
+        "neutral": "characters/maskot-offik/neutral.png",
+        "talking": "characters/maskot-offik/talking.png",
+        "surprised": "characters/maskot-offik/surprised.png",
+        "tired": "characters/maskot-offik/tired.png"
+      },
+      "heightScale": 0.8
     }
   }
 ]

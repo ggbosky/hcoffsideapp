@@ -3,7 +3,7 @@
   "episodeNumber": 2,
   "title": "Ivan zůstane za slib a guláš",
   "logline": "Komunita chtěla „Udržet Ivana a zaplatit mu odměnu“, ale kasa nestačila – klub improvizuje.",
-  "synopsis": "Komunita rozhodla: Udržet Ivana a zaplatit mu odměnu. Na plán nebyly body, a tak nastalo nouzové řešení „Ivan zůstane za slib a guláš“. Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou. Chybělo nám 3 puků. Musíme improvizovat. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
+  "synopsis": "Komunita rozhodla: Udržet Ivana a zaplatit mu odměnu. Na plán nebyly body, a tak nastalo nouzové řešení „Ivan zůstane za slib a guláš“. Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou. Chybělo nám 30 puků. Musíme improvizovat. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
   "basedOn": {
     "roundId": "round-ep002-seed",
     "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
@@ -17,7 +17,7 @@
   "generatedBy": {
     "mode": "template",
     "model": null,
-    "generatedAt": "2026-12-13T17:32:27.311Z",
+    "generatedAt": "2026-12-13T19:40:30.567Z",
     "note": null,
     "usage": null
   },
@@ -173,12 +173,12 @@
           "dialogue": [
             {
               "characterId": "pokladnik-mirek",
-              "text": "Chybělo nám 3 puků. Musíme improvizovat.",
+              "text": "Chybělo nám 30 puků. Musíme improvizovat.",
               "emotion": "panika",
               "delivery": "věcně, s důrazem na číslo",
               "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l01-pokladnik-mirek.wav",
               "startTimeSeconds": 26.953,
-              "durationSeconds": 3.258
+              "durationSeconds": 3.333
             },
             {
               "characterId": "trener-bohous",
@@ -186,14 +186,14 @@
               "emotion": "nervózní humor",
               "delivery": "klidně",
               "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l02-trener-bohous.wav",
-              "startTimeSeconds": 30.51,
+              "startTimeSeconds": 30.585,
               "durationSeconds": 4.4
             }
           ],
           "soundNotes": "Šustění papíru, cvaknutí kalkulačky.",
           "visualNotes": "Polocelek u stolu, sešit s čísly v popředí.",
           "startTimeSeconds": 26.753,
-          "endTimeSeconds": 35.31
+          "endTimeSeconds": 35.385
         },
         {
           "shotNumber": 3,
@@ -212,12 +212,12 @@
           "dialogue": [],
           "soundNotes": "Komické zvuky, potlesk.",
           "visualNotes": "Vložený záběr, přehnaná póza, výrazné barvy.",
-          "startTimeSeconds": 35.31,
-          "endTimeSeconds": 39.31
+          "startTimeSeconds": 35.385,
+          "endTimeSeconds": 39.385
         }
       ],
       "startTimeSeconds": 19.753,
-      "durationSeconds": 19.557,
+      "durationSeconds": 19.632,
       "audioFilePath": "episodes/ep-002/audio/scene-002.wav"
     },
     {
@@ -248,11 +248,11 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 53 puků.",
+              "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 80 puků.",
               "emotion": "zamyšlení",
               "delivery": "pomalu",
               "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l01-trener-bohous.wav",
-              "startTimeSeconds": 39.51,
+              "startTimeSeconds": 39.585,
               "durationSeconds": 3.719
             },
             {
@@ -261,14 +261,14 @@
               "emotion": "optimismus",
               "delivery": "s úsměvem",
               "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l02-kapitanka-dasa.wav",
-              "startTimeSeconds": 43.529,
+              "startTimeSeconds": 43.604,
               "durationSeconds": 2.198
             }
           ],
           "soundNotes": "Tichá večerní atmosféra, cinkání lžiček.",
           "visualNotes": "Teplé světlo lampy, kompozice u stolu.",
-          "startTimeSeconds": 39.31,
-          "endTimeSeconds": 46.127
+          "startTimeSeconds": 39.385,
+          "endTimeSeconds": 46.203
         },
         {
           "shotNumber": 2,
@@ -296,7 +296,7 @@
               "emotion": "povýšenost",
               "delivery": "líně, s úšklebkem",
               "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l01-rival-kral.wav",
-              "startTimeSeconds": 46.327,
+              "startTimeSeconds": 46.403,
               "durationSeconds": 6.461
             },
             {
@@ -305,17 +305,17 @@
               "emotion": "škodolibost",
               "delivery": "potichu, výhrůžně",
               "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l02-rival-kral.wav",
-              "startTimeSeconds": 53.089,
+              "startTimeSeconds": 53.164,
               "durationSeconds": 2.191
             }
           ],
           "soundNotes": "Vrznutí dveří, temný hudební akord.",
           "visualNotes": "Přes rameno hlavní postavy na protivníka ve dveřích, protisvětlo.",
-          "startTimeSeconds": 46.127,
-          "endTimeSeconds": 55.68
+          "startTimeSeconds": 46.203,
+          "endTimeSeconds": 55.755
         }
       ],
-      "startTimeSeconds": 39.31,
+      "startTimeSeconds": 39.385,
       "durationSeconds": 16.37,
       "audioFilePath": "episodes/ep-002/audio/scene-003.wav"
     },
@@ -351,7 +351,7 @@
               "emotion": "napětí",
               "delivery": "pomalu, důrazně",
               "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l01-trener-bohous.wav",
-              "startTimeSeconds": 55.88,
+              "startTimeSeconds": 55.955,
               "durationSeconds": 5.148
             },
             {
@@ -360,14 +360,14 @@
               "emotion": "nejistota",
               "delivery": "tiše",
               "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l02-pokladnik-mirek.wav",
-              "startTimeSeconds": 61.327,
+              "startTimeSeconds": 61.403,
               "durationSeconds": 2.581
             }
           ],
           "soundNotes": "Narůstající napětí, tikot hodin.",
           "visualNotes": "Polocelek, ostré stíny, noční modré světlo.",
-          "startTimeSeconds": 55.68,
-          "endTimeSeconds": 64.308
+          "startTimeSeconds": 55.755,
+          "endTimeSeconds": 64.383
         },
         {
           "shotNumber": 2,
@@ -381,18 +381,18 @@
           "dialogue": [],
           "soundNotes": "Úder bubnu, ticho, znělka hlasování.",
           "visualNotes": "Detail očí, rychlý zoom, na konci grafika s možnostmi A/B.",
-          "startTimeSeconds": 64.308,
-          "endTimeSeconds": 68.308
+          "startTimeSeconds": 64.383,
+          "endTimeSeconds": 68.383
         }
       ],
-      "startTimeSeconds": 55.68,
+      "startTimeSeconds": 55.755,
       "durationSeconds": 12.629,
       "audioFilePath": "episodes/ep-002/audio/scene-004.wav"
     }
   ],
   "continuityNotes": [
     "Místo „Udržet Ivana a zaplatit mu odměnu“ nastalo „Ivan zůstane za slib a guláš“.",
-    "Chybělo nám 3 puků. Musíme improvizovat."
+    "Chybělo nám 30 puků. Musíme improvizovat."
   ],
   "worldFlags": {},
   "nextVote": {
@@ -449,12 +449,12 @@
       }
     ]
   },
-  "nextRoundId": "round-ep003-mxm4fzg1",
+  "nextRoundId": "round-ep003-mxm90nvs",
   "qa": {
     "warnings": []
   },
   "production": {
-    "status": "script_only",
+    "status": "produced",
     "steps": [
       {
         "stage": "audio",
@@ -462,17 +462,41 @@
         "status": "done",
         "outputRef": "episodes/ep-002/audio-manifest.json",
         "note": "11 replik + 2× vypravěč, délka 1:22 (cíl 8:00), tichý mock.",
-        "at": "2026-12-13T17:32:27.999Z"
+        "at": "2026-12-13T19:40:31.189Z"
+      },
+      {
+        "stage": "publish",
+        "provider": "stub",
+        "status": "skipped",
+        "outputRef": "episodes/ep-002/publish.json",
+        "note": "Stub: publikační balíček připraven, nic se nenahrálo.",
+        "at": "2026-12-13T19:42:20.260Z"
+      },
+      {
+        "stage": "visual",
+        "provider": "local",
+        "status": "done",
+        "outputRef": "episodes/ep-002/visual-plan.json",
+        "note": "6 segmentů, 17 vizuálních stavů, 4 tabulí, 16 titulků; obrázky: 0× knihovna, 0× vygenerováno, 17× zástupný obrázek.",
+        "at": "2026-12-13T19:43:56.391Z"
+      },
+      {
+        "stage": "render",
+        "provider": "ffmpeg",
+        "status": "done",
+        "outputRef": "episodes/ep-002/episode.mp4",
+        "note": "1920×1080 @ 25 fps, 1:22, 6.4 MB, render 55.1 s.",
+        "at": "2026-12-13T19:43:56.391Z"
       }
     ]
   },
   "audio": {
     "provider": "mock",
     "silent": true,
-    "generatedAt": "2026-12-13T17:32:27.959Z",
+    "generatedAt": "2026-12-13T19:40:31.161Z",
     "sampleRate": 16000,
     "pauseBetweenLinesSec": 0.3,
-    "totalDurationSeconds": 82.144,
+    "totalDurationSeconds": 82.219,
     "targetDurationSeconds": 480,
     "lines": 11,
     "cachedLines": 0,
@@ -488,7 +512,7 @@
         "kind": "outro",
         "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým s hadicí a koštětem.",
         "audioFilePath": "episodes/ep-002/audio/narration/outro.wav",
-        "startTimeSeconds": 69.108,
+        "startTimeSeconds": 69.183,
         "durationSeconds": 13.036
       }
     ],
@@ -497,6 +521,150 @@
     "warnings": [
       "Díl trvá 1:22, cíl je 8:00 – scénář je na plný díl krátký.",
       "Mock režim: klipy jsou tiché, délky jsou odhad podle počtu znaků."
+    ]
+  },
+  "video": {
+    "planPath": "episodes/ep-002/visual-plan.json",
+    "plannedAt": "2026-12-13T19:43:56.389Z",
+    "segments": 6,
+    "states": 17,
+    "subtitles": 16,
+    "boards": 4,
+    "assets": {
+      "library": 0,
+      "generated": 0,
+      "placeholder": 17
+    },
+    "subtitlesPath": "episodes/ep-002/subtitles.srt",
+    "subtitlesVttPath": "episodes/ep-002/subtitles.vtt",
+    "storyboard": [
+      {
+        "sceneNumber": null,
+        "shotNumber": null,
+        "label": "Úvod",
+        "startTimeSeconds": 0,
+        "path": "episodes/ep-002/visual/storyboard/intro.png"
+      },
+      {
+        "sceneNumber": 1,
+        "shotNumber": 1,
+        "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 4.479,
+        "path": "episodes/ep-002/visual/storyboard/scene-01-sh01.png"
+      },
+      {
+        "sceneNumber": 1,
+        "shotNumber": 2,
+        "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 9.479,
+        "path": "episodes/ep-002/visual/storyboard/scene-01-sh02.png"
+      },
+      {
+        "sceneNumber": 1,
+        "shotNumber": 3,
+        "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 15.978,
+        "path": "episodes/ep-002/visual/storyboard/scene-01-sh03.png"
+      },
+      {
+        "sceneNumber": 2,
+        "shotNumber": 1,
+        "label": "Scéna 2 · Šatna domácích · záběr 1",
+        "startTimeSeconds": 19.753,
+        "path": "episodes/ep-002/visual/storyboard/scene-02-sh01.png"
+      },
+      {
+        "sceneNumber": 2,
+        "shotNumber": 2,
+        "label": "Scéna 2 · Šatna domácích · záběr 2",
+        "startTimeSeconds": 26.753,
+        "path": "episodes/ep-002/visual/storyboard/scene-02-sh02.png"
+      },
+      {
+        "sceneNumber": 2,
+        "shotNumber": 3,
+        "label": "Scéna 2 · Šatna domácích · záběr 3",
+        "startTimeSeconds": 35.385,
+        "path": "episodes/ep-002/visual/storyboard/scene-02-sh03.png"
+      },
+      {
+        "sceneNumber": 3,
+        "shotNumber": 1,
+        "label": "Scéna 3 · Aréna HC Zlatý Puk · záběr 1",
+        "startTimeSeconds": 39.385,
+        "path": "episodes/ep-002/visual/storyboard/scene-03-sh01.png"
+      },
+      {
+        "sceneNumber": 3,
+        "shotNumber": 2,
+        "label": "Scéna 3 · Aréna HC Zlatý Puk · záběr 2",
+        "startTimeSeconds": 46.203,
+        "path": "episodes/ep-002/visual/storyboard/scene-03-sh02.png"
+      },
+      {
+        "sceneNumber": 4,
+        "shotNumber": 1,
+        "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 55.755,
+        "path": "episodes/ep-002/visual/storyboard/scene-04-sh01.png"
+      },
+      {
+        "sceneNumber": 4,
+        "shotNumber": 2,
+        "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 64.383,
+        "path": "episodes/ep-002/visual/storyboard/scene-04-sh02.png"
+      },
+      {
+        "sceneNumber": null,
+        "shotNumber": null,
+        "label": "Výzva k hlasování",
+        "startTimeSeconds": 68.384,
+        "path": "episodes/ep-002/visual/storyboard/outro.png"
+      }
+    ],
+    "full": {
+      "path": "episodes/ep-002/episode.mp4",
+      "renderer": "ffmpeg",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "fromSeconds": 0,
+      "durationSeconds": 82.219,
+      "sizeBytes": 6738762,
+      "renderedAt": "2026-12-13T19:43:56.389Z",
+      "elapsedSeconds": 55.1
+    },
+    "preview": {
+      "path": "episodes/ep-002/preview.mp4",
+      "renderer": "ffmpeg",
+      "width": 960,
+      "height": 540,
+      "fps": 15,
+      "fromSeconds": 0,
+      "durationSeconds": 15,
+      "sizeBytes": 236667,
+      "renderedAt": "2026-12-13T19:40:34.814Z",
+      "elapsedSeconds": 2
+    },
+    "warnings": [
+      "Pozadí „Zimní stadion Dolní Lhota“ chybí v knihovně (backgrounds/zimni-stadion.png) – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Dagmar Veselá“ (surprised) chybí v knihovně – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (happy) chybí v knihovně – zástupný obrázek.",
+      "Postava „Dagmar Veselá“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Pozadí „Šatna domácích“ chybí v knihovně (backgrounds/satna.png) – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (neutral) chybí v knihovně – zástupný obrázek.",
+      "Postava „Dagmar Veselá“ (neutral) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (neutral) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (worried) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (worried) chybí v knihovně – zástupný obrázek.",
+      "Postava „Offík“ (happy) chybí v knihovně – zástupný obrázek.",
+      "Pozadí „Aréna HC Zlatý Puk“ chybí v knihovně (backgrounds/stadion-zlaty-puk.png) – zástupný obrázek.",
+      "Postava „Dagmar Veselá“ (happy) chybí v knihovně – zástupný obrázek.",
+      "Postava „Rudolf Král“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Zvuk je z mock režimu (ticho) – pro skutečné hlasy nastav ELEVENLABS_API_KEY a přegeneruj audio."
     ]
   }
 }

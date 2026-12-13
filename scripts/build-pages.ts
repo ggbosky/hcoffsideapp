@@ -22,6 +22,9 @@ const SHIM_MAP: Record<string, string> = {
   "node:crypto": "crypto.ts",
   "node:child_process": "child-process.ts",
   "node:util": "util.ts",
+  "node:module": "module.ts",
+  "node:os": "os.ts",
+  "@resvg/resvg-js": "resvg.ts",
   "@anthropic-ai/sdk": "anthropic-sdk.ts",
   "@anthropic-ai/sdk/helpers/beta/zod": "anthropic-sdk.ts",
 };
@@ -29,7 +32,7 @@ const SHIM_MAP: Record<string, string> = {
 const browserShims: Plugin = {
   name: "browser-shims",
   setup(b) {
-    b.onResolve({ filter: /^(node:|@anthropic-ai\/sdk)/ }, (args) => {
+    b.onResolve({ filter: /^(node:|@anthropic-ai\/sdk|@resvg\/resvg-js$)/ }, (args) => {
       const shim = SHIM_MAP[args.path];
       if (!shim) return { errors: [{ text: `Modul ${args.path} nemá v ukázce náhradu (web/demo/shims).` }] };
       return { path: path.join(SHIMS, shim) };
@@ -64,7 +67,7 @@ async function main() {
     .replace(
       '<main class="layout">',
       `<div class="demo-banner">🧪 Ukázka na GitHub Pages – aplikace běží celá v tvém prohlížeči (data se ukládají jen u tebe).
-      Scénáře píše offline šablona a zvukové studio dělá tiché zástupné klipy; Claude, ElevenLabs a render videa (FFmpeg) poběží v lokální aplikaci.</div>
+      Scénáře píše offline šablona a zvukové studio dělá tiché zástupné klipy; Claude, ElevenLabs a render videa (FFmpeg) běží v lokální aplikaci – tady uvidíš vizuální plán dílu.</div>
 
     <main class="layout">`,
     );

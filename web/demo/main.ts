@@ -8,6 +8,7 @@
  */
 import economy from "../../config/economy.json";
 import audio from "../../config/audio.json";
+import visual from "../../config/visual.json";
 import seedCharacters from "../../data/seed/characters.json";
 import seedRounds from "../../data/seed/rounds.json";
 import seedVoters from "../../data/seed/voters.json";
@@ -28,6 +29,7 @@ const OUTPUT = `${RUNTIME}/output`;
 const bundled: Record<string, unknown> = {
   "config/economy.json": economy,
   "config/audio.json": audio,
+  "config/visual.json": visual,
   "data/seed/world.json": seedWorld,
   "data/seed/characters.json": seedCharacters,
   "data/seed/rounds.json": seedRounds,
@@ -49,7 +51,18 @@ const ready = (async () => {
     DATA_DIR: RUNTIME,
     OUTPUT_DIR: OUTPUT,
   });
-  const app = new SeriesApp({ config });
+  // Render videa potřebuje FFmpeg a nativní resvg – v prohlížeči jen srozumitelná hláška (vizuální plán funguje).
+  const unavailable = "Render videa (FFmpeg) běží jen v lokální aplikaci – v ukázce na GitHub Pages je k dispozici vizuální plán dílu.";
+  const app = new SeriesApp({
+    config,
+    renderer: {
+      name: "ffmpeg",
+      check: async () => ({ ok: false, detail: unavailable }),
+      render: async () => {
+        throw new Error(unavailable);
+      },
+    },
+  });
   await app.init();
   await flush();
 

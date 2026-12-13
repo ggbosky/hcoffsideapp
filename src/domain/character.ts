@@ -23,12 +23,24 @@ export const VoiceProfileSchema = z.object({
 });
 export type VoiceProfile = z.infer<typeof VoiceProfileSchema>;
 
-/** Zástupná pole pro budoucí generování obrazu – vyplní modul `visual`. */
+/** Výrazy/stavy postavy – každý může mít vlastní obrázek (sprite) ve vizuální knihovně. */
+export const ExpressionSchema = z.enum(["neutral", "talking", "surprised", "tired", "happy", "angry", "worried", "sad"]);
+export type Expression = z.infer<typeof ExpressionSchema>;
+
+/** Cesta k obrázku ve vizuální knihovně (relativně k VISUAL_ASSETS_DIR, např. "characters/bohous/neutral.png"). */
+export const AssetPathSchema = z.string().regex(/^(?!\/)(?!.*\.\.)[\w./-]+\.(png|jpe?g)$/i, "Relativní cesta k PNG/JPG v knihovně (bez ..)");
+
+/** Vizuální profil postavy – podle něj modul `visual` skládá záběry. */
 export const VisualProfileSchema = z.object({
   provider: z.string().nullable(),
   referenceImages: z.array(z.string()).describe("Cesty/URL referenčních obrázků (character sheet)"),
   palette: z.array(z.string()).describe("Hex barvy postavy"),
   styleNotes: z.string().describe("Popis vzhledu pro image prompt"),
+  expressions: z
+    .partialRecord(ExpressionSchema, AssetPathSchema)
+    .default({})
+    .describe("Obrázek postavy pro každý výraz (průhledné PNG, celá postava). Chybějící → knihovna podle konvence, jinak zástupný obrázek"),
+  heightScale: z.number().min(0.3).max(1.5).default(1).describe("Relativní výška postavy na scéně (maskot menší, brankář větší)"),
 });
 
 export const CharacterSchema = z.object({

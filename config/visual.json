@@ -1,0 +1,61 @@
+{
+  "$schema": "../schemas/visual-config.schema.json",
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 25,
+    "crf": 20,
+    "preset": "veryfast",
+    "audioBitrate": "192k",
+    "supersample": 1.5
+  },
+  "preview": {
+    "width": 960,
+    "height": 540,
+    "fps": 15,
+    "crf": 30,
+    "preset": "veryfast",
+    "supersample": 1,
+    "seconds": 15
+  },
+  "camera": {
+    "maxZoom": 1.08,
+    "panZoom": 1.06
+  },
+  "transitions": {
+    "fadeSec": 0.3
+  },
+  "characters": {
+    "wideHeight": 0.5,
+    "mediumHeight": 0.72,
+    "closeUpHeight": 1.15,
+    "speakerScale": 1.06,
+    "dimOthers": 0.82,
+    "mergeGapSec": 0.5
+  },
+  "subtitles": {
+    "burnIn": true,
+    "softTrack": true,
+    "showSpeaker": true,
+    "maxCharsPerLine": 42,
+    "maxLines": 2,
+    "fontSize": 0.044,
+    "holdSec": 0.2
+  },
+  "boards": {
+    "sceneBoardSec": 6
+  },
+  "assets": {
+    "dir": "./assets",
+    "storyboardWidth": 480
+  },
+  "external": {
+    "provider": "openai",
+    "model": "gpt-image-2",
+    "quality": "medium",
+    "timeoutSec": 180,
+    "maxImagesPerRun": 12,
+    "generateExpressions": ["neutral", "talking"],
+    "style": "2D kreslený animovaný seriál, čisté obrysy, ploché barvy, jemné stíny, přátelský komiksový styl"
+  }
+}

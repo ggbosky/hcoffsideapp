@@ -1,6 +1,7 @@
 import { ZodError, z } from "zod";
 import { SeriesApp } from "../app";
 import type { EpisodeScript, RoundEvaluation } from "../domain";
+import type { EpisodeVisualPlan } from "../visual";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
 import type { CloseVotingRoundResult } from "../voting";
@@ -18,7 +19,11 @@ Použití: npm run cli -- <příkaz> [argumenty]
   tick                            Totéž, ale jen pokud aktivnímu kolu vypršel čas (pro cron)
   show [episodeId]                Vypíše scénář dílu (výchozí poslední) jako Markdown
   audio [episodeId]               Vygeneruje audio pro epizodu (TTS → stopáž → časová osa → audio-manifest.json)
-  produce [episodeId]             Postprodukce: audio (není-li) → obraz → render → publikace (stuby)
+  plan [episodeId]                Vizuální plán dílu: segmenty, kamera, kdo mluví, tabule, titulky (bez renderu)
+  video [episodeId] [--preview] [--seconds N] [--from S]
+                                  Vygeneruje vizuály a vyrenderuje video (episode.mp4); --preview = rychlý
+                                  náhled v nižším rozlišení, jen prvních N s (výchozí 15)
+  produce [episodeId]             Celá produkce: audio → vizuály a video → publikace (chybějící kroky doplní)
   reset                           Obnoví běhová data ze seed dat
 `;
 
@@ -99,7 +104,8 @@ async function main(argv: string[]) {
         console.log("\n🎬 Díly:");
         for (const e of s.episodes) {
           const audio = e.audio ? `🎙 ${clock(e.audio.totalDurationSeconds)}${e.audio.silent ? " mock" : ""}` : "🎙 bez audia";
-          console.log(`   ${e.id}  ${e.title}  [${e.generatedBy.mode}, ${e.production.status}, ${audio}]`);
+          const video = e.video?.full ? `🎬 ${e.video.full.width}×${e.video.full.height}` : e.video?.preview ? "🎬 jen náhled" : "🎬 bez videa";
+          console.log(`   ${e.id}  ${e.title}  [${e.generatedBy.mode}, ${e.production.status}, ${audio}, ${video}]`);
         }
       }
       if (w.decisionHistory.length) {
@@ -182,6 +188,42 @@ async function main(argv: string[]) {
       return;
     }
 
+    case "plan": {
+      const id = args.find((a) => !a.startsWith("--")) ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
+      printPlan(await app.planEpisodeVisuals(id));
+      return;
+    }
+
+    case "video": {
+      const flag = (name: string) => {
+        const i = args.indexOf(name);
+        return i >= 0 ? args[i + 1] : undefined;
+      };
+      const positional = args.filter((a, i) => !a.startsWith("--") && !["--seconds", "--from"].includes(args[i - 1] ?? ""));
+      const id = positional[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
+      const preview = args.includes("--preview");
+      const seconds = flag("--seconds") ? Number(flag("--seconds")) : undefined;
+      const from = flag("--from") ? Number(flag("--from")) : undefined;
+      const check = await app.renderer.check();
+      console.log(`🎬 ${preview ? "Rychlý náhled" : "Render"} ${id} – ${check.detail}`);
+      let lastLine = "";
+      const ep = await app.renderEpisodeVideo(id, {
+        preview,
+        seconds,
+        from,
+        onProgress: (f, stage) => {
+          const line = `   ${bar(f, 1, 24)} ${String(Math.round(f * 100)).padStart(3)} %  ${stage}`.padEnd(90).slice(0, 90);
+          if (line !== lastLine && process.stdout.isTTY) process.stdout.write(`\r${line}`);
+          lastLine = line;
+        },
+      });
+      if (process.stdout.isTTY) process.stdout.write("\n");
+      printVideo(ep, preview);
+      return;
+    }
+
     case "produce": {
       const id = args[0] ?? (await app.listEpisodes()).at(-1)?.id;
       if (!id) throw new AppError("Zatím žádný díl.");
@@ -225,6 +267,34 @@ function printAudio(ep: EpisodeScript) {
   }
   console.log(`\n   Manifest: ${a.manifestPath}${a.fullMixPath ? `\n   Celá stopa: ${a.fullMixPath}` : ""}`);
   for (const w of a.warnings) console.log(`   ⚠ ${w}`);
+}
+
+function printPlan(plan: EpisodeVisualPlan) {
+  console.log(`🎨 Vizuální plán ${plan.episodeId} „${plan.title}“ – ${clock(plan.totalDurationSeconds)}, ${plan.segments.length} segmentů\n`);
+  console.log("   segment       začátek     délka  kamera      stavy  titulky  tabule");
+  for (const s of plan.segments) {
+    console.log(
+      `   ${s.id.padEnd(12)}  ${clock(s.startTimeSeconds).padStart(9)}  ${s.durationSeconds.toFixed(2).padStart(6)} s  ${s.camera.type.padEnd(10)}  ${String(s.states.length).padStart(5)}  ${String(s.subtitles.length).padStart(7)}  ${s.boards.map((b) => b.kind).join(", ") || "–"}`,
+    );
+    for (const st of s.states) {
+      if (!st.characters.length) continue;
+      const who = st.characters.map((c) => `${c.speaking ? "🗣 " : ""}${c.name} (${c.position}, ${c.expression})`).join("  ");
+      console.log(`      ${clock(st.start)}–${clock(st.end)}  ${st.framing.padEnd(17)} ${who}`);
+    }
+  }
+  for (const w of plan.warnings) console.log(`   ⚠ ${w}`);
+}
+
+function printVideo(ep: EpisodeScript, preview: boolean) {
+  const v = ep.video!;
+  const r = (preview ? v.preview : v.full)!;
+  console.log(`✔ ${preview ? "Náhled" : "Video"} ${ep.id}: ${r.path}`);
+  console.log(`   ${r.width}×${r.height} @ ${r.fps} fps · ${clock(r.durationSeconds)} (od ${clock(r.fromSeconds)}) · ${(r.sizeBytes / 1_048_576).toFixed(1)} MB · render ${r.elapsedSeconds} s`);
+  console.log(`   Plán: ${v.segments} segmentů, ${v.states} vizuálních stavů, ${v.boards} tabulí, ${v.subtitles} titulků → ${v.planPath}`);
+  console.log(`   Obrázky: ${v.assets.library}× knihovna, ${v.assets.generated}× vygenerováno, ${v.assets.placeholder}× zástupný`);
+  if (v.subtitlesPath) console.log(`   Titulky: ${v.subtitlesPath}`);
+  if (v.storyboard.length) console.log(`   Storyboard: ${v.storyboard.length} snímků (${v.storyboard[0]!.path.replace(/[^/]+$/, "")})`);
+  for (const w of v.warnings) console.log(`   ⚠ ${w}`);
 }
 
 async function activeRoundId(app: SeriesApp): Promise<string> {

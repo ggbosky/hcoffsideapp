@@ -5,7 +5,7 @@
   "properties": {
     "schemaVersion": {
       "type": "number",
-      "const": 3
+      "const": 4
     },
     "series": {
       "type": "object",
@@ -293,6 +293,57 @@
           },
           "visualNotes": {
             "type": "string"
+          },
+          "visual": {
+            "default": {
+              "background": null,
+              "variants": {},
+              "palette": []
+            },
+            "type": "object",
+            "properties": {
+              "background": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?!\\/)(?!.*\\.\\.)[\\w./-]+\\.(png|jpe?g)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Pozadí lokace (16:9) ve vizuální knihovně"
+              },
+              "variants": {
+                "default": {},
+                "description": "Varianty pozadí podle denní doby (jinak se základní pozadí jen tónuje)",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "morning",
+                    "day",
+                    "evening",
+                    "night"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*\\.\\.)[\\w./-]+\\.(png|jpe?g)$"
+                }
+              },
+              "palette": {
+                "default": [],
+                "description": "Hex barvy lokace – pro zástupné pozadí",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "background"
+            ]
           }
         },
         "required": [
