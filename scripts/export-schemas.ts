@@ -1,0 +1,35 @@
+/**
+ * Vyexportuje Zod schémata datového modelu do JSON Schema (složka /schemas).
+ * Hodí se pro validaci dat v jiných nástrojích, editorech (VS Code) a pro externí služby.
+ *   npm run schemas
+ */
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+import {
+  CharacterListSchema,
+  CharacterSchema,
+  EpisodeScriptSchema,
+  VoterListSchema,
+  VotingRoundListSchema,
+  VotingRoundSchema,
+  WorldStateSchema,
+} from "../src/domain";
+
+const OUT = path.resolve("schemas");
+const schemas: Record<string, z.ZodType> = {
+  "world-state": WorldStateSchema,
+  character: CharacterSchema,
+  characters: CharacterListSchema,
+  "voting-round": VotingRoundSchema,
+  "voting-rounds": VotingRoundListSchema,
+  voters: VoterListSchema,
+  "episode-script": EpisodeScriptSchema,
+};
+
+await mkdir(OUT, { recursive: true });
+for (const [name, schema] of Object.entries(schemas)) {
+  const json = { $id: `${name}.schema.json`, ...z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) };
+  await writeFile(path.join(OUT, `${name}.schema.json`), `${JSON.stringify(json, null, 2)}\n`);
+  console.log(`✔ schemas/${name}.schema.json`);
+}

@@ -1,0 +1,85 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+// Načti .env, pokud existuje (Node >= 22, bez externí závislosti). Existující proměnné se nepřepisují.
+if (existsSync(".env")) process.loadEnvFile(".env");
+
+export type GeneratorMode = "auto" | "claude" | "template";
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
+export interface AppConfig {
+  port: number;
+  dataDir: string;
+  seedDir: string;
+  outputDir: string;
+  scriptGenerator: GeneratorMode;
+  fallbackOnError: boolean;
+  claude: {
+    model: string;
+    effort: Effort;
+    maxTokens: number;
+    /** true, pokud je v prostředí API klíč nebo token. */
+    hasCredentials: boolean;
+  };
+  economy: {
+    startingPoints: number;
+    participationReward: number;
+    winBonus: number;
+    boostToTreasuryRate: number;
+  };
+  providers: {
+    audio: string;
+    visual: string;
+    renderer: string;
+    publisher: string;
+  };
+}
+
+type Env = Record<string, string | undefined>;
+
+function int(env: Env, key: string, fallback: number): number {
+  const raw = env[key];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) throw new Error(`Proměnná ${key} musí být číslo (je "${raw}")`);
+  return n;
+}
+
+function oneOf<T extends string>(env: Env, key: string, allowed: readonly T[], fallback: T): T {
+  const raw = env[key]?.trim();
+  if (!raw) return fallback;
+  if (!(allowed as readonly string[]).includes(raw)) {
+    throw new Error(`Proměnná ${key} musí být jedna z: ${allowed.join(", ")} (je "${raw}")`);
+  }
+  return raw as T;
+}
+
+export function loadConfig(env: Env = process.env): AppConfig {
+  const dataDir = path.resolve(env.DATA_DIR ?? "./data/runtime");
+  return {
+    port: int(env, "PORT", 3000),
+    dataDir,
+    seedDir: path.resolve(env.SEED_DIR ?? "./data/seed"),
+    outputDir: path.resolve(env.OUTPUT_DIR ?? path.join(dataDir, "output")),
+    scriptGenerator: oneOf(env, "SCRIPT_GENERATOR", ["auto", "claude", "template"] as const, "auto"),
+    fallbackOnError: (env.SCRIPT_FALLBACK_ON_ERROR ?? "true").toLowerCase() !== "false",
+    claude: {
+      model: env.CLAUDE_MODEL?.trim() || "claude-opus-5-5",
+      effort: oneOf(env, "CLAUDE_EFFORT", ["low", "medium", "high", "xhigh", "max"] as const, "medium"),
+      maxTokens: int(env, "CLAUDE_MAX_TOKENS", 32000),
+      hasCredentials: Boolean(env.ANTHROPIC_API_KEY?.trim() || env.ANTHROPIC_AUTH_TOKEN?.trim()),
+    },
+    economy: {
+      startingPoints: int(env, "STARTING_POINTS", 10),
+      participationReward: int(env, "PARTICIPATION_REWARD", 1),
+      winBonus: int(env, "WIN_BONUS", 2),
+      boostToTreasuryRate: int(env, "BOOST_TO_TREASURY_RATE", 1),
+    },
+    providers: {
+      audio: env.AUDIO_PROVIDER?.trim() || "stub",
+      visual: env.VISUAL_PROVIDER?.trim() || "stub",
+      renderer: env.RENDERER?.trim() || "stub",
+      publisher: env.PUBLISHER?.trim() || "stub",
+    },
+  };
+}

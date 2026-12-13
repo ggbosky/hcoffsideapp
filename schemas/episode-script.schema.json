@@ -1,0 +1,471 @@
+{
+  "$id": "episode-script.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "episodeNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "title": {
+      "type": "string"
+    },
+    "logline": {
+      "type": "string"
+    },
+    "synopsis": {
+      "type": "string"
+    },
+    "basedOn": {
+      "type": "object",
+      "properties": {
+        "roundId": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "winningOptionId": {
+          "type": "string",
+          "pattern": "^[A-D]$"
+        },
+        "winningLabel": {
+          "type": "string"
+        },
+        "resolutionMethod": {
+          "type": "string",
+          "enum": [
+            "majority",
+            "tie_break",
+            "fallback_quorum"
+          ]
+        }
+      },
+      "required": [
+        "roundId",
+        "question",
+        "winningOptionId",
+        "winningLabel",
+        "resolutionMethod"
+      ]
+    },
+    "generatedBy": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "template"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "generatedAt": {
+          "type": "string",
+          "description": "ISO 8601 datum a čas"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "inputTokens": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "outputTokens": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "inputTokens",
+                "outputTokens"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "model",
+        "generatedAt",
+        "note",
+        "usage"
+      ]
+    },
+    "cast": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+    },
+    "estimatedDurationSec": {
+      "type": "number"
+    },
+    "scenes": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sceneNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "locationId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "timeOfDay": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "day",
+              "evening",
+              "night"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "shots": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "shotNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "shotType": {
+                  "type": "string",
+                  "enum": [
+                    "establishing",
+                    "wide",
+                    "medium",
+                    "close-up",
+                    "extreme-close-up",
+                    "over-the-shoulder",
+                    "pov",
+                    "insert"
+                  ]
+                },
+                "durationSec": {
+                  "type": "number",
+                  "minimum": 1
+                },
+                "characters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "description": "Postavy v záběru"
+                },
+                "action": {
+                  "type": "string",
+                  "description": "Co se v záběru děje (akce, pohyb)"
+                },
+                "emotions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "characterId": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "emotion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "characterId",
+                      "emotion"
+                    ]
+                  }
+                },
+                "dialogue": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "characterId": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "emotion": {
+                        "type": "string"
+                      },
+                      "delivery": {
+                        "type": "string",
+                        "description": "Pokyn pro hlas/TTS: tempo, hlasitost, intonace"
+                      }
+                    },
+                    "required": [
+                      "characterId",
+                      "text",
+                      "emotion",
+                      "delivery"
+                    ]
+                  }
+                },
+                "soundNotes": {
+                  "type": "string",
+                  "description": "Hudba, ruchy, atmosféra"
+                },
+                "visualNotes": {
+                  "type": "string",
+                  "description": "Kompozice, pohyb kamery, klíčové pózy – podklad pro image prompt"
+                }
+              },
+              "required": [
+                "shotNumber",
+                "shotType",
+                "durationSec",
+                "characters",
+                "action",
+                "emotions",
+                "dialogue",
+                "soundNotes",
+                "visualNotes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sceneNumber",
+          "locationId",
+          "timeOfDay",
+          "summary",
+          "shots"
+        ]
+      }
+    },
+    "continuityNotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "worldFlags": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      },
+      "description": "Trvalé změny světa vyplývající z dílu"
+    },
+    "nextVote": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "options": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-D]$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "effects": {
+                "type": "object",
+                "properties": {
+                  "treasuryDelta": {
+                    "type": "number",
+                    "description": "Změna klubové kasy"
+                  },
+                  "setFlags": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "description": "Příznaky světa, které se nastaví"
+                  }
+                },
+                "required": [
+                  "treasuryDelta",
+                  "setFlags"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "description",
+              "effects"
+            ]
+          }
+        }
+      },
+      "required": [
+        "question",
+        "context",
+        "options"
+      ]
+    },
+    "nextRoundId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "qa": {
+      "type": "object",
+      "properties": {
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "warnings"
+      ]
+    },
+    "production": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "script_only",
+            "prepared",
+            "produced",
+            "published",
+            "failed"
+          ],
+          "description": "prepared = podklady připraveny (stuby), produced = video hotové, published = zveřejněno"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "audio",
+                  "visual",
+                  "render",
+                  "publish"
+                ]
+              },
+              "provider": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "skipped",
+                  "failed"
+                ]
+              },
+              "outputRef": {
+                "description": "Cesta/URL výstupu",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string",
+                "description": "ISO 8601 datum a čas"
+              }
+            },
+            "required": [
+              "stage",
+              "provider",
+              "status",
+              "outputRef",
+              "note",
+              "at"
+            ]
+          }
+        }
+      },
+      "required": [
+        "status",
+        "steps"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "episodeNumber",
+    "title",
+    "logline",
+    "synopsis",
+    "basedOn",
+    "generatedBy",
+    "cast",
+    "estimatedDurationSec",
+    "scenes",
+    "continuityNotes",
+    "worldFlags",
+    "nextVote",
+    "nextRoundId",
+    "qa",
+    "production"
+  ]
+}

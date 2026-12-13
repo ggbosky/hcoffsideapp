@@ -1,0 +1,37 @@
+{
+  "$id": "voters.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "displayName": {
+        "type": "string"
+      },
+      "points": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "votesCast": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "joinedAt": {
+        "type": "string",
+        "description": "ISO 8601 datum a čas"
+      }
+    },
+    "required": [
+      "id",
+      "displayName",
+      "points",
+      "votesCast",
+      "joinedAt"
+    ]
+  }
+}

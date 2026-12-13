@@ -1,0 +1,316 @@
+{
+  "$id": "world-state.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "series": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "logline": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "description": "Tón a žánr – pokyn pro scenáristu"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "description": "Jazyk dialogů, např. 'cs'"
+        },
+        "targetEpisodeLengthSec": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "logline",
+        "tone",
+        "audience",
+        "language",
+        "targetEpisodeLengthSec"
+      ]
+    },
+    "treasury": {
+      "type": "object",
+      "properties": {
+        "balance": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "description": "Název měny, např. 'puky'"
+        },
+        "ledger": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "description": "ISO 8601 datum a čas"
+              },
+              "delta": {
+                "type": "number"
+              },
+              "balanceAfter": {
+                "type": "number"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "episode": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "refId": {
+                "description": "Např. ID hlasovacího kola",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "delta",
+              "balanceAfter",
+              "reason",
+              "episode",
+              "refId"
+            ]
+          }
+        }
+      },
+      "required": [
+        "balance",
+        "currency",
+        "ledger"
+      ]
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "threshold": {
+            "type": "number",
+            "description": "Zůstatek kasy, při kterém se milník odemkne"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "reachedAtEpisode": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unlockFlag": {
+            "description": "Příznak světa nastavený na true po dosažení",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "threshold",
+          "reached",
+          "reachedAtEpisode",
+          "unlockFlag"
+        ]
+      }
+    },
+    "currentEpisode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Číslo posledního hotového dílu"
+    },
+    "locations": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visualNotes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "visualNotes"
+        ]
+      }
+    },
+    "flags": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "decisionHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "episode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "winningOptionId": {
+            "type": "string",
+            "pattern": "^[A-D]$"
+          },
+          "winningLabel": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "majority",
+              "tie_break",
+              "fallback_quorum"
+            ]
+          },
+          "totalWeight": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "decidedAt": {
+            "type": "string",
+            "description": "ISO 8601 datum a čas"
+          }
+        },
+        "required": [
+          "episode",
+          "roundId",
+          "question",
+          "winningOptionId",
+          "winningLabel",
+          "method",
+          "totalWeight",
+          "decidedAt"
+        ]
+      }
+    },
+    "storyLog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "episode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "episode",
+          "title",
+          "summary"
+        ]
+      }
+    },
+    "activeRoundId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "description": "ISO 8601 datum a čas"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "series",
+    "treasury",
+    "milestones",
+    "currentEpisode",
+    "locations",
+    "flags",
+    "decisionHistory",
+    "storyLog",
+    "activeRoundId",
+    "updatedAt"
+  ]
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "id": "round-ep002-seed",
+    "forEpisode": 2,
+    "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Má klub přestup přijmout?",
+    "context": "Kasa je skoro prázdná a nabídka by klub zachránila. Jenže Ivan je srdce týmu – a bez něj nebude kdo chytat.",
+    "options": [
+      {
+        "id": "A",
+        "label": "Odmítnout a uspořádat sbírku",
+        "description": "Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu.",
+        "effects": { "treasuryDelta": 15, "setFlags": { "ivan_v_klubu": true, "kral_urazen": true } }
+      },
+      {
+        "id": "B",
+        "label": "Prodat Ivana Zlatému Puku",
+        "description": "Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim.",
+        "effects": { "treasuryDelta": 150, "setFlags": { "ivan_v_klubu": false, "ivan_hraje_za": "zlaty-puk" } }
+      }
+    ],
+    "votes": [
+      { "voterId": "pepa-z-tribuny", "optionId": "A", "boost": 2, "weight": 3, "castAt": "2026-12-02T18:00:00.000Z" },
+      { "voterId": "hokejova-babicka", "optionId": "A", "boost": 0, "weight": 1, "castAt": "2026-12-02T18:05:00.000Z" },
+      { "voterId": "realista-77", "optionId": "B", "boost": 1, "weight": 2, "castAt": "2026-12-02T19:10:00.000Z" }
+    ],
+    "rules": { "quorumWeight": 3, "tieBreak": "fallback", "fallbackOptionId": "A", "maxBoostPerVote": 5 },
+    "status": "open",
+    "result": null,
+    "openedAt": "2026-12-01T10:00:00.000Z",
+    "closesAt": null,
+    "episodeId": null
+  }
+]

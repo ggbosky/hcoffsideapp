@@ -1,0 +1,163 @@
+{
+  "$id": "character.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "nickname": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "role": {
+      "type": "string",
+      "description": "Dramatická role: protagonist, antagonist, supporting, comic-relief, mascot…"
+    },
+    "description": {
+      "type": "string"
+    },
+    "personality": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "catchphrases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Co postava nikdy neudělá / neřekne – závazné pro generátor"
+    },
+    "canSpeak": {
+      "type": "boolean",
+      "description": "false = postava nemluví (jen zvuky/pantomima)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "absent",
+        "retired"
+      ]
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Typ vztahu, např. 'rival', 'kamarád', 'nadřízený'"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "characterId",
+          "kind",
+          "note"
+        ]
+      }
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "description": "Např. 'elevenlabs'; null = zatím nepřiřazeno",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "voiceId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "style": {
+          "type": "string",
+          "description": "Slovní popis hlasu pro casting / TTS prompt"
+        },
+        "language": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "voiceId",
+        "style",
+        "language"
+      ]
+    },
+    "visual": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "referenceImages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Cesty/URL referenčních obrázků (character sheet)"
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hex barvy postavy"
+        },
+        "styleNotes": {
+          "type": "string",
+          "description": "Popis vzhledu pro image prompt"
+        }
+      },
+      "required": [
+        "provider",
+        "referenceImages",
+        "palette",
+        "styleNotes"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "nickname",
+    "role",
+    "description",
+    "personality",
+    "catchphrases",
+    "constraints",
+    "canSpeak",
+    "status",
+    "relationships",
+    "voice",
+    "visual"
+  ]
+}

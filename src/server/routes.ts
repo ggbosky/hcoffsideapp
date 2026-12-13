@@ -1,0 +1,47 @@
+import { z } from "zod";
+import type { SeriesApp } from "../app";
+import { formatEpisodeMarkdown } from "../script-generator";
+import { raw, Router } from "./http";
+
+const GenerateBodySchema = z.object({ roundId: z.string().optional() });
+const SimulateBodySchema = z.object({ count: z.coerce.number().int().min(1).max(200).default(10) });
+
+export function buildRouter(app: SeriesApp): Router {
+  return new Router()
+    .get("/api/health", async () => ({ ok: true, generator: app.generator.mode }))
+    .get("/api/state", () => app.snapshot())
+    .get("/api/characters", () => app.getCharacters())
+
+    // Hlasování
+    .get("/api/rounds", () => app.listRounds())
+    .get("/api/rounds/:id", ({ params }) => app.getRound(params.id!))
+    .post("/api/rounds", ({ body }) => app.openRound(body as never))
+    .post("/api/rounds/:id/votes", ({ params, body }) => app.castVote(params.id!, body as never))
+    .post("/api/rounds/:id/close", ({ params }) => app.closeRound(params.id!))
+    .post("/api/rounds/:id/simulate", ({ params, body }) =>
+      app.simulateVotes(params.id!, SimulateBodySchema.parse(body).count),
+    )
+
+    // Díly
+    .get("/api/episodes", () => app.listEpisodes())
+    .get("/api/episodes/:id", ({ params }) => app.getEpisode(params.id!))
+    .get("/api/episodes/:id/markdown", async ({ params }) => {
+      const [ep, world, characters] = await Promise.all([
+        app.getEpisode(params.id!),
+        app.ctx.repo.getWorld(),
+        app.getCharacters(),
+      ]);
+      return raw("text/markdown; charset=utf-8", formatEpisodeMarkdown(ep, world, characters));
+    })
+    .post("/api/episodes/generate", ({ body }) => app.generateNextEpisode(GenerateBodySchema.parse(body)))
+    .post("/api/episodes/:id/produce", ({ params }) => app.produceEpisode(params.id!))
+
+    // Komunita
+    .get("/api/voters/:id", ({ params }) => app.getVoter(params.id!))
+
+    // Vývoj
+    .post("/api/reset", async () => {
+      await app.reset();
+      return { ok: true };
+    });
+}

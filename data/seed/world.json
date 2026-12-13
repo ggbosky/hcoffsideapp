@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "series": {
+    "id": "hc-offside",
+    "title": "HC Offside",
+    "logline": "Amatérský hokejový klub z malého města bojuje o přežití, čest a novou rolbu – a o každém zásadním kroku rozhoduje komunita fanoušků.",
+    "tone": "laskavá komedie se sportovním napětím, slapstick a malé městské intriky",
+    "audience": "rodiny a fanoušci hokeje, 10+",
+    "language": "cs",
+    "targetEpisodeLengthSec": 150
+  },
+  "treasury": {
+    "balance": 120,
+    "currency": "puků",
+    "ledger": [
+      {
+        "at": "2026-12-01T10:00:00.000Z",
+        "delta": 120,
+        "balanceAfter": 120,
+        "reason": "Počáteční stav kasy (výtěžek z tomboly)",
+        "episode": 1,
+        "refId": null
+      }
+    ]
+  },
+  "milestones": [
+    {
+      "id": "nove-dresy",
+      "title": "Nové dresy",
+      "description": "Tým konečně přestane hrát v dresech po dorostu z roku 1998.",
+      "threshold": 200,
+      "reached": false,
+      "reachedAtEpisode": null,
+      "unlockFlag": "nove_dresy"
+    },
+    {
+      "id": "nova-rolba",
+      "title": "Nová (použitá) rolba",
+      "description": "Stará rolba Božena odejde do zaslouženého důchodu.",
+      "threshold": 400,
+      "reached": false,
+      "reachedAtEpisode": null,
+      "unlockFlag": "nova_rolba"
+    },
+    {
+      "id": "turnaj-v-tatrach",
+      "title": "Zájezd na turnaj v Tatrách",
+      "description": "Celý klub vyrazí autobusem na prestižní turnaj amatérů.",
+      "threshold": 650,
+      "reached": false,
+      "reachedAtEpisode": null,
+      "unlockFlag": "turnaj_v_tatrach"
+    },
+    {
+      "id": "postup-do-krajske-ligy",
+      "title": "Postup do krajské ligy",
+      "description": "Klub splní licenční podmínky vyšší soutěže.",
+      "threshold": 1000,
+      "reached": false,
+      "reachedAtEpisode": null,
+      "unlockFlag": "krajska_liga"
+    }
+  ],
+  "currentEpisode": 1,
+  "locations": [
+    {
+      "id": "zimni-stadion",
+      "name": "Zimní stadion Dolní Lhota",
+      "description": "Oprýskaná hala z 60. let, kde v rohu kape ze střechy a ozvučení hraje jen polku.",
+      "visualNotes": "plechová klenutá hala, modré mantinely s vybledlými reklamami, zářivky, pára od úst"
+    },
+    {
+      "id": "satna",
+      "name": "Šatna domácích",
+      "description": "Úzká šatna s lavicemi, magnetickou taktickou tabulí a věčně rozbitou sprchou.",
+      "visualNotes": "dřevěné lavice, háčky s dresy, tabule s magnety, zelené kachličky"
+    },
+    {
+      "id": "hospoda-modra-cara",
+      "name": "Hospoda U Modré čáry",
+      "description": "Klubovna i štáb v jednom – tady se rozhoduje, slaví i truchlí.",
+      "visualNotes": "dřevěný obklad, fotky starých sestav na zdi, televize s hokejem, teplé světlo"
+    },
+    {
+      "id": "kontejner-klubu",
+      "name": "Kancelář klubu (kontejner)",
+      "description": "Stavební buňka za stadionem, kde pokladník hlídá kasu a šanony.",
+      "visualNotes": "stísněný interiér, šanony, stará kasička, kalendář s rolbou, přímotop"
+    },
+    {
+      "id": "stadion-zlaty-puk",
+      "name": "Aréna HC Zlatý Puk",
+      "description": "Nablýskaný stadion bohatého rivala z vedlejšího města.",
+      "visualNotes": "moderní aréna, LED obrazovky, zlaté akcenty, prázdné VIP lóže"
+    }
+  ],
+  "flags": {
+    "ivan_v_klubu": true,
+    "rolba_bozena_funguje": "napůl"
+  },
+  "decisionHistory": [],
+  "storyLog": [
+    {
+      "episode": 1,
+      "title": "Pilot: Puk je placatej",
+      "summary": "Trenér Bohouš zachrání klub před zánikem tombolou, Dáša se stane kapitánkou a rival Rudolf Král začne po HC Offside pokukovat. Na konci dílu Král nabídne za brankáře Ivana tučnou sumu."
+    }
+  ],
+  "activeRoundId": "round-ep002-seed",
+  "updatedAt": "2026-12-01T10:00:00.000Z"
+}

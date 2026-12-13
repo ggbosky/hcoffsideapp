@@ -1,0 +1,362 @@
+{
+  "id": "ep-002",
+  "episodeNumber": 2,
+  "title": "Odmítnout a uspořádat sbírku",
+  "logline": "Klub HC Offside se vyrovnává s rozhodnutím „Odmítnout a uspořádat sbírku“ a čelí novému dilematu.",
+  "synopsis": "Komunita rozhodla: Odmítnout a uspořádat sbírku. Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu. Do kasy přibylo 15 puků. Teď máme 135. Na konci dílu přichází nová zkouška: Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+  "basedOn": {
+    "roundId": "round-ep002-seed",
+    "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Má klub přestup přijmout?",
+    "winningOptionId": "A",
+    "winningLabel": "Odmítnout a uspořádat sbírku",
+    "resolutionMethod": "majority"
+  },
+  "generatedBy": {
+    "mode": "template",
+    "model": null,
+    "generatedAt": "2026-12-13T15:09:51.725Z",
+    "note": null,
+    "usage": null
+  },
+  "cast": [
+    "trener-bohous",
+    "kapitanka-dasa",
+    "pokladnik-mirek",
+    "maskot-offik",
+    "rival-kral"
+  ],
+  "estimatedDurationSec": 60,
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "morning",
+      "summary": "Klub se probouzí do dne, kdy se naplní rozhodnutí komunity: „Odmítnout a uspořádat sbírku“.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "establishing",
+          "durationSec": 5,
+          "characters": [],
+          "action": "Ranní záběr na lokaci. Je cítit, že dnes se něco změní.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Úvodní znělka, ranní ptáci, vzdálené škrábání bruslí.",
+          "visualNotes": "Široký celek, měkké ranní světlo, pomalý nájezd kamery."
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 8,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Bohouš a Dáša si čtou výsledek hlasování na mobilu.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "odhodlání"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "překvapení"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Tak je rozhodnuto: Odmítnout a uspořádat sbírku.",
+              "emotion": "odhodlání",
+              "delivery": "pevně, s krátkou pauzou před výsledkem"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Komunita mluvila jasně.",
+              "emotion": "překvapení",
+              "delivery": "rychle, napůl pro sebe"
+            }
+          ],
+          "soundNotes": "Tichý podkres, cinknutí notifikace.",
+          "visualNotes": "Dvojzáběr přes rameno na displej, výrazy v popředí."
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 4,
+          "characters": [
+            "trener-bohous"
+          ],
+          "action": "Bohouš se zhluboka nadechne.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Puk je kulatej… teda placatej, ale chápete.",
+              "emotion": "humor",
+              "delivery": "s typickou intonací postavy"
+            }
+          ],
+          "soundNotes": "Krátký hudební akcent.",
+          "visualNotes": "Detail tváře, lehký úsměv."
+        }
+      ]
+    },
+    {
+      "sceneNumber": 2,
+      "locationId": "satna",
+      "timeOfDay": "day",
+      "summary": "Rozhodnutí se projevuje naplno: Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 7,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa",
+            "pokladnik-mirek"
+          ],
+          "action": "Tým uvádí rozhodnutí do praxe. Ivan zůstává. Klub uspořádá sbírku mezi fanoušky, ale přijde o jistou výplatu.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Svižná hudba, ruch lidí, bouchání puků o mantinel.",
+          "visualNotes": "Celek s pohybem postav napříč záběrem, dynamická kamera."
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 7,
+          "characters": [
+            "pokladnik-mirek",
+            "trener-bohous"
+          ],
+          "action": "Mirek počítá na prstech a mračí se do sešitu.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "úleva"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "povzbuzení"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Do kasy přibylo 15 puků. Teď máme 135.",
+              "emotion": "úleva",
+              "delivery": "věcně, s důrazem na číslo"
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Tak vidíš, věci se hýbou.",
+              "emotion": "povzbuzení",
+              "delivery": "klidně"
+            }
+          ],
+          "soundNotes": "Šustění papíru, cvaknutí kalkulačky.",
+          "visualNotes": "Polocelek u stolu, sešit s čísly v popředí."
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "insert",
+          "durationSec": 4,
+          "characters": [
+            "maskot-offik"
+          ],
+          "action": "Offík reaguje pantomimou – přehnaně gestikuluje a sklidí potlesk.",
+          "emotions": [
+            {
+              "characterId": "maskot-offik",
+              "emotion": "nadšení"
+            }
+          ],
+          "dialogue": [],
+          "soundNotes": "Komické zvuky, potlesk.",
+          "visualNotes": "Vložený záběr, přehnaná póza, výrazné barvy."
+        }
+      ]
+    },
+    {
+      "sceneNumber": 3,
+      "locationId": "stadion-zlaty-puk",
+      "timeOfDay": "evening",
+      "summary": "Večerní porada: kam dál a co na to konkurence.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "medium",
+          "durationSec": 8,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Postavy sedí u stolu nad hrnky čaje.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "zamyšlení"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "optimismus"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Do cíle „Nové dresy“ nám chybí 65 puků.",
+              "emotion": "zamyšlení",
+              "delivery": "pomalu"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Dobře, tak to uděláme pořádně.",
+              "emotion": "optimismus",
+              "delivery": "s úsměvem"
+            }
+          ],
+          "soundNotes": "Tichá večerní atmosféra, cinkání lžiček.",
+          "visualNotes": "Teplé světlo lampy, kompozice u stolu."
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "over-the-shoulder",
+          "durationSec": 6,
+          "characters": [
+            "rival-kral",
+            "trener-bohous"
+          ],
+          "action": "Do dveří vejde Ruda s úsměvem, který nevěstí nic dobrého.",
+          "emotions": [
+            {
+              "characterId": "rival-kral",
+              "emotion": "povýšenost"
+            },
+            {
+              "characterId": "rival-kral",
+              "emotion": "škodolibost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "rival-kral",
+              "text": "Odmítnout a uspořádat sbírku? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
+              "emotion": "povýšenost",
+              "delivery": "líně, s úšklebkem"
+            },
+            {
+              "characterId": "rival-kral",
+              "text": "Já nevyhrávám. Já kupuju.",
+              "emotion": "škodolibost",
+              "delivery": "potichu, výhrůžně"
+            }
+          ],
+          "soundNotes": "Vrznutí dveří, temný hudební akord.",
+          "visualNotes": "Přes rameno hlavní postavy na protivníka ve dveřích, protisvětlo."
+        }
+      ]
+    },
+    {
+      "sceneNumber": 4,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "night",
+      "summary": "Cliffhanger: Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "medium",
+          "durationSec": 7,
+          "characters": [
+            "trener-bohous",
+            "pokladnik-mirek"
+          ],
+          "action": "Přijde nečekaná zpráva. Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "napětí"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "nejistota"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Rolba je zase porouchaná. Opravit ji, nebo zkusit led upravit ručně?",
+              "emotion": "napětí",
+              "delivery": "pomalu, důrazně"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Tohle nemůžeme rozhodnout sami.",
+              "emotion": "nejistota",
+              "delivery": "tiše"
+            }
+          ],
+          "soundNotes": "Narůstající napětí, tikot hodin.",
+          "visualNotes": "Polocelek, ostré stíny, noční modré světlo."
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "extreme-close-up",
+          "durationSec": 4,
+          "characters": [
+            "trener-bohous"
+          ],
+          "action": "Kamera najede na oči hlavní postavy. Střih do titulku HLASUJTE!",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Úder bubnu, ticho, znělka hlasování.",
+          "visualNotes": "Detail očí, rychlý zoom, na konci grafika s možnostmi A/B."
+        }
+      ]
+    }
+  ],
+  "continuityNotes": [
+    "Rozhodnutí „Odmítnout a uspořádat sbírku“ bylo uskutečněno.",
+    "Do kasy přibylo 15 puků. Teď máme 135."
+  ],
+  "worldFlags": {},
+  "nextVote": {
+    "question": "Rolba je zase porouchaná. Opravit ji, nebo zkusit led upravit ručně?",
+    "context": "Před důležitým zápasem stávkuje stará rolba a pan správce jen krčí rameny.",
+    "options": [
+      {
+        "id": "A",
+        "label": "Zaplatit opravu",
+        "description": "Drahé, ale led bude jako zrcadlo.",
+        "effects": {
+          "treasuryDelta": -40,
+          "setFlags": {}
+        }
+      },
+      {
+        "id": "B",
+        "label": "Celý tým s hadicí a koštětem",
+        "description": "Zadarmo, zato velmi zábavně a s nejistým výsledkem.",
+        "effects": {
+          "treasuryDelta": 0,
+          "setFlags": {}
+        }
+      }
+    ]
+  },
+  "nextRoundId": "round-ep003-mxlzclwx",
+  "qa": {
+    "warnings": []
+  },
+  "production": {
+    "status": "script_only",
+    "steps": []
+  }
+}

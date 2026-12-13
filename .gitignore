@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+# běhová data (kopie seed dat + vygenerované díly a výstupy)
+data/runtime/
+*.tmp
+.DS_Store

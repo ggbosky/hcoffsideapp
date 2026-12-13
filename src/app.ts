@@ -1,0 +1,151 @@
+import { loadConfig, type AppConfig } from "./config";
+import type { Character, EpisodeScript, Voter, VotingRound, WorldState } from "./domain";
+import { createProviders, type ProductionProviders } from "./integrations";
+import { generateNextEpisode } from "./pipeline/episode-pipeline";
+import { produceEpisode } from "./pipeline/production-pipeline";
+import { createScriptGenerator, TemplateScriptGenerator, type ScriptGenerator } from "./script-generator";
+import { Mutex } from "./shared/mutex";
+import { systemClock, type Clock, type ServiceContext } from "./shared/context";
+import { notFound } from "./shared/errors";
+import { JsonFileRepository } from "./storage/json-file-repository";
+import type { Repository } from "./storage/repository";
+import { castVote, closeRound, openRound, tallyVotes, type CastVoteInput, type OpenRoundInput } from "./voting";
+import { nextMilestone } from "./world-state";
+
+export interface AppOptions {
+  config?: AppConfig;
+  repo?: Repository;
+  clock?: Clock;
+  generator?: ScriptGenerator;
+  providers?: ProductionProviders;
+}
+
+export interface StateSnapshot {
+  world: WorldState;
+  characters: Character[];
+  activeRound: (VotingRound & { liveTally: ReturnType<typeof tallyVotes> }) | null;
+  nextMilestone: WorldState["milestones"][number] | null;
+  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production">[];
+  topVoters: Voter[];
+  generator: { mode: ScriptGenerator["mode"]; model: string | null };
+}
+
+/**
+ * Fasáda aplikace (composition root): skládá úložiště, služby a integrace.
+ * Server i CLI používají jen tuto třídu. Zápisové operace jsou serializované zámkem.
+ */
+export class SeriesApp {
+  readonly config: AppConfig;
+  readonly ctx: ServiceContext;
+  readonly generator: ScriptGenerator;
+  private readonly providers: ProductionProviders;
+  private readonly lock = new Mutex();
+
+  constructor(opts: AppOptions = {}) {
+    this.config = opts.config ?? loadConfig();
+    this.ctx = {
+      config: this.config,
+      repo: opts.repo ?? new JsonFileRepository(this.config.dataDir, this.config.seedDir),
+      clock: opts.clock ?? systemClock,
+    };
+    this.generator = opts.generator ?? createScriptGenerator(this.config);
+    this.providers = opts.providers ?? createProviders(this.config);
+  }
+
+  init(): Promise<void> {
+    return this.ctx.repo.init();
+  }
+
+  async snapshot(): Promise<StateSnapshot> {
+    const { repo } = this.ctx;
+    const [world, characters, episodes, voters] = await Promise.all([
+      repo.getWorld(),
+      repo.getCharacters(),
+      repo.listEpisodes(),
+      repo.getVoters(),
+    ]);
+    const active = world.activeRoundId ? await repo.getRound(world.activeRoundId) : null;
+    return {
+      world,
+      characters,
+      activeRound: active ? { ...active, liveTally: tallyVotes(active) } : null,
+      nextMilestone: nextMilestone(world),
+      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production }) => ({
+        id,
+        episodeNumber,
+        title,
+        logline,
+        generatedBy,
+        production,
+      })),
+      topVoters: [...voters].sort((a, b) => b.points - a.points).slice(0, 10),
+      generator: {
+        mode: this.generator.mode,
+        model: this.generator.mode === "claude" ? this.config.claude.model : null,
+      },
+    };
+  }
+
+  // ── čtení ──
+  listRounds() {
+    return this.ctx.repo.listRounds();
+  }
+  async getRound(id: string) {
+    const round = await this.ctx.repo.getRound(id);
+    if (!round) throw notFound(`Hlasovací kolo ${id}`);
+    return { ...round, liveTally: tallyVotes(round) };
+  }
+  listEpisodes() {
+    return this.ctx.repo.listEpisodes();
+  }
+  async getEpisode(id: string) {
+    const ep = await this.ctx.repo.getEpisode(id);
+    if (!ep) throw notFound(`Díl ${id}`);
+    return ep;
+  }
+  getCharacters() {
+    return this.ctx.repo.getCharacters();
+  }
+  async getVoter(id: string) {
+    const voter = (await this.ctx.repo.getVoters()).find((v) => v.id === id);
+    if (!voter) throw notFound(`Hlasující ${id}`);
+    return voter;
+  }
+
+  // ── zápisy (serializované) ──
+  castVote(roundId: string, input: CastVoteInput) {
+    return this.lock.run(() => castVote(this.ctx, roundId, input));
+  }
+  closeRound(roundId: string) {
+    return this.lock.run(() => closeRound(this.ctx, roundId));
+  }
+  openRound(input: OpenRoundInput) {
+    return this.lock.run(() => openRound(this.ctx, input));
+  }
+  generateNextEpisode(opts: { roundId?: string } = {}) {
+    const fallback =
+      this.config.fallbackOnError && this.generator.mode !== "template" ? new TemplateScriptGenerator() : null;
+    return this.lock.run(() => generateNextEpisode(this.ctx, { generator: this.generator, fallback }, opts));
+  }
+  produceEpisode(episodeId: string) {
+    return this.lock.run(() => produceEpisode(this.ctx, this.providers, episodeId));
+  }
+  reset() {
+    return this.lock.run(() => this.ctx.repo.reset());
+  }
+
+  /** Vývojový pomocník: odevzdá `count` náhodných hlasů od fiktivních fanoušků. */
+  async simulateVotes(roundId: string, count = 10) {
+    const round = await this.getRound(roundId);
+    const maxBoost = Math.min(3, round.rules.maxBoostPerVote);
+    for (let i = 0; i < count; i++) {
+      const option = round.options[Math.floor(Math.random() * round.options.length)]!;
+      await this.castVote(roundId, {
+        voterId: `fan-${Math.random().toString(36).slice(2, 8)}`,
+        optionId: option.id,
+        boost: Math.floor(Math.random() * (maxBoost + 1)),
+      });
+    }
+    return this.getRound(roundId);
+  }
+}
