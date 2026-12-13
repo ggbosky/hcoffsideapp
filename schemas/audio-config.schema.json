@@ -1,0 +1,231 @@
+{
+  "$id": "audio-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "timeline": {
+      "type": "object",
+      "properties": {
+        "pauseBetweenLinesSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pauza mezi replikami v jednom záběru"
+        },
+        "shotLeadInSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Ticho na začátku záběru před první replikou"
+        },
+        "shotTailSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Ticho po poslední replice záběru"
+        },
+        "minShotSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Minimální délka záběru s dialogem"
+        },
+        "respectScriptedShotDuration": {
+          "type": "boolean",
+          "description": "true = záběr trvá aspoň tak dlouho, jak předepsal scénář (durationSec); false = délku určí repliky"
+        },
+        "introTailSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pauza mezi úvodem vypravěče a první scénou"
+        },
+        "outroLeadSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pauza mezi poslední scénou a výzvou k hlasování"
+        }
+      },
+      "required": [
+        "pauseBetweenLinesSec",
+        "shotLeadInSec",
+        "shotTailSec",
+        "minShotSec",
+        "respectScriptedShotDuration",
+        "introTailSec",
+        "outroLeadSec"
+      ]
+    },
+    "narration": {
+      "type": "object",
+      "properties": {
+        "intro": {
+          "type": "boolean"
+        },
+        "outro": {
+          "type": "boolean"
+        },
+        "introTemplate": {
+          "type": "string",
+          "description": "Proměnné: {series} {number} {title} {logline}"
+        },
+        "outroTemplate": {
+          "type": "string",
+          "description": "Proměnné: {question} {options}"
+        }
+      },
+      "required": [
+        "intro",
+        "outro",
+        "introTemplate",
+        "outroTemplate"
+      ]
+    },
+    "music": {
+      "type": "object",
+      "properties": {
+        "themeLabel": {
+          "type": "string"
+        },
+        "gainDb": {
+          "type": "number"
+        },
+        "duckingGainDb": {
+          "type": "number",
+          "maximum": 0,
+          "description": "O kolik dB se hudba ztlumí pod mluveným slovem"
+        },
+        "attackSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "releaseSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fadeInSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fadeOutSec": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "themeLabel",
+        "gainDb",
+        "duckingGainDb",
+        "attackSec",
+        "releaseSec",
+        "fadeInSec",
+        "fadeOutSec"
+      ]
+    },
+    "sfx": {
+      "type": "object",
+      "properties": {
+        "gainDb": {
+          "type": "number"
+        },
+        "oneShotMaxSec": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "gainDb",
+        "oneShotMaxSec"
+      ]
+    },
+    "tts": {
+      "type": "object",
+      "properties": {
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "cache": {
+          "type": "boolean",
+          "description": "Znovu použít klipy se stejným textem a hlasem (šetří kredity)"
+        },
+        "elevenlabs": {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "type": "string"
+            },
+            "outputFormat": {
+              "type": "string",
+              "pattern": "^(wav|pcm)_\\d+$"
+            },
+            "timeoutSec": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "maxRetries": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          },
+          "required": [
+            "modelId",
+            "outputFormat",
+            "timeoutSec",
+            "maxRetries"
+          ]
+        },
+        "mock": {
+          "type": "object",
+          "properties": {
+            "sampleRate": {
+              "type": "integer",
+              "minimum": 8000,
+              "maximum": 48000
+            },
+            "charsPerSecond": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Odhad tempa řeči při rychlosti 1.0"
+            }
+          },
+          "required": [
+            "sampleRate",
+            "charsPerSecond"
+          ]
+        }
+      },
+      "required": [
+        "concurrency",
+        "cache",
+        "elevenlabs",
+        "mock"
+      ]
+    },
+    "export": {
+      "type": "object",
+      "properties": {
+        "sceneStems": {
+          "type": "boolean",
+          "description": "Uložit dialogovou stopu každé scény (scene-001.wav…)"
+        },
+        "fullMix": {
+          "type": "boolean",
+          "description": "Uložit celou dialogovou stopu dílu"
+        }
+      },
+      "required": [
+        "sceneStems",
+        "fullMix"
+      ]
+    }
+  },
+  "required": [
+    "timeline",
+    "narration",
+    "music",
+    "sfx",
+    "tts",
+    "export"
+  ]
+}

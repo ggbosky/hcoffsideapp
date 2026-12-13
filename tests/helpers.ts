@@ -4,13 +4,14 @@ import path from "node:path";
 import { SeriesApp } from "../src/app";
 import { loadConfig, type AppConfig } from "../src/config";
 import type { VoteOption, VotingRound, WorldState } from "../src/domain";
+import type { TTSProvider } from "../src/audio";
 import { TemplateScriptGenerator, type ScriptGenerator } from "../src/script-generator";
 
 export const SEED_DIR = path.resolve("data/seed");
 export const T0 = Date.parse("2026-12-10T12:00:00.000Z");
 
 /** Testovací instance nad dočasným adresářem, s ovladatelnými hodinami a offline generátorem. */
-export async function createTestApp(opts: { generator?: ScriptGenerator; config?: Partial<AppConfig> } = {}) {
+export async function createTestApp(opts: { generator?: ScriptGenerator; config?: Partial<AppConfig>; tts?: TTSProvider } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "hc-offside-test-"));
   const clock = { now: T0 };
   const config: AppConfig = {
@@ -24,6 +25,7 @@ export async function createTestApp(opts: { generator?: ScriptGenerator; config?
     config,
     clock: () => new Date((clock.now += 1000)), // každé volání posune čas o 1 s
     generator: opts.generator ?? new TemplateScriptGenerator(),
+    tts: opts.tts,
   });
   await app.init();
   return { app, dir, clock };

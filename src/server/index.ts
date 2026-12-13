@@ -1,5 +1,6 @@
-import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SeriesApp } from "../app";
@@ -14,6 +15,39 @@ const MIME: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
 };
+
+const MEDIA_MIME: Record<string, string> = { ".wav": "audio/wav", ".mp3": "audio/mpeg", ".json": "application/json; charset=utf-8" };
+
+/** Statické soubory z OUTPUT_DIR (jen audio a JSON), s podporou Range kvůli posouvání v přehrávači. */
+async function serveMedia(req: IncomingMessage, res: ServerResponse, root: string, rel: string) {
+  const file = path.resolve(root, decodeURIComponent(rel));
+  const mime = MEDIA_MIME[path.extname(file).toLowerCase()];
+  if (!file.startsWith(path.resolve(root) + path.sep) || !mime || file.includes(`${path.sep}.`)) {
+    return sendJson(res, 403, { error: { code: "forbidden", message: "Soubor nelze zpřístupnit." } });
+  }
+  const info = await stat(file).catch(() => null);
+  if (!info?.isFile()) return sendJson(res, 404, { error: { code: "not_found", message: "Soubor nenalezen." } });
+
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+  if (range && (range[1] || range[2])) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, info.size - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1;
+    if (start > end || start >= info.size) {
+      res.writeHead(416, { "content-range": `bytes */${info.size}` });
+      return res.end();
+    }
+    res.writeHead(206, {
+      "content-type": mime,
+      "content-length": end - start + 1,
+      "content-range": `bytes ${start}-${end}/${info.size}`,
+      "accept-ranges": "bytes",
+      "cache-control": "no-store",
+    });
+    return createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { "content-type": mime, "content-length": info.size, "accept-ranges": "bytes", "cache-control": "no-store" });
+  createReadStream(file).pipe(res);
+}
 
 export async function startServer(app = new SeriesApp()) {
   await app.init();
@@ -34,6 +68,9 @@ export async function startServer(app = new SeriesApp()) {
         return sendJson(res, 200, result);
       }
 
+      // Vygenerované audio a manifesty (OUTPUT_DIR) – pro přehrávač v dashboardu
+      if (url.pathname.startsWith("/media/")) return await serveMedia(req, res, app.config.outputDir, url.pathname.slice("/media/".length));
+
       // Statické soubory dashboardu
       const rel = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
       const file = path.resolve(PUBLIC_DIR, rel);
@@ -53,6 +90,7 @@ export async function startServer(app = new SeriesApp()) {
     app.generator.mode === "claude" ? `Claude (${app.config.claude.model}, effort ${app.config.claude.effort})` : "šablona (offline)";
   console.log(`▶ Dashboard: http://localhost:${app.config.port}`);
   console.log(`  Generátor scénářů: ${genInfo}`);
+  console.log(`  Zvukové studio: ${app.tts.silent ? "mock (tiché klipy, offline)" : `${app.tts.name} (${app.config.audio.tts.elevenlabs.modelId})`}`);
   console.log(`  Data: ${app.config.dataDir}`);
   console.log(
     app.config.autoCloseCheckSec > 0

@@ -5,17 +5,55 @@
     "nickname": "Bohouš",
     "role": "protagonist",
     "description": "Trenér a duše klubu, bývalý obránce, který kdysi skoro hrál ligu. Klub drží pohromadě silou vůle a termoskou čaje s rumem.",
-    "personality": ["prchlivý", "sentimentální", "pověrčivý", "nekonečně loajální"],
-    "catchphrases": ["Puk je kulatej… teda placatej, ale chápete.", "Za mě se hrálo bez helmy a s rozumem!", "Klid, hoši, máme plán. Já ho jen ještě nevymyslel."],
-    "constraints": ["nikdy nenadává sprostě", "nikdy nevzdá zápas", "nikdy nezradí hráče kvůli penězům bez vnitřního boje"],
+    "personality": [
+      "prchlivý",
+      "sentimentální",
+      "pověrčivý",
+      "nekonečně loajální"
+    ],
+    "catchphrases": [
+      "Puk je kulatej… teda placatej, ale chápete.",
+      "Za mě se hrálo bez helmy a s rozumem!",
+      "Klid, hoši, máme plán. Já ho jen ještě nevymyslel."
+    ],
+    "constraints": [
+      "nikdy nenadává sprostě",
+      "nikdy nevzdá zápas",
+      "nikdy nezradí hráče kvůli penězům bez vnitřního boje"
+    ],
     "canSpeak": true,
     "status": "active",
     "relationships": [
-      { "characterId": "rival-kral", "kind": "rival", "note": "spolu hráli v dorostu, Král mu přebral holku i místo v sestavě" },
-      { "characterId": "kapitanka-dasa", "kind": "mentor", "note": "věří jí víc než sám sobě" }
+      {
+        "characterId": "rival-kral",
+        "kind": "rival",
+        "note": "spolu hráli v dorostu, Král mu přebral holku i místo v sestavě"
+      },
+      {
+        "characterId": "kapitanka-dasa",
+        "kind": "mentor",
+        "note": "věří jí víc než sám sobě"
+      }
     ],
-    "voice": { "provider": null, "voiceId": null, "style": "chraplavý baryton, kolem šedesátky, rychle se rozohní", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#1d3557", "#e63946"], "styleNotes": "statný muž kolem 60, šedý knír, klubová šusťáková bunda, píšťalka na krku, termoska" }
+    "voice": {
+      "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+      "description": "chraplavý baryton, kolem šedesátky, rychle se rozohní",
+      "language": "cs",
+      "speed": 1.05,
+      "stability": 0.35,
+      "similarityBoost": 0.8,
+      "styleExaggeration": 0.3,
+      "deliveryNotes": "Energie trenéra na střídačce; v emocích zrychluje, na konci vět klesá."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#1d3557",
+        "#e63946"
+      ],
+      "styleNotes": "statný muž kolem 60, šedý knír, klubová šusťáková bunda, píšťalka na krku, termoska"
+    }
   },
   {
     "id": "brankar-ivan",
@@ -23,14 +61,48 @@
     "nickname": "Zeď",
     "role": "supporting",
     "description": "Flegmatický brankář a filozof, přes den hlídač v zahradnictví. Chytá jako zeď, mluví jako věštec.",
-    "personality": ["flegmatický", "hloubavý", "nečekaně vtipný"],
-    "catchphrases": ["Puk taky jednou dopadne.", "Nejsem zeď. Jsem rozhodnutí.", "Hm."],
-    "constraints": ["mluví málo, v krátkých větách", "nikdy nekřičí"],
+    "personality": [
+      "flegmatický",
+      "hloubavý",
+      "nečekaně vtipný"
+    ],
+    "catchphrases": [
+      "Puk taky jednou dopadne.",
+      "Nejsem zeď. Jsem rozhodnutí.",
+      "Hm."
+    ],
+    "constraints": [
+      "mluví málo, v krátkých větách",
+      "nikdy nekřičí"
+    ],
     "canSpeak": true,
     "status": "active",
-    "relationships": [{ "characterId": "maskot-offik", "kind": "kamarád", "note": "jediný, komu maskot svěřuje tajemství" }],
-    "voice": { "provider": null, "voiceId": null, "style": "hluboký, pomalý, klidný hlas", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#2a9d8f", "#264653"], "styleNotes": "vysoký mohutný muž kolem 35, vousy, brankářská výstroj, maska s nakresleným cihlovým vzorem" }
+    "relationships": [
+      {
+        "characterId": "maskot-offik",
+        "kind": "kamarád",
+        "note": "jediný, komu maskot svěřuje tajemství"
+      }
+    ],
+    "voice": {
+      "voiceId": "pNInz6obpgDQGcFmaJgB",
+      "description": "hluboký, pomalý, klidný hlas",
+      "language": "cs",
+      "speed": 0.85,
+      "stability": 0.75,
+      "similarityBoost": 0.75,
+      "styleExaggeration": 0.0,
+      "deliveryNotes": "Krátké věty, dlouhé pauzy, nikdy nekřičí."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#2a9d8f",
+        "#264653"
+      ],
+      "styleNotes": "vysoký mohutný muž kolem 35, vousy, brankářská výstroj, maska s nakresleným cihlovým vzorem"
+    }
   },
   {
     "id": "kapitanka-dasa",
@@ -38,14 +110,49 @@
     "nickname": "Dáša",
     "role": "protagonist",
     "description": "Kapitánka a nejrychlejší bruslařka týmu. Vede klub do moderní doby, i když se tomu klub brání.",
-    "personality": ["ambiciózní", "férová", "netrpělivá", "organizátorka"],
-    "catchphrases": ["Dobře, tak to uděláme pořádně.", "Kdo nebruslí, ten fandí!", "Na tohle mám tabulku."],
-    "constraints": ["nikdy nepodvádí", "nikdy neztrácí víru v tým"],
+    "personality": [
+      "ambiciózní",
+      "férová",
+      "netrpělivá",
+      "organizátorka"
+    ],
+    "catchphrases": [
+      "Dobře, tak to uděláme pořádně.",
+      "Kdo nebruslí, ten fandí!",
+      "Na tohle mám tabulku."
+    ],
+    "constraints": [
+      "nikdy nepodvádí",
+      "nikdy neztrácí víru v tým"
+    ],
     "canSpeak": true,
     "status": "active",
-    "relationships": [{ "characterId": "pokladnik-mirek", "kind": "spojenec", "note": "společně se snaží dostat kasu do plusu" }],
-    "voice": { "provider": null, "voiceId": null, "style": "energický alt, rychlé tempo, sebevědomá", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#f4a261", "#1d3557"], "styleNotes": "žena kolem 28, culík, kapitánské C na dresu, chytré hodinky, odhodlaný pohled" }
+    "relationships": [
+      {
+        "characterId": "pokladnik-mirek",
+        "kind": "spojenec",
+        "note": "společně se snaží dostat kasu do plusu"
+      }
+    ],
+    "voice": {
+      "voiceId": "XB0fDUnXU5powFXDhCwa",
+      "description": "energický alt, rychlé tempo, sebevědomá",
+      "language": "cs",
+      "speed": 1.1,
+      "stability": 0.4,
+      "similarityBoost": 0.8,
+      "styleExaggeration": 0.25,
+      "deliveryNotes": "Velitelský tón, rázná artikulace."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#f4a261",
+        "#1d3557"
+      ],
+      "styleNotes": "žena kolem 28, culík, kapitánské C na dresu, chytré hodinky, odhodlaný pohled"
+    }
   },
   {
     "id": "pokladnik-mirek",
@@ -53,14 +160,48 @@
     "nickname": "Mirek",
     "role": "comic-relief",
     "description": "Pokladník klubu, účetní v důchodu. Každou korunu otočí třikrát a ke každému výdaji má tabulku rizik.",
-    "personality": ["úzkostlivý", "pedantský", "dobrosrdečný"],
-    "catchphrases": ["To nám kasa nedovolí.", "Mám to tady černé na bílém.", "Kdo platí, ten… no, většinou já."],
-    "constraints": ["nikdy neschválí výdaj bez kvitance", "nikdy nelže o stavu kasy"],
+    "personality": [
+      "úzkostlivý",
+      "pedantský",
+      "dobrosrdečný"
+    ],
+    "catchphrases": [
+      "To nám kasa nedovolí.",
+      "Mám to tady černé na bílém.",
+      "Kdo platí, ten… no, většinou já."
+    ],
+    "constraints": [
+      "nikdy neschválí výdaj bez kvitance",
+      "nikdy nelže o stavu kasy"
+    ],
     "canSpeak": true,
     "status": "active",
-    "relationships": [{ "characterId": "trener-bohous", "kind": "věčný spor", "note": "Bohouš utrácí, Mirek škrtá" }],
-    "voice": { "provider": null, "voiceId": null, "style": "vyšší nosový hlas, opatrné tempo, občas panika", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#8d99ae", "#edf2f4"], "styleNotes": "drobný muž kolem 70, brýle na řetízku, vesta, kalkulačka v ruce, šanon pod paží" }
+    "relationships": [
+      {
+        "characterId": "trener-bohous",
+        "kind": "věčný spor",
+        "note": "Bohouš utrácí, Mirek škrtá"
+      }
+    ],
+    "voice": {
+      "voiceId": "onwK4e9ZLuTAKqWW03F9",
+      "description": "vyšší nosový hlas, opatrné tempo, občas panika",
+      "language": "cs",
+      "speed": 0.95,
+      "stability": 0.45,
+      "similarityBoost": 0.75,
+      "styleExaggeration": 0.2,
+      "deliveryNotes": "Při číslech zpomalí, při panice přeskakuje hlas."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#8d99ae",
+        "#edf2f4"
+      ],
+      "styleNotes": "drobný muž kolem 70, brýle na řetízku, vesta, kalkulačka v ruce, šanon pod paží"
+    }
   },
   {
     "id": "spravce-haluska",
@@ -68,14 +209,41 @@
     "nickname": null,
     "role": "supporting",
     "description": "Správce stadionu a jediný člověk, který rozumí rolbě Boženě. Morous se zlatým srdcem.",
-    "personality": ["mrzutý", "šikovný", "tajně romantik"],
-    "catchphrases": ["Božena dneska nechce.", "To jsem opravoval drátem už v osmdesátým.", "Po ledě se nechodí!"],
-    "constraints": ["nikdy nedovolí nikomu jinému řídit rolbu"],
+    "personality": [
+      "mrzutý",
+      "šikovný",
+      "tajně romantik"
+    ],
+    "catchphrases": [
+      "Božena dneska nechce.",
+      "To jsem opravoval drátem už v osmdesátým.",
+      "Po ledě se nechodí!"
+    ],
+    "constraints": [
+      "nikdy nedovolí nikomu jinému řídit rolbu"
+    ],
     "canSpeak": true,
     "status": "active",
     "relationships": [],
-    "voice": { "provider": null, "voiceId": null, "style": "bručivý bas, mluví z koutku úst", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#6c584c", "#adc178"], "styleNotes": "muž kolem 55, montérky, beranice, francouzák v kapse, věčně zamračený" }
+    "voice": {
+      "voiceId": "pqHfZKP75CyOlpY2L3Fh",
+      "description": "bručivý bas, mluví z koutku úst",
+      "language": "cs",
+      "speed": 0.9,
+      "stability": 0.6,
+      "similarityBoost": 0.75,
+      "styleExaggeration": 0.1,
+      "deliveryNotes": "Bručí, polyká koncovky."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#6c584c",
+        "#adc178"
+      ],
+      "styleNotes": "muž kolem 55, montérky, beranice, francouzák v kapse, věčně zamračený"
+    }
   },
   {
     "id": "rival-kral",
@@ -83,14 +251,49 @@
     "nickname": "Ruda",
     "role": "antagonist",
     "description": "Majitel bohatého klubu HC Zlatý Puk a podnikatel v solárních panelech. Chce mít všechno – včetně HC Offside.",
-    "personality": ["arogantní", "vychytralý", "ješitný", "občas překvapivě lidský"],
-    "catchphrases": ["Všechno má svou cenu. I vaše hrdost.", "Zlato se nedrolí.", "Já nevyhrávám. Já kupuju."],
-    "constraints": ["nikdy nepoužije násilí", "nikdy nepřizná, že mu na Bohoušovi záleží"],
+    "personality": [
+      "arogantní",
+      "vychytralý",
+      "ješitný",
+      "občas překvapivě lidský"
+    ],
+    "catchphrases": [
+      "Všechno má svou cenu. I vaše hrdost.",
+      "Zlato se nedrolí.",
+      "Já nevyhrávám. Já kupuju."
+    ],
+    "constraints": [
+      "nikdy nepoužije násilí",
+      "nikdy nepřizná, že mu na Bohoušovi záleží"
+    ],
     "canSpeak": true,
     "status": "active",
-    "relationships": [{ "characterId": "trener-bohous", "kind": "rival", "note": "dávná křivda z dorostu" }],
-    "voice": { "provider": null, "voiceId": null, "style": "uhlazený, lehce nosový, pomalý a sebejistý", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#d4af37", "#000000"], "styleNotes": "muž kolem 60, perfektní účes, kašmírový kabát, zlatý prsten s pukem, sluneční brýle i v hale" }
+    "relationships": [
+      {
+        "characterId": "trener-bohous",
+        "kind": "rival",
+        "note": "dávná křivda z dorostu"
+      }
+    ],
+    "voice": {
+      "voiceId": "nPczCjzI2devNBz1zQrb",
+      "description": "uhlazený, lehce nosový, pomalý a sebejistý",
+      "language": "cs",
+      "speed": 0.92,
+      "stability": 0.65,
+      "similarityBoost": 0.8,
+      "styleExaggeration": 0.15,
+      "deliveryNotes": "Úsměv v hlase, povýšené pauzy."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#d4af37",
+        "#000000"
+      ],
+      "styleNotes": "muž kolem 60, perfektní účes, kašmírový kabát, zlatý prsten s pukem, sluneční brýle i v hale"
+    }
   },
   {
     "id": "maskot-offik",
@@ -98,13 +301,44 @@
     "nickname": null,
     "role": "mascot",
     "description": "Klubový maskot – bobr v dresu HC Offside. Kdo je uvnitř, ví jen Ivan.",
-    "personality": ["hravý", "akční", "nešikovný", "srdcař"],
+    "personality": [
+      "hravý",
+      "akční",
+      "nešikovný",
+      "srdcař"
+    ],
     "catchphrases": [],
-    "constraints": ["NIKDY nemluví – jen pantomima, gesta a zvuky (pískání, bouchání ocasem)", "nikdy nesundá hlavu kostýmu"],
+    "constraints": [
+      "NIKDY nemluví – jen pantomima, gesta a zvuky (pískání, bouchání ocasem)",
+      "nikdy nesundá hlavu kostýmu"
+    ],
     "canSpeak": false,
     "status": "active",
-    "relationships": [{ "characterId": "brankar-ivan", "kind": "kamarád", "note": "Ivan ho jediný chápe" }],
-    "voice": { "provider": null, "voiceId": null, "style": "jen zvuky: pískání, chrochtání, plácání ocasem", "language": "cs" },
-    "visual": { "provider": null, "referenceImages": [], "palette": ["#8b5a2b", "#1d3557"], "styleNotes": "plyšový bobr v nadměrném dresu s číslem 0, velké zuby, plochý ocas jako hokejka" }
+    "relationships": [
+      {
+        "characterId": "brankar-ivan",
+        "kind": "kamarád",
+        "note": "Ivan ho jediný chápe"
+      }
+    ],
+    "voice": {
+      "voiceId": null,
+      "description": "jen zvuky: pískání, chrochtání, plácání ocasem",
+      "language": "cs",
+      "speed": 1.0,
+      "stability": 0.5,
+      "similarityBoost": 0.75,
+      "styleExaggeration": 0.0,
+      "deliveryNotes": "Nemluví – zvuky řeší SFX, ne TTS."
+    },
+    "visual": {
+      "provider": null,
+      "referenceImages": [],
+      "palette": [
+        "#8b5a2b",
+        "#1d3557"
+      ],
+      "styleNotes": "plyšový bobr v nadměrném dresu s číslem 0, velké zuby, plochý ocas jako hokejka"
+    }
   }
 ]

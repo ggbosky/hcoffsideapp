@@ -7,13 +7,21 @@ export const RelationshipSchema = z.object({
   note: z.string(),
 });
 
-/** Zástupná pole pro budoucí TTS – vyplní modul `audio`. */
+/**
+ * Hlasový profil (Voice Registry) – podle něj modul `audio` namlouvá repliky.
+ * Číselné parametry odpovídají nastavení ElevenLabs; mock provider z nich bere tempo.
+ */
 export const VoiceProfileSchema = z.object({
-  provider: z.string().nullable().describe("Např. 'elevenlabs'; null = zatím nepřiřazeno"),
-  voiceId: z.string().nullable(),
-  style: z.string().describe("Slovní popis hlasu pro casting / TTS prompt"),
-  language: z.string(),
+  voiceId: z.string().nullable().describe("ID hlasu u TTS poskytovatele (ElevenLabs); null = zatím neobsazeno"),
+  description: z.string().describe("Slovní popis hlasu pro casting"),
+  language: z.string().describe("Jazyk hlasu (ISO 639-1), např. 'cs'"),
+  speed: z.number().min(0.7).max(1.2).default(1).describe("Rychlost řeči (1 = normální)"),
+  stability: z.number().min(0).max(1).default(0.5).describe("Stabilita: nízká = expresivní, vysoká = vyrovnaný projev"),
+  similarityBoost: z.number().min(0).max(1).default(0.75).describe("Věrnost původnímu hlasu"),
+  styleExaggeration: z.number().min(0).max(1).default(0).describe("Zesílení stylu/emocí (zvyšuje latenci)"),
+  deliveryNotes: z.string().default("").describe("Poznámka k projevu pro režii/casting"),
 });
+export type VoiceProfile = z.infer<typeof VoiceProfileSchema>;
 
 /** Zástupná pole pro budoucí generování obrazu – vyplní modul `visual`. */
 export const VisualProfileSchema = z.object({

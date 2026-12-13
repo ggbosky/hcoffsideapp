@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
 
 // Načti .env, pokud existuje (Node >= 22, bez externí závislosti). Existující proměnné se nepřepisují.
@@ -26,8 +27,14 @@ export interface AppConfig {
   economy: EconomyConfig;
   /** Jak často server kontroluje kola po termínu (s); 0 = automatické uzavírání vypnuto. */
   autoCloseCheckSec: number;
+  /** Zvukové studio z config/audio.json (cesta: AUDIO_CONFIG). */
+  audio: AudioConfig;
+  tts: {
+    /** auto = ElevenLabs, je-li klíč; jinak mock (tiché klipy). */
+    provider: "auto" | "elevenlabs" | "mock";
+    elevenLabsApiKey: string | null;
+  };
   providers: {
-    audio: string;
     visual: string;
     renderer: string;
     publisher: string;
@@ -70,8 +77,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     economy: loadEconomyConfig(path.resolve(env.ECONOMY_CONFIG ?? "./config/economy.json")),
     autoCloseCheckSec: int(env, "AUTO_CLOSE_CHECK_SEC", 60),
+    audio: loadAudioConfig(path.resolve(env.AUDIO_CONFIG ?? "./config/audio.json")),
+    tts: {
+      provider: oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "mock"] as const, "auto"),
+      elevenLabsApiKey: env.ELEVENLABS_API_KEY?.trim() || null,
+    },
     providers: {
-      audio: env.AUDIO_PROVIDER?.trim() || "stub",
       visual: env.VISUAL_PROVIDER?.trim() || "stub",
       renderer: env.RENDERER?.trim() || "stub",
       publisher: env.PUBLISHER?.trim() || "stub",

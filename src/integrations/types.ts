@@ -1,3 +1,4 @@
+import type { AudioManifest } from "../audio/manifest";
 import type { Character, EpisodeScript, WorldState } from "../domain";
 
 /*
@@ -12,7 +13,7 @@ export interface ProductionContext {
   episode: EpisodeScript;
   world: WorldState;
   characters: Character[];
-  /** Adresář pro výstupy tohoto dílu (např. data/runtime/output/ep-002). */
+  /** Adresář pro výstupy tohoto dílu (např. data/runtime/output/episodes/ep-002). */
   outputDir: string;
   now: string;
 }
@@ -24,26 +25,10 @@ interface StageResultBase {
   note: string;
 }
 
-// ── audio (TTS) ──────────────────────────────────────────────────────────────
-export interface AudioCue {
-  sceneNumber: number;
-  shotNumber: number;
-  lineIndex: number;
-  characterId: string;
-  text: string;
-  emotion: string;
-  delivery: string;
-  voice: Character["voice"] | null;
-  estimatedDurationSec: number;
-  /** Cesta k vygenerovanému audio souboru (null u stubu). */
-  audioFile: string | null;
-}
+// ── audio ────────────────────────────────────────────────────────────────────
+// Zvuk vyrábí modul `src/audio` (zvukové studio). Do dalších fází jde jeho manifest.
 export interface AudioResult extends StageResultBase {
-  cues: AudioCue[];
-}
-export interface AudioProvider {
-  readonly name: string;
-  synthesizeEpisode(ctx: ProductionContext): Promise<AudioResult>;
+  manifest: AudioManifest;
 }
 
 // ── visual (obrázky / animace) ───────────────────────────────────────────────
@@ -85,7 +70,6 @@ export interface Publisher {
 }
 
 export interface ProductionProviders {
-  audio: AudioProvider;
   visual: VisualProvider;
   renderer: Renderer;
   publisher: Publisher;

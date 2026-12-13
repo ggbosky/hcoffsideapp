@@ -31,7 +31,11 @@ export class StubVisualProvider implements VisualProvider {
           prompt,
           negativePrompt: "text, watermark, deformované ruce, realistická fotografie",
           referenceImages: chars.flatMap((c) => c.visual.referenceImages),
-          durationSec: shot.durationSec,
+          // Po namluvení platí přesná délka záběru z časové osy audia.
+          durationSec:
+            shot.startTimeSeconds !== undefined && shot.endTimeSeconds !== undefined
+              ? Math.round((shot.endTimeSeconds - shot.startTimeSeconds) * 1000) / 1000
+              : shot.durationSec,
           imageFile: null,
           clipFile: null,
         });

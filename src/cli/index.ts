@@ -1,6 +1,6 @@
 import { ZodError, z } from "zod";
 import { SeriesApp } from "../app";
-import type { RoundEvaluation } from "../domain";
+import type { EpisodeScript, RoundEvaluation } from "../domain";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
 import type { CloseVotingRoundResult } from "../voting";
@@ -17,7 +17,8 @@ Použití: npm run cli -- <příkaz> [argumenty]
   close                           Uzavře aktivní kolo, vyhodnotí ho, vygeneruje díl a založí další kolo
   tick                            Totéž, ale jen pokud aktivnímu kolu vypršel čas (pro cron)
   show [episodeId]                Vypíše scénář dílu (výchozí poslední) jako Markdown
-  produce [episodeId]             Spustí postprodukční stuby (audio/visual/render/publish)
+  audio [episodeId]               Vygeneruje audio pro epizodu (TTS → stopáž → časová osa → audio-manifest.json)
+  produce [episodeId]             Postprodukce: audio (není-li) → obraz → render → publikace (stuby)
   reset                           Obnoví běhová data ze seed dat
 `;
 
@@ -96,7 +97,10 @@ async function main(argv: string[]) {
       }
       if (s.episodes.length) {
         console.log("\n🎬 Díly:");
-        for (const e of s.episodes) console.log(`   ${e.id}  ${e.title}  [${e.generatedBy.mode}, ${e.production.status}]`);
+        for (const e of s.episodes) {
+          const audio = e.audio ? `🎙 ${clock(e.audio.totalDurationSeconds)}${e.audio.silent ? " mock" : ""}` : "🎙 bez audia";
+          console.log(`   ${e.id}  ${e.title}  [${e.generatedBy.mode}, ${e.production.status}, ${audio}]`);
+        }
       }
       if (w.decisionHistory.length) {
         console.log("\n📜 Historie rozhodnutí:");
@@ -160,6 +164,24 @@ async function main(argv: string[]) {
       return;
     }
 
+    case "audio": {
+      const id = args[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
+      const mode = app.tts.silent ? "mock – tiché klipy" : `${app.tts.name}, ${app.config.audio.tts.elevenlabs.modelId}`;
+      console.log(`🎙  Namlouvám ${id} (${mode})…`);
+      let last = -1;
+      const ep = await app.generateEpisodeAudio(id, {
+        onProgress: (done, total) => {
+          const pct = Math.floor((done / total) * 10);
+          if (pct !== last && process.stdout.isTTY) process.stdout.write(`\r   ${bar(done, total, 20)} ${done}/${total} klipů`);
+          last = pct;
+        },
+      });
+      if (process.stdout.isTTY) process.stdout.write("\n");
+      printAudio(ep);
+      return;
+    }
+
     case "produce": {
       const id = args[0] ?? (await app.listEpisodes()).at(-1)?.id;
       if (!id) throw new AppError("Zatím žádný díl.");
@@ -179,6 +201,30 @@ async function main(argv: string[]) {
       console.log(HELP);
       process.exitCode = 1;
   }
+}
+
+const clock = (sec: number) => {
+  const ms = Math.round(sec * 1000);
+  return `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`;
+};
+
+function printAudio(ep: EpisodeScript) {
+  const a = ep.audio!;
+  const pct = Math.round((a.totalDurationSeconds / a.targetDurationSeconds) * 100);
+  console.log(`✔ Audio ${ep.id} „${ep.title}“ – ${a.provider}${a.silent ? " (tiché klipy)" : ""}, ${a.sampleRate} Hz`);
+  console.log(`   Stopáž ${clock(a.totalDurationSeconds)} / cíl ${clock(a.targetDurationSeconds)}  ${bar(a.totalDurationSeconds, a.targetDurationSeconds, 20)} ${pct} %`);
+  console.log(`   Repliky: ${a.lines} (z cache ${a.cachedLines}), pauza mezi replikami ${a.pauseBetweenLinesSec} s`);
+  for (const n of a.narration) console.log(`   🎤 ${n.kind === "intro" ? "úvod " : "výzva"}  ${clock(n.startTimeSeconds)}  ${n.durationSeconds.toFixed(2)} s  „${n.text}“`);
+  console.log("");
+  console.log("   scéna  začátek     délka    záběry  repliky  stopa");
+  for (const s of ep.scenes) {
+    const lines = s.shots.reduce((n, sh) => n + sh.dialogue.filter((d) => d.audioFilePath).length, 0);
+    console.log(
+      `   ${String(s.sceneNumber).padStart(5)}  ${clock(s.startTimeSeconds ?? 0).padStart(9)}  ${(s.durationSeconds ?? 0).toFixed(2).padStart(7)} s  ${String(s.shots.length).padStart(6)}  ${String(lines).padStart(7)}  ${s.audioFilePath ?? "–"}`,
+    );
+  }
+  console.log(`\n   Manifest: ${a.manifestPath}${a.fullMixPath ? `\n   Celá stopa: ${a.fullMixPath}` : ""}`);
+  for (const w of a.warnings) console.log(`   ⚠ ${w}`);
 }
 
 async function activeRoundId(app: SeriesApp): Promise<string> {

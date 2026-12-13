@@ -1,5 +1,8 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { z } from "zod";
 import type { SeriesApp } from "../app";
+import { AppError } from "../shared/errors";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { raw, Router } from "./http";
 
@@ -38,6 +41,12 @@ export function buildRouter(app: SeriesApp): Router {
       return raw("text/markdown; charset=utf-8", formatEpisodeMarkdown(ep, world, characters));
     })
     .post("/api/episodes/generate", ({ body }) => app.closeRoundAndGenerate(GenerateBodySchema.parse(body)))
+    .post("/api/episodes/:id/audio", ({ params }) => app.generateEpisodeAudio(params.id!))
+    .get("/api/episodes/:id/audio-manifest", async ({ params }) => {
+      const ep = await app.getEpisode(params.id!);
+      if (!ep.audio) throw new AppError(`Díl ${ep.id} zatím nemá audio.`, 404, "audio_missing");
+      return JSON.parse(await readFile(path.join(app.config.outputDir, ep.audio.manifestPath), "utf8"));
+    })
     .post("/api/episodes/:id/produce", ({ params }) => app.produceEpisode(params.id!))
 
     // Komunita

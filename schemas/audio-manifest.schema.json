@@ -1,0 +1,534 @@
+{
+  "$id": "audio-manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "episodeId": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "silent": {
+      "type": "boolean"
+    },
+    "sampleRate": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "channels": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalDurationSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "targetDurationSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "pauseBetweenLinesSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shotLeadInSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shotTailSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "minShotSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "respectScriptedShotDuration": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pauseBetweenLinesSec",
+        "shotLeadInSec",
+        "shotTailSec",
+        "minShotSec",
+        "respectScriptedShotDuration"
+      ]
+    },
+    "fullMixPath": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sceneNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "audioFilePath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startTimeSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endTimeSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sceneNumber",
+          "locationId",
+          "audioFilePath",
+          "startTimeSeconds",
+          "endTimeSeconds",
+          "durationSeconds"
+        ]
+      }
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sceneNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "shotNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "scriptedDurationSec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "startTimeSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endTimeSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sceneNumber",
+          "shotNumber",
+          "scriptedDurationSec",
+          "startTimeSeconds",
+          "endTimeSeconds",
+          "durationSeconds"
+        ]
+      }
+    },
+    "tracks": {
+      "type": "object",
+      "properties": {
+        "dialogue": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "sceneNumber": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "shotNumber": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "lineIndex": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "characterId": {
+                "type": "string"
+              },
+              "speaker": {
+                "type": "string"
+              },
+              "voiceId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "description": "Text poslaný do TTS (bez scénických poznámek)"
+              },
+              "emotion": {
+                "type": "string"
+              },
+              "delivery": {
+                "type": "string"
+              },
+              "audioFilePath": {
+                "type": "string"
+              },
+              "cached": {
+                "type": "boolean"
+              },
+              "startTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "durationSeconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "sceneNumber",
+              "shotNumber",
+              "lineIndex",
+              "characterId",
+              "speaker",
+              "voiceId",
+              "text",
+              "emotion",
+              "delivery",
+              "audioFilePath",
+              "cached",
+              "startTimeSeconds",
+              "endTimeSeconds",
+              "durationSeconds"
+            ]
+          }
+        },
+        "narration": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "narration-intro",
+                  "narration-outro"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "intro",
+                  "outro"
+                ]
+              },
+              "speaker": {
+                "type": "string"
+              },
+              "voiceId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "audioFilePath": {
+                "type": "string"
+              },
+              "cached": {
+                "type": "boolean"
+              },
+              "startTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "durationSeconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "speaker",
+              "voiceId",
+              "text",
+              "audioFilePath",
+              "cached",
+              "startTimeSeconds",
+              "endTimeSeconds",
+              "durationSeconds"
+            ]
+          }
+        },
+        "sfx": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "sceneNumber": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "shotNumber": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "description": {
+                "type": "string",
+                "description": "Popis zvuku ze scénáře (soundNotes)"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "one-shot",
+                  "ambience"
+                ]
+              },
+              "gainDb": {
+                "type": "number"
+              },
+              "audioFilePath": {
+                "description": "Doplní knihovna SFX / generátor zvuků; zatím null",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "startTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "durationSeconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "sceneNumber",
+              "shotNumber",
+              "description",
+              "kind",
+              "gainDb",
+              "audioFilePath",
+              "startTimeSeconds",
+              "endTimeSeconds",
+              "durationSeconds"
+            ]
+          }
+        },
+        "music": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "sceneNumber": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "gainDb": {
+                "type": "number"
+              },
+              "ducking": {
+                "type": "boolean",
+                "const": true,
+                "description": "Hudba se pod mluveným slovem ztlumí (viz ducking.regions)"
+              },
+              "duckingGainDb": {
+                "type": "number"
+              },
+              "fadeInSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "fadeOutSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "audioFilePath": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "startTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "durationSeconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "description",
+              "sceneNumber",
+              "gainDb",
+              "ducking",
+              "duckingGainDb",
+              "fadeInSec",
+              "fadeOutSec",
+              "audioFilePath",
+              "startTimeSeconds",
+              "endTimeSeconds",
+              "durationSeconds"
+            ]
+          }
+        }
+      },
+      "required": [
+        "dialogue",
+        "narration",
+        "sfx",
+        "music"
+      ]
+    },
+    "ducking": {
+      "type": "object",
+      "properties": {
+        "gainDb": {
+          "type": "number"
+        },
+        "attackSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "releaseSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "startTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endTimeSeconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "startTimeSeconds",
+              "endTimeSeconds"
+            ]
+          },
+          "description": "Úseky s mluveným slovem"
+        }
+      },
+      "required": [
+        "gainDb",
+        "attackSec",
+        "releaseSec",
+        "regions"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "episodeId",
+    "title",
+    "generatedAt",
+    "provider",
+    "silent",
+    "sampleRate",
+    "channels",
+    "totalDurationSeconds",
+    "targetDurationSeconds",
+    "settings",
+    "fullMixPath",
+    "scenes",
+    "shots",
+    "tracks",
+    "ducking",
+    "warnings"
+  ]
+}

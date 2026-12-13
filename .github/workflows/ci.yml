@@ -22,6 +22,8 @@ jobs:
           npm run cli -- interact ci-fan share
           npm run cli -- close
           npm run cli -- tick
+          npm run cli -- audio
           npm run cli -- produce
         env:
           SCRIPT_GENERATOR: template
+          TTS_PROVIDER: mock

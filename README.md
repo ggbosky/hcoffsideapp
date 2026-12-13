@@ -2,7 +2,8 @@
 
 MVP jádro pro seriál, jehož děj řídí fanoušci. Obsahuje **stav světa a klubové kasy**, **postavy**,
 **hlasování a bodovou ekonomiku** (hlasy, lajky, komentáře, sdílení, sledující plní kasu; volby mají cenu
-a nouzové řešení), **automatické uzavírání kol**, **generátor strukturovaného scénáře** (Claude API + offline šablona) a jednoduchý
+a nouzové řešení), **automatické uzavírání kol**, **zvukové studio** (TTS přes ElevenLabs nebo offline mock,
+změřená stopáž, časová osa a audio manifest pro render), **generátor strukturovaného scénáře** (Claude API + offline šablona) a jednoduchý
 **webový dashboard** i **CLI**. Moduly pro hlas (TTS), obraz, render videa a publikaci jsou připravené
 jako rozhraní se stuby – v dalších krocích se jen doplní implementace.
 
@@ -11,7 +12,7 @@ hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──�
         ▲                                                                   │
         └──────────── nové hlasování (cliffhanger z konce dílu) ◄──────────┘
                                                                             │
-                                   (další kroky) audio ─► obraz ─► render ─► publikace
+                         zvukové studio: repliky → WAV → stopáž → časová osa ─► (další kroky) obraz ─► render ─► publikace
 ```
 
 > Ukázková data popisují fiktivní amatérský hokejový klub „HC Offside“. Celý svět (postavy, lokace,
@@ -36,8 +37,9 @@ npm run cli -- interact pepa share # interakce: like | comment [text] | share | 
 npm run cli -- simulate 20         # 20 náhodných hlasů fiktivních fanoušků
 npm run cli -- close               # uzavře kolo, napíše díl, otevře nové hlasování (alias: generate)
 npm run cli -- tick                # uzavře kolo jen tehdy, když mu vypršel čas (pro cron)
+npm run cli -- audio               # namluví poslední díl, změří stopáž a zapíše časovou osu
 npm run cli -- show                # vypíše poslední scénář jako Markdown
-npm run cli -- produce             # postprodukční stuby → manifesty v data/runtime/output/
+npm run cli -- produce             # postprodukce (audio, pak stuby obrazu/renderu/publikace) → data/runtime/output/episodes/
 npm run cli -- reset               # vrátí data do výchozího stavu ze seed souborů
 ```
 
@@ -67,10 +69,47 @@ Ostatní proměnné (port, cesty k datům, poskytovatelé) jsou popsané v [`.en
 Bodová ekonomika se nastavuje v **jednom souboru** [`config/economy.json`](config/economy.json)
 (jiný soubor: `ECONOMY_CONFIG`), automatické uzavírání kol `AUTO_CLOSE_CHECK_SEC` (výchozí 60 s, `0` = vypnuto).
 
+### Zvukové studio (krok 3)
+
+`npm run cli -- audio [ep-XXX]` nebo tlačítko **„🎙 Vygenerovat audio pro epizodu“** v přehledu dílu:
+
+1. projde scény → záběry → repliky v pořadí scénáře, každou repliku namluví hlasem postavy
+   (Voice Registry: `voice` v `data/seed/characters.json`, vypravěč v `world.json › series.narrator`),
+2. každý uložený klip **změří** (WAV přesně z hlavičky; jiné formáty přes `ffprobe`),
+3. postaví časovou osu: úvod vypravěče → záběry (lead-in, repliky, pauza `0.3 s` mezi replikami, tail) → výzva k hlasování,
+4. do scénáře zapíše `startTimeSeconds` / `durationSeconds` / `audioFilePath` u scén, `startTimeSeconds` /
+   `endTimeSeconds` u záběrů a časy u replik; do `episode.audio` celkovou stopáž vs. cíl (`targetEpisodeLengthSec` = 480 s),
+5. uloží dialogové stopy scén, celou dialogovou stopu a **`audio-manifest.json`** se značkami pro SFX
+   a hudební podkres (`ducking: true` + úseky řeči, kdy se hudba ztlumí).
+
+```
+data/runtime/output/episodes/ep-002/
+├── audio/lines/s01-sh02-l01-trener-bohous.wav   # klip každé repliky
+├── audio/narration/intro.wav, outro.wav         # vypravěč
+├── audio/scene-001.wav …                        # dialogová stopa scény (přesně na délku scény)
+├── audio/episode-dialogue.wav                   # celý díl
+└── audio-manifest.json                          # časová osa pro render (ukázka: data/examples/)
+```
+
+| Proměnná | Výchozí | Popis |
+|---|---|---|
+| `TTS_PROVIDER` | `auto` | `auto` (ElevenLabs, je-li klíč) / `elevenlabs` / `mock` (tiché klipy, odhad délky podle znaků – zdarma, offline) |
+| `ELEVENLABS_API_KEY` | – | Klíč k ElevenLabs |
+| `AUDIO_CONFIG` | `./config/audio.json` | Pauzy, vypravěč, hudba/SFX, model (`eleven_multilingual_v2`) a formát (`wav_24000`), souběh, cache |
+
+- **Žádné další balíčky** nejsou potřeba: studio pracuje s WAV (PCM 16 bit), délku čte z hlavičky a stopy
+  skládá s přesností na vzorek. FFmpeg (`ffprobe`) je volitelný – jen pro měření jiných formátů než WAV.
+- Klipy se ukládají do cache (`output/.tts-cache/`, klíč = text + hlas + model) – přegenerování
+  dílu po úpravě jedné repliky zaplatí jen tu repliku.
+- `voiceId` v seed datech jsou **ukázková ID výchozích hlasů ElevenLabs** – ověř je ve svém účtu
+  (Voices → ID) a nahraď hlasy, které ti sednou. Chybějící `voiceId` se ohlásí dřív, než se cokoli zaplatí.
+- Namlouvání běží mimo zámek aplikace, takže hlasování mezitím funguje dál.
+
 ## Struktura repozitáře
 
 ```
 ├── config/economy.json       # váhy interakcí, boost, konta, délka kola (JEDINÉ místo pro ekonomiku)
+├── config/audio.json         # zvukové studio: pauzy, vypravěč, hudba/SFX, ElevenLabs model a formát
 ├── data/
 │   ├── seed/                 # výchozí svět: world, characters, rounds, voters (verzováno)
 │   ├── examples/             # ukázkový vygenerovaný díl (JSON + Markdown)
@@ -80,13 +119,14 @@ Bodová ekonomika se nastavuje v **jednom souboru** [`config/economy.json`](conf
 ├── scripts/export-schemas.ts
 ├── src/
 │   ├── domain/               # Zod schémata a typy: world, character, voting, episode
+│   ├── audio/                # zvukové studio: TTS adaptéry, měření, časová osa, manifest, WAV
 │   ├── economy/              # konfigurace, kasa (účetní kniha), interakce a jejich limity
 │   ├── storage/              # rozhraní Repository + JSON implementace (atomické transakce s journalem)
 │   ├── world-state/          # čisté funkce: kasa, milníky, rozhodnutí, kronika
 │   ├── voting/               # sčítání, Evaluation Engine (splněno/nouzově), hlasy, closeVotingRound
 │   ├── script-generator/     # prompt, Claude generátor, šablonový generátor, sestavení + QA, Markdown
 │   ├── pipeline/             # smyčka dílu + postprodukce (audio → obraz → render → publikace)
-│   ├── integrations/         # rozhraní + stuby: audio/, visual/, renderer/, publisher/
+│   ├── integrations/         # rozhraní + stuby: visual/, renderer/, publisher/
 │   ├── server/               # HTTP API + statický dashboard (node:http, bez frameworku)
 │   ├── cli/                  # příkazová řádka
 │   ├── app.ts                # fasáda / composition root (server i CLI používají jen ji)
@@ -142,7 +182,10 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | POST | `/api/episodes/generate` | Totéž pro aktivní kolo `{roundId?}` (tlačítko „Uzavřít kolo a vygenerovat další díl“) |
 | GET | `/api/episodes`, `/api/episodes/:id` | Díly (JSON) |
 | GET | `/api/episodes/:id/markdown` | Scénář jako Markdown |
-| POST | `/api/episodes/:id/produce` | Spustí postprodukční pipeline (zatím stuby) |
+| POST | `/api/episodes/:id/audio` | Zvukové studio: namluví díl, změří stopáž, zapíše časovou osu |
+| GET | `/api/episodes/:id/audio-manifest` | `audio-manifest.json` dílu |
+| GET | `/media/<cesta>` | Vygenerované WAV/JSON z `OUTPUT_DIR` (přehrávač v dashboardu) |
+| POST | `/api/episodes/:id/produce` | Postprodukce (chybí-li audio, nejdřív ho vygeneruje; obraz/render/publikace jsou stuby) |
 | GET | `/api/voters/:id` | Konto fanouška |
 | POST | `/api/reset` | Vývoj: obnoví data ze seedu |
 
@@ -159,13 +202,13 @@ npm test            # jen testy (Vitest)
 npm run schemas     # přegeneruje JSON Schema v /schemas po změně modelů
 ```
 
-> **Upgrade z kroku 1:** běhová data se starou verzí schématu se při startu automaticky zazálohují do
-> `data/runtime.backup-v<verze>-<čas>/` a naplní znovu ze seedu. Proměnné `STARTING_POINTS`,
+> **Upgrade z kroku 1 nebo 2:** běhová data se starou verzí schématu se při startu automaticky zazálohují do
+> `data/runtime.backup-v<verze>-<čas>/` a naplní znovu ze seedu. Krok 3 zvedl verzi na 3 (hlasové profily, vypravěč). Proměnné `STARTING_POINTS`,
 > `PARTICIPATION_REWARD`, `WIN_BONUS` nahradil `config/economy.json`.
 
 ## Další kroky (roadmapa)
 
-1. **Audio** – implementace `AudioProvider` (např. ElevenLabs) z `audio-cues.json`; hlasy postav v `characters[].voice`.
+1. ~~**Audio**~~ – hotovo v kroku 3; dál: knihovna SFX a hudby podle značek v `audio-manifest.json`.
 2. **Obraz** – `VisualProvider` (generování obrázků/klipů) z `visual-prompts.json`; reference v `characters[].visual`.
 3. **Render** – `Renderer` (FFmpeg / Remotion) z `timeline.json`.
 4. **Publikace** – `Publisher` (YouTube / TikTok / web) z `publish.json` + automatické otevření hlasování.

@@ -7,7 +7,7 @@
 - **Jedno místo pravdy o datech.** Zod schémata validují vše, co se čte z disku i co přichází z API
   a z LLM. Z nich se generují JSON Schema (`/schemas`) i typy TypeScriptu.
 - **Zaměnitelné části.** Úložiště (`Repository`), generátor scénářů (`ScriptGenerator`) i každá
-  postprodukční fáze (`AudioProvider`, `VisualProvider`, `Renderer`, `Publisher`) jsou rozhraní.
+  postprodukční fáze (`TTSProvider`, `VisualProvider`, `Renderer`, `Publisher`) jsou rozhraní.
 - **Fasáda `SeriesApp`** skládá závislosti a serializuje zápisy zámkem (`Mutex`), takže souběžné
   hlasy z webu se neztratí. Server i CLI používají jen ji.
 
@@ -44,6 +44,32 @@ journal `.transaction.json` (fsync), každý soubor přes `*.tmp` + `rename` (fs
 Když proces spadne uprostřed, `init()` při dalším startu journal dokončí; nedopsaný journal zahodí.
 Nesouhlasí-li `schemaVersion` běhových dat, adresář se zazálohuje a naplní ze seedu.
 
+## Zvukové studio (`src/audio`)
+
+```
+POST /api/episodes/:id/audio | cli audio
+  └─ pipeline/audio-pipeline.ts › generateEpisodeAudio   (syntéza MIMO zámek, uložení pod zámkem)
+       └─ audio/studio.ts › renderEpisodeAudio
+            1. collectJobs – úvod vypravěče, repliky v pořadí scénáře (bez scénických poznámek), výzva
+               VoiceRegistry: characters[].voice, world.series.narrator
+            2. provider.checkVoice – chybějící voiceId se ohlásí PŘED prvním placeným voláním
+            3. TTSProvider.synthesize (pool `concurrency`, cache .tts-cache/<sha>.wav) → WAV
+               ├─ ElevenLabsProvider: POST /v1/text-to-speech/{voiceId}?output_format=wav_24000, retry 429/5xx
+               └─ MockTTSProvider:    tichý WAV, délka = znaky / (charsPerSecond × speed) + 0,25 s
+            4. measureAudioFile – délka každého ULOŽENÉHO klipu (WAV hlavička; jinak ffprobe)
+            5. timeline.ts › buildTimeline – čistá funkce, počítá ve vzorcích (žádný drift zaokrouhlení)
+            6. scene-NNN.wav + episode-dialogue.wav – klipy položené na osu, délka ověřena měřením
+            7. sound-design.ts › planCues – soundNotes → SFX (one-shot/ambience) a hudba (ducking)
+            8. audio-manifest.json + scénář s časy + episode.audio
+```
+
+Pravidla osy: záběr s dialogem = lead-in + repliky + pauzy mezi nimi + tail (min. `minShotSec`;
+s `respectScriptedShotDuration` aspoň délka ze scénáře), záběr bez dialogu = `durationSec` ze scénáře,
+scény na sebe navazují bez mezer. Sekundy ve scénáři jsou zaokrouhlené na ms, osa samotná je přesná na vzorek.
+
+Postprodukce (`produceEpisode`) bere audio ze studia a do rendereru předává `audio-manifest.json`;
+stub renderer z něj skládá `timeline.json` (přesné začátky záběrů a replik).
+
 ## Datové modely
 
 Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
@@ -69,8 +95,9 @@ Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
 `id` (slug), `name`, `nickname`, `role`, `description`, `personality[]`, `catchphrases[]`,
 `constraints[]` (závazná pravidla pro scenáristu), `canSpeak` (false = jen pantomima – hlídá to
 i `assembleEpisode`), `status` (`active`/`absent`/`retired`), `relationships[]`,
-**`voice`** `{provider, voiceId, style, language}` a **`visual`** `{provider, referenceImages[], palette[], styleNotes}`
-– zástupná pole pro budoucí TTS a generování obrazu.
+**`voice`** (Voice Registry) `{voiceId, description, language, speed 0.7–1.2, stability, similarityBoost, styleExaggeration, deliveryNotes}`
+a **`visual`** `{provider, referenceImages[], palette[], styleNotes}` – zástupná pole pro generování obrazu.
+Vypravěč: `world.series.narrator {name, voice}`.
 
 ### Hlasovací kolo — `VotingRound` (`data/seed/rounds.json`)
 
@@ -102,18 +129,21 @@ EpisodeScript
 ├─ cast[], estimatedDurationSec
 ├─ scenes[]
 │   └─ {sceneNumber, locationId, timeOfDay, summary,
-│       shots[]: {shotNumber, shotType, durationSec,
+│       startTimeSeconds, durationSeconds, audioFilePath   ← doplní zvukové studio
+│       shots[]: {shotNumber, shotType, durationSec, startTimeSeconds, endTimeSeconds,
 │                 characters[]        ← postavy v záběru
 │                 action              ← akce / pohyb
 │                 emotions[]          ← {characterId, emotion}
-│                 dialogue[]          ← {characterId, text, emotion, delivery}
+│                 dialogue[]          ← {characterId, text, emotion, delivery,
+│                                         audioFilePath, startTimeSeconds, durationSeconds}
 │                 soundNotes          ← hudba, ruchy, atmosféra
 │                 visualNotes}}       ← kompozice, kamera, světlo, pózy
 ├─ continuityNotes[], worldFlags{}
 ├─ nextVote {question, context, options[]}  → z toho se otevře další kolo
 ├─ nextRoundId
 ├─ qa {warnings[]}                         ← co opravilo assembleEpisode
-└─ production {status, steps[]}            ← výsledky postprodukčních fází
+├─ production {status, steps[]}            ← výsledky postprodukčních fází
+└─ audio {provider, silent, totalDurationSeconds, targetDurationSeconds, lines, narration[], manifestPath, …} | null
 ```
 
 LLM (i šablona) vrací jednodušší **`EpisodeDraft`** (`script-generator/draft-schema.ts`): bez ID,
@@ -128,11 +158,13 @@ sestaví `assembleEpisode`, která navíc:
 
 ## Jak rozšiřovat
 
-**Nový poskytovatel (např. TTS):**
-1. `src/integrations/audio/elevenlabs-audio.ts` – třída implementující `AudioProvider`
-   (vstup `ProductionContext`, výstup `AudioResult` s vyplněným `audioFile` u každé repliky, `status: "done"`).
-2. Zaregistrovat v `src/integrations/index.ts` (`registry.audio.elevenlabs`).
-3. `AUDIO_PROVIDER=elevenlabs` v `.env`, klíče jako další proměnné prostředí.
+**Další TTS služba:** třída implementující `TTSProvider` (`src/audio/tts-provider.ts`) – vrací WAV
+pro jednu repliku – a volba v `createTTSProvider` (`src/audio/index.ts`).
+
+**Nový poskytovatel obrazu/renderu/publikace:**
+1. třída implementující `VisualProvider` / `Renderer` / `Publisher` z `src/integrations/types.ts`,
+2. zaregistrovat v `src/integrations/index.ts`,
+3. vybrat proměnnou prostředí (`VISUAL_PROVIDER`, `RENDERER`, `PUBLISHER`).
 
 **Jiné úložiště:** implementuj `Repository` (`src/storage/repository.ts`) a předej ho do
 `new SeriesApp({ repo })`.

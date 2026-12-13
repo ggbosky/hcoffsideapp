@@ -81,31 +81,58 @@
     "voice": {
       "type": "object",
       "properties": {
-        "provider": {
-          "description": "Např. 'elevenlabs'; null = zatím nepřiřazeno",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "voiceId": {
+          "description": "ID hlasu u TTS poskytovatele (ElevenLabs); null = zatím neobsazeno",
           "type": [
             "string",
             "null"
           ]
         },
-        "style": {
+        "description": {
           "type": "string",
-          "description": "Slovní popis hlasu pro casting / TTS prompt"
+          "description": "Slovní popis hlasu pro casting"
         },
         "language": {
+          "type": "string",
+          "description": "Jazyk hlasu (ISO 639-1), např. 'cs'"
+        },
+        "speed": {
+          "default": 1,
+          "description": "Rychlost řeči (1 = normální)",
+          "type": "number",
+          "minimum": 0.7,
+          "maximum": 1.2
+        },
+        "stability": {
+          "default": 0.5,
+          "description": "Stabilita: nízká = expresivní, vysoká = vyrovnaný projev",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "similarityBoost": {
+          "default": 0.75,
+          "description": "Věrnost původnímu hlasu",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "styleExaggeration": {
+          "default": 0,
+          "description": "Zesílení stylu/emocí (zvyšuje latenci)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "deliveryNotes": {
+          "default": "",
+          "description": "Poznámka k projevu pro režii/casting",
           "type": "string"
         }
       },
       "required": [
-        "provider",
         "voiceId",
-        "style",
+        "description",
         "language"
       ]
     },

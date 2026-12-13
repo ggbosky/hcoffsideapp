@@ -1,5 +1,12 @@
 import type { Character, EpisodeScript, WorldState } from "../domain";
 
+/** Časový kód m:ss.s pro scénář s namluveným audiem. */
+const tc = (sec: number | undefined) => {
+  if (sec === undefined) return "";
+  const t = Math.round(sec * 10) / 10;
+  return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+};
+
 const TIME_OF_DAY: Record<string, string> = { morning: "RÁNO", day: "DEN", evening: "VEČER", night: "NOC" };
 
 /** Lidsky čitelná (Markdown) podoba scénáře – pro CLI, export a review. */
@@ -17,14 +24,23 @@ export function formatEpisodeMarkdown(ep: EpisodeScript, world: WorldState, char
       : `- Rozpočet: 🛠 nedostatek bodů → nouzové řešení **${ep.basedOn.appliedLabel}**`,
   );
   out.push(`- Generováno: ${ep.generatedBy.mode}${ep.generatedBy.model ? ` (${ep.generatedBy.model})` : ""}${ep.generatedBy.note ? ` – ${ep.generatedBy.note}` : ""}`);
-  out.push(`- Odhadovaná délka: ${Math.round(ep.estimatedDurationSec)} s, obsazení: ${ep.cast.map(name).join(", ")}`, "");
+  out.push(`- Odhadovaná délka: ${Math.round(ep.estimatedDurationSec)} s, obsazení: ${ep.cast.map(name).join(", ")}`);
+  if (ep.audio) {
+    out.push(
+      `- 🎙 Audio: **${tc(ep.audio.totalDurationSeconds)}** (cíl ${tc(ep.audio.targetDurationSeconds)}), ${ep.audio.lines} replik, ${ep.audio.provider}${ep.audio.silent ? " – tiché zástupné klipy" : ""}`,
+    );
+  }
+  out.push("");
   out.push(`## Synopse`, ep.synopsis, "");
 
   for (const scene of ep.scenes) {
-    out.push(`## Scéna ${scene.sceneNumber} – ${location(scene.locationId).toUpperCase()} – ${TIME_OF_DAY[scene.timeOfDay] ?? scene.timeOfDay}`);
+    const sceneTime =
+      scene.startTimeSeconds !== undefined ? ` [${tc(scene.startTimeSeconds)}, ${scene.durationSeconds?.toFixed(1)} s]` : "";
+    out.push(`## Scéna ${scene.sceneNumber} – ${location(scene.locationId).toUpperCase()} – ${TIME_OF_DAY[scene.timeOfDay] ?? scene.timeOfDay}${sceneTime}`);
     out.push(`_${scene.summary}_`, "");
     for (const shot of scene.shots) {
-      out.push(`### ${scene.sceneNumber}.${shot.shotNumber} ${shot.shotType.toUpperCase()} (${shot.durationSec}s)${shot.characters.length ? ` – ${shot.characters.map(name).join(", ")}` : ""}`);
+      const shotTime = shot.startTimeSeconds !== undefined ? ` ⏱ ${tc(shot.startTimeSeconds)}–${tc(shot.endTimeSeconds)}` : "";
+      out.push(`### ${scene.sceneNumber}.${shot.shotNumber} ${shot.shotType.toUpperCase()} (${shot.durationSec}s)${shotTime}${shot.characters.length ? ` – ${shot.characters.map(name).join(", ")}` : ""}`);
       out.push(`**Akce:** ${shot.action}`);
       for (const d of shot.dialogue) {
         out.push(`> **${name(d.characterId).toUpperCase()}** _(${d.emotion}; ${d.delivery})_  `, `> ${d.text}`);

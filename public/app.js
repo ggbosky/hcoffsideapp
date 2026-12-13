@@ -8,6 +8,15 @@ const TIME_OF_DAY = { morning: "ráno", day: "den", evening: "večer", night: "n
 const METHOD = { majority: "většinou", tie_break: "remíza → pravidlo", quorum_default: "bez kvóra → výchozí" };
 const PRODUCTION = { script_only: "jen scénář", prepared: "podklady připraveny", produced: "video hotové", published: "zveřejněno", failed: "chyba" };
 const INTERACTION_ICON = { like: "👍", comment: "💬", share: "🔁", follow: "➕" };
+/** Časový kód m:ss.s */
+const tc = (sec) => {
+  if (sec === undefined || sec === null) return "–";
+  const t = Math.round(sec * 10) / 10;
+  return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+};
+const media = (rel) => `/media/${rel.split("/").map(encodeURIComponent).join("/")}`;
+/** Jeden sdílený přehrávač pro tlačítka ▶ u replik. */
+const linePlayer = new Audio();
 
 let state = null;
 let selectedEpisodeId = null;
@@ -293,11 +302,13 @@ async function renderEpisode() {
       <span class="badge">${gen.mode === "claude" ? `✨ ${esc(gen.model ?? "Claude")}` : "🧩 šablona"}</span>
       <span class="badge">~${Math.round(ep.estimatedDurationSec)} s · ${ep.scenes.length} scén</span>
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
+      ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
       <button class="small ghost" id="btn-produce">⚙️ Postprodukce (stuby)</button>
       <a class="badge" href="/api/episodes/${esc(ep.id)}/markdown" target="_blank">Markdown</a>
     </div>
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
+    ${await renderAudioPanel(ep)}
     ${ep.scenes.map(renderScene).join("")}
     <h4>Navazující hlasování</h4>
     <p><b>${esc(ep.nextVote.question)}</b></p>
@@ -310,20 +321,79 @@ async function renderEpisode() {
       .join("")}</ul>` : ""}`;
   $("#btn-produce").onclick = () =>
     action(() => api(`/api/episodes/${ep.id}/produce`, { method: "POST" }), (r) => `Postprodukce: ${PRODUCTION[r.production.status]}`);
+  $("#btn-audio").onclick = () => {
+    toast(state.tts.silent ? "🎙 Generuji tiché zástupné klipy (mock)…" : "🎙 Namlouvám repliky – může to chvíli trvat…");
+    action(
+      () => api(`/api/episodes/${ep.id}/audio`, { method: "POST" }),
+      (r) => `🎙 Audio hotové: ${tc(r.audio.totalDurationSeconds)} (${r.audio.lines} replik${r.audio.cachedLines ? `, ${r.audio.cachedLines} z cache` : ""}).`,
+    );
+  };
+  el.querySelectorAll("[data-play]").forEach((btn) => {
+    btn.onclick = () => {
+      linePlayer.src = media(btn.dataset.play);
+      linePlayer.play().catch((err) => toast(err.message, true));
+    };
+  });
+}
+
+/** Zvukové studio: stopáž vs. cíl, stav stop, přehrávače. */
+async function renderAudioPanel(ep) {
+  const provider = state.tts.silent ? "mock – tiché klipy" : esc(state.tts.provider);
+  const head = `<div class="audio-head"><h4>🎙 Zvukové studio</h4><span class="badge">${provider}</span>
+    <button class="small" id="btn-audio">🎙 ${ep.audio ? "Přegenerovat audio" : "Vygenerovat audio pro epizodu"}</button></div>`;
+  const failed = ep.production.steps.find((s) => s.stage === "audio" && s.status === "failed");
+  const failNote = failed ? `<p class="warning">⚠ Poslední pokus selhal: ${esc(failed.note)}</p>` : "";
+  if (!ep.audio) return `<div class="audio-panel">${head}${failNote}<p class="muted">Audio zatím nevzniklo – repliky, stopáž ani časová osa.</p></div>`;
+
+  const a = ep.audio;
+  const manifest = await api(`/api/episodes/${ep.id}/audio-manifest`).catch(() => null);
+  const pct = Math.min(100, Math.round((a.totalDurationSeconds / a.targetDurationSeconds) * 100));
+  const t = manifest?.tracks;
+  const tracks = [
+    ["🗣 Repliky", `${a.lines} klipů${a.cachedLines ? ` (${a.cachedLines} z cache)` : ""}`, true],
+    ["🎤 Vypravěč", a.narration.map((n) => (n.kind === "intro" ? "úvod" : "výzva k hlasování")).join(" + ") || "vypnuto", a.narration.length > 0],
+    ["🎞 Stopy scén", `${ep.scenes.filter((s) => s.audioFilePath).length} × WAV`, ep.scenes.some((s) => s.audioFilePath)],
+    ["💥 Zvukové efekty", t ? `${t.sfx.length} časových značek` : "–", false],
+    ["🎵 Hudba", t ? `${t.music.length} značek, ducking ${manifest.ducking.gainDb} dB` : "–", false],
+  ];
+  return `<div class="audio-panel">${head}${failNote}
+    <div class="audio-duration">
+      <div><b>${tc(a.totalDurationSeconds)}</b> <span class="muted">/ cíl ${tc(a.targetDurationSeconds)} · ${pct} %</span></div>
+      <div class="meter"><div style="width:${pct}%"></div></div>
+    </div>
+    ${a.fullMixPath ? `<audio controls preload="none" src="${media(a.fullMixPath)}"></audio>` : ""}
+    <ul class="tracks">${tracks
+      .map(([name, info, ready]) => `<li><span>${ready ? "✅" : "🕓"} ${name}</span><span class="muted small">${esc(info)}${ready ? "" : " – soubory zatím chybí"}</span></li>`)
+      .join("")}</ul>
+    <table class="audio-scenes"><thead><tr><th>Scéna</th><th>Začátek</th><th>Délka</th><th>Dialogová stopa</th></tr></thead><tbody>
+      ${ep.scenes
+        .map(
+          (s) => `<tr><td>${s.sceneNumber}</td><td>${tc(s.startTimeSeconds)}</td><td>${(s.durationSeconds ?? 0).toFixed(1)} s</td>
+            <td>${s.audioFilePath ? `<audio controls preload="none" src="${media(s.audioFilePath)}"></audio>` : "–"}</td></tr>`,
+        )
+        .join("")}
+    </tbody></table>
+    <p class="muted small">Pauza mezi replikami ${a.pauseBetweenLinesSec} s · ${a.sampleRate} Hz ·
+      <a href="${media(a.manifestPath)}" target="_blank">audio-manifest.json</a></p>
+    ${a.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("")}
+  </div>`;
 }
 
 function renderScene(scene) {
   return `<div class="scene">
-    <h3>Scéna ${scene.sceneNumber} · ${esc(locationName(scene.locationId))} · ${TIME_OF_DAY[scene.timeOfDay] ?? esc(scene.timeOfDay)}</h3>
+    <h3>Scéna ${scene.sceneNumber} · ${esc(locationName(scene.locationId))} · ${TIME_OF_DAY[scene.timeOfDay] ?? esc(scene.timeOfDay)}
+      ${scene.startTimeSeconds !== undefined ? `<span class="timecode">${tc(scene.startTimeSeconds)} · ${scene.durationSeconds.toFixed(1)} s</span>` : ""}</h3>
     <p class="muted">${esc(scene.summary)}</p>
     ${scene.shots
       .map(
         (shot) => `<div class="shot">
-        <div class="shot-head">${scene.sceneNumber}.${shot.shotNumber} · ${esc(shot.shotType)} · ${shot.durationSec}s
+        <div class="shot-head">${scene.sceneNumber}.${shot.shotNumber} · ${esc(shot.shotType)} · ${
+          shot.startTimeSeconds !== undefined ? `⏱ ${tc(shot.startTimeSeconds)}–${tc(shot.endTimeSeconds)}` : `${shot.durationSec}s`
+        }
           ${shot.characters.length ? ` · ${shot.characters.map((id) => esc(characterName(id))).join(", ")}` : ""}</div>
         <div>${esc(shot.action)}</div>
         ${shot.dialogue
-          .map((d) => `<div class="line"><span class="who">${esc(characterName(d.characterId))}:</span> ${esc(d.text)}
+          .map((d) => `<div class="line">${d.audioFilePath ? `<button class="play" title="Přehrát (${d.durationSeconds.toFixed(2)} s)" data-play="${esc(d.audioFilePath)}">▶</button>` : ""}<span class="who">${esc(characterName(d.characterId))}:</span> ${esc(d.text)}
             <span class="how">(${esc(d.emotion)}; ${esc(d.delivery)})</span></div>`)
           .join("")}
         <div class="notes">🔊 ${esc(shot.soundNotes)}<br />🎨 ${esc(shot.visualNotes)}</div>

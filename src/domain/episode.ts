@@ -15,11 +15,18 @@ export const ShotTypeSchema = z.enum([
 
 export const TimeOfDaySchema = z.enum(["morning", "day", "evening", "night"]);
 
+/** Sekundy na ose dílu (zaokrouhleno na ms). */
+const Seconds = z.number().min(0);
+
 export const DialogueLineSchema = z.object({
   characterId: SlugSchema,
   text: z.string(),
   emotion: z.string(),
   delivery: z.string().describe("Pokyn pro hlas/TTS: tempo, hlasitost, intonace"),
+  // ↓ doplní zvukové studio (modul audio)
+  audioFilePath: z.string().optional().describe("Klip repliky, relativně k OUTPUT_DIR"),
+  startTimeSeconds: Seconds.optional().describe("Začátek repliky na ose dílu"),
+  durationSeconds: Seconds.optional().describe("Změřená délka klipu"),
 });
 
 export const CharacterEmotionSchema = z.object({
@@ -37,6 +44,9 @@ export const ShotSchema = z.object({
   dialogue: z.array(DialogueLineSchema),
   soundNotes: z.string().describe("Hudba, ruchy, atmosféra"),
   visualNotes: z.string().describe("Kompozice, pohyb kamery, klíčové pózy – podklad pro image prompt"),
+  // ↓ doplní zvukové studio
+  startTimeSeconds: Seconds.optional(),
+  endTimeSeconds: Seconds.optional(),
 });
 
 export const SceneSchema = z.object({
@@ -45,6 +55,10 @@ export const SceneSchema = z.object({
   timeOfDay: TimeOfDaySchema,
   summary: z.string(),
   shots: z.array(ShotSchema).min(1),
+  // ↓ doplní zvukové studio
+  startTimeSeconds: Seconds.optional().describe("Začátek scény na ose dílu"),
+  durationSeconds: Seconds.optional().describe("Přesná délka scény podle namluvených replik"),
+  audioFilePath: z.string().optional().describe("Dialogová stopa scény (WAV), relativně k OUTPUT_DIR"),
 });
 
 export const GeneratedBySchema = z.object({
@@ -69,6 +83,31 @@ export const ProductionStateSchema = z.object({
     .enum(["script_only", "prepared", "produced", "published", "failed"])
     .describe("prepared = podklady připraveny (stuby), produced = video hotové, published = zveřejněno"),
   steps: z.array(ProductionStepSchema),
+});
+
+export const NarrationSegmentSchema = z.object({
+  kind: z.enum(["intro", "outro"]),
+  text: z.string(),
+  audioFilePath: z.string(),
+  startTimeSeconds: Seconds,
+  durationSeconds: Seconds,
+});
+
+/** Výsledek zvukového studia – souhrn pro přehled dílu a pro render. */
+export const EpisodeAudioSchema = z.object({
+  provider: z.string().describe("elevenlabs | mock"),
+  silent: z.boolean().describe("true = tiché zástupné klipy (mock), ne skutečný hlas"),
+  generatedAt: IsoDateSchema,
+  sampleRate: z.number().int(),
+  pauseBetweenLinesSec: Seconds,
+  totalDurationSeconds: Seconds,
+  targetDurationSeconds: Seconds,
+  lines: z.number().int().describe("Počet namluvených replik"),
+  cachedLines: z.number().int().describe("Kolik replik se vzalo z cache (bez nového volání TTS)"),
+  narration: z.array(NarrationSegmentSchema),
+  fullMixPath: z.string().nullable().describe("Celá dialogová stopa dílu (WAV)"),
+  manifestPath: z.string().describe("audio-manifest.json, relativně k OUTPUT_DIR"),
+  warnings: z.array(z.string()),
 });
 
 export const EpisodeScriptSchema = z.object({
@@ -101,6 +140,7 @@ export const EpisodeScriptSchema = z.object({
   nextRoundId: z.string().nullable(),
   qa: z.object({ warnings: z.array(z.string()) }),
   production: ProductionStateSchema,
+  audio: EpisodeAudioSchema.nullable().default(null).describe("Výsledek zvukového studia (null = audio zatím nevzniklo)"),
 });
 
 export type ShotType = z.infer<typeof ShotTypeSchema>;
@@ -110,3 +150,5 @@ export type Scene = z.infer<typeof SceneSchema>;
 export type GeneratedBy = z.infer<typeof GeneratedBySchema>;
 export type ProductionStep = z.infer<typeof ProductionStepSchema>;
 export type EpisodeScript = z.infer<typeof EpisodeScriptSchema>;
+export type EpisodeAudio = z.infer<typeof EpisodeAudioSchema>;
+export type NarrationSegment = z.infer<typeof NarrationSegmentSchema>;

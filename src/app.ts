@@ -1,13 +1,15 @@
+import { createTTSProvider, type TTSProvider } from "./audio";
 import { loadConfig, type AppConfig } from "./config";
 import type { Character, EpisodeScript, RoundEvaluation, Voter, VotingRound, WorldState } from "./domain";
 import { recordInteraction, type InteractionInput } from "./economy";
 import { createProviders, type ProductionProviders } from "./integrations";
+import { generateEpisodeAudio } from "./pipeline/audio-pipeline";
 import { closeExpiredRound, closeRoundAndGenerateEpisode } from "./pipeline/episode-pipeline";
 import { produceEpisode } from "./pipeline/production-pipeline";
 import { createScriptGenerator, TemplateScriptGenerator, type ScriptGenerator } from "./script-generator";
 import { Mutex } from "./shared/mutex";
 import { systemClock, type Clock, type ServiceContext } from "./shared/context";
-import { notFound } from "./shared/errors";
+import { conflict, notFound } from "./shared/errors";
 import { JsonFileRepository } from "./storage/json-file-repository";
 import type { Repository } from "./storage/repository";
 import { castVote, openRound, previewRound, tallyVotes, type CastVoteInput, type NextRoundProposal } from "./voting";
@@ -19,6 +21,7 @@ export interface AppOptions {
   clock?: Clock;
   generator?: ScriptGenerator;
   providers?: ProductionProviders;
+  tts?: TTSProvider;
 }
 
 export interface StateSnapshot {
@@ -30,9 +33,10 @@ export interface StateSnapshot {
   /** Typy interakcí a jejich body (z config/economy.json) – pro UI. */
   interactions: { type: string; label: string; points: number; limit: { scope: string; max: number } }[];
   nextMilestone: WorldState["milestones"][number] | null;
-  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production">[];
+  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio">[];
   topVoters: Voter[];
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
+  tts: { provider: string; silent: boolean };
 }
 
 /**
@@ -43,8 +47,11 @@ export class SeriesApp {
   readonly config: AppConfig;
   readonly ctx: ServiceContext;
   readonly generator: ScriptGenerator;
+  readonly tts: TTSProvider;
   private readonly providers: ProductionProviders;
   private readonly lock = new Mutex();
+  /** Díly, pro které právě běží namlouvání (ochrana proti dvojímu spuštění). */
+  private readonly audioJobs = new Set<string>();
 
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
@@ -55,6 +62,7 @@ export class SeriesApp {
     };
     this.generator = opts.generator ?? createScriptGenerator(this.config);
     this.providers = opts.providers ?? createProviders(this.config);
+    this.tts = opts.tts ?? createTTSProvider(this.config);
   }
 
   async init(): Promise<void> {
@@ -88,19 +96,21 @@ export class SeriesApp {
       preview: active?.status === "open" ? await previewRound(this.ctx, active.id) : null,
       interactions: Object.entries(this.config.economy.interactions).map(([type, r]) => ({ type, ...r })),
       nextMilestone: nextMilestone(world),
-      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production }) => ({
+      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio }) => ({
         id,
         episodeNumber,
         title,
         logline,
         generatedBy,
         production,
+        audio,
       })),
       topVoters: [...voters].sort((a, b) => b.points - a.points).slice(0, 10),
       generator: {
         mode: this.generator.mode,
         model: this.generator.mode === "claude" ? this.config.claude.model : null,
       },
+      tts: { provider: this.tts.name, silent: this.tts.silent },
     };
   }
 
@@ -155,7 +165,26 @@ export class SeriesApp {
     const fallback = this.config.fallbackOnError && this.generator.mode !== "template" ? new TemplateScriptGenerator() : null;
     return { generator: this.generator, fallback };
   }
-  produceEpisode(episodeId: string) {
+  /**
+   * „Vygenerovat audio pro epizodu“. Namlouvání běží mimo zámek (trvá dlouho),
+   * uložení výsledku pod zámkem.
+   */
+  async generateEpisodeAudio(episodeId: string, opts: { onProgress?: (done: number, total: number) => void } = {}) {
+    if (this.audioJobs.has(episodeId)) throw conflict(`Audio pro ${episodeId} se už generuje.`, "audio_in_progress");
+    this.audioJobs.add(episodeId);
+    try {
+      return await generateEpisodeAudio(this.ctx, this.tts, episodeId, {
+        onProgress: opts.onProgress,
+        runExclusive: (fn) => this.lock.run(fn),
+      });
+    } finally {
+      this.audioJobs.delete(episodeId);
+    }
+  }
+  /** Postprodukce; chybí-li audio, nejdřív ho vygeneruje. */
+  async produceEpisode(episodeId: string) {
+    const episode = await this.getEpisode(episodeId);
+    if (!episode.audio) await this.generateEpisodeAudio(episodeId);
     return this.lock.run(() => produceEpisode(this.ctx, this.providers, episodeId));
   }
   reset() {

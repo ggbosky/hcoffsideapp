@@ -1,23 +1,23 @@
 {
   "id": "ep-002",
   "episodeNumber": 2,
-  "title": "Udržet Ivana a zaplatit mu odměnu",
-  "logline": "Klub HC Offside uskuteční rozhodnutí „Udržet Ivana a zaplatit mu odměnu“ a čelí novému dilematu.",
-  "synopsis": "Komunita rozhodla: Udržet Ivana a zaplatit mu odměnu. Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen. Zaplatili jsme 150 puků. V kase je 2. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
+  "title": "Ivan zůstane za slib a guláš",
+  "logline": "Komunita chtěla „Udržet Ivana a zaplatit mu odměnu“, ale kasa nestačila – klub improvizuje.",
+  "synopsis": "Komunita rozhodla: Udržet Ivana a zaplatit mu odměnu. Na plán nebyly body, a tak nastalo nouzové řešení „Ivan zůstane za slib a guláš“. Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou. Chybělo nám 3 puků. Musíme improvizovat. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
   "basedOn": {
     "roundId": "round-ep002-seed",
     "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
     "winningOptionId": "A",
     "winningLabel": "Udržet Ivana a zaplatit mu odměnu",
     "resolutionMethod": "majority",
-    "outcome": "funded",
-    "appliedLabel": "Udržet Ivana a zaplatit mu odměnu",
-    "appliedDescription": "Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen."
+    "outcome": "fallback",
+    "appliedLabel": "Ivan zůstane za slib a guláš",
+    "appliedDescription": "Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou."
   },
   "generatedBy": {
     "mode": "template",
     "model": null,
-    "generatedAt": "2026-12-13T17:15:26.318Z",
+    "generatedAt": "2026-12-13T17:32:27.311Z",
     "note": null,
     "usage": null
   },
@@ -45,7 +45,9 @@
           "emotions": [],
           "dialogue": [],
           "soundNotes": "Úvodní znělka, ranní ptáci, vzdálené škrábání bruslí.",
-          "visualNotes": "Široký celek, měkké ranní světlo, pomalý nájezd kamery."
+          "visualNotes": "Široký celek, měkké ranní světlo, pomalý nájezd kamery.",
+          "startTimeSeconds": 4.479,
+          "endTimeSeconds": 9.479
         },
         {
           "shotNumber": 2,
@@ -71,17 +73,25 @@
               "characterId": "trener-bohous",
               "text": "Tak je rozhodnuto: Udržet Ivana a zaplatit mu odměnu.",
               "emotion": "odhodlání",
-              "delivery": "pevně, s krátkou pauzou před výsledkem"
+              "delivery": "pevně, s krátkou pauzou před výsledkem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s01-sh02-l01-trener-bohous.wav",
+              "startTimeSeconds": 9.679,
+              "durationSeconds": 3.855
             },
             {
               "characterId": "kapitanka-dasa",
               "text": "Komunita mluvila jasně.",
               "emotion": "překvapení",
-              "delivery": "rychle, napůl pro sebe"
+              "delivery": "rychle, napůl pro sebe",
+              "audioFilePath": "episodes/ep-002/audio/lines/s01-sh02-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 13.834,
+              "durationSeconds": 1.744
             }
           ],
           "soundNotes": "Tichý podkres, cinknutí notifikace.",
-          "visualNotes": "Dvojzáběr přes rameno na displej, výrazy v popředí."
+          "visualNotes": "Dvojzáběr přes rameno na displej, výrazy v popředí.",
+          "startTimeSeconds": 9.479,
+          "endTimeSeconds": 15.978
         },
         {
           "shotNumber": 3,
@@ -102,19 +112,27 @@
               "characterId": "trener-bohous",
               "text": "Puk je kulatej… teda placatej, ale chápete.",
               "emotion": "humor",
-              "delivery": "s typickou intonací postavy"
+              "delivery": "s typickou intonací postavy",
+              "audioFilePath": "episodes/ep-002/audio/lines/s01-sh03-l01-trener-bohous.wav",
+              "startTimeSeconds": 16.177,
+              "durationSeconds": 3.175
             }
           ],
           "soundNotes": "Krátký hudební akcent.",
-          "visualNotes": "Detail tváře, lehký úsměv."
+          "visualNotes": "Detail tváře, lehký úsměv.",
+          "startTimeSeconds": 15.978,
+          "endTimeSeconds": 19.753
         }
-      ]
+      ],
+      "startTimeSeconds": 4.479,
+      "durationSeconds": 15.274,
+      "audioFilePath": "episodes/ep-002/audio/scene-001.wav"
     },
     {
       "sceneNumber": 2,
       "locationId": "satna",
       "timeOfDay": "day",
-      "summary": "Rozhodnutí se projevuje naplno: Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen.",
+      "summary": "Na „Udržet Ivana a zaplatit mu odměnu“ nejsou peníze – přichází nouzové řešení: Ivan zůstane za slib a guláš.",
       "shots": [
         {
           "shotNumber": 1,
@@ -125,11 +143,13 @@
             "kapitanka-dasa",
             "pokladnik-mirek"
           ],
-          "action": "Tým uvádí rozhodnutí do praxe. Klub dorovná nabídku, Ivan zůstává na plný úvazek a Král je uražen.",
+          "action": "Improvizace v plném proudu: Ivan zůstane za slib a guláš. Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou.",
           "emotions": [],
           "dialogue": [],
           "soundNotes": "Svižná hudba, ruch lidí, bouchání puků o mantinel.",
-          "visualNotes": "Celek s pohybem postav napříč záběrem, dynamická kamera."
+          "visualNotes": "Celek s pohybem postav napříč záběrem, dynamická kamera.",
+          "startTimeSeconds": 19.753,
+          "endTimeSeconds": 26.753
         },
         {
           "shotNumber": 2,
@@ -143,29 +163,37 @@
           "emotions": [
             {
               "characterId": "pokladnik-mirek",
-              "emotion": "úleva"
+              "emotion": "panika"
             },
             {
               "characterId": "trener-bohous",
-              "emotion": "povzbuzení"
+              "emotion": "nervózní humor"
             }
           ],
           "dialogue": [
             {
               "characterId": "pokladnik-mirek",
-              "text": "Zaplatili jsme 150 puků. V kase je 2.",
-              "emotion": "úleva",
-              "delivery": "věcně, s důrazem na číslo"
+              "text": "Chybělo nám 3 puků. Musíme improvizovat.",
+              "emotion": "panika",
+              "delivery": "věcně, s důrazem na číslo",
+              "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 26.953,
+              "durationSeconds": 3.258
             },
             {
               "characterId": "trener-bohous",
-              "text": "Tak vidíš, věci se hýbou.",
-              "emotion": "povzbuzení",
-              "delivery": "klidně"
+              "text": "Plán B: Ivan zůstane za slib a guláš. Co by se mohlo pokazit?",
+              "emotion": "nervózní humor",
+              "delivery": "klidně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l02-trener-bohous.wav",
+              "startTimeSeconds": 30.51,
+              "durationSeconds": 4.4
             }
           ],
           "soundNotes": "Šustění papíru, cvaknutí kalkulačky.",
-          "visualNotes": "Polocelek u stolu, sešit s čísly v popředí."
+          "visualNotes": "Polocelek u stolu, sešit s čísly v popředí.",
+          "startTimeSeconds": 26.753,
+          "endTimeSeconds": 35.31
         },
         {
           "shotNumber": 3,
@@ -183,9 +211,14 @@
           ],
           "dialogue": [],
           "soundNotes": "Komické zvuky, potlesk.",
-          "visualNotes": "Vložený záběr, přehnaná póza, výrazné barvy."
+          "visualNotes": "Vložený záběr, přehnaná póza, výrazné barvy.",
+          "startTimeSeconds": 35.31,
+          "endTimeSeconds": 39.31
         }
-      ]
+      ],
+      "startTimeSeconds": 19.753,
+      "durationSeconds": 19.557,
+      "audioFilePath": "episodes/ep-002/audio/scene-002.wav"
     },
     {
       "sceneNumber": 3,
@@ -215,19 +248,27 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 48 puků.",
+              "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 53 puků.",
               "emotion": "zamyšlení",
-              "delivery": "pomalu"
+              "delivery": "pomalu",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l01-trener-bohous.wav",
+              "startTimeSeconds": 39.51,
+              "durationSeconds": 3.719
             },
             {
               "characterId": "kapitanka-dasa",
               "text": "Dobře, tak to uděláme pořádně.",
               "emotion": "optimismus",
-              "delivery": "s úsměvem"
+              "delivery": "s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 43.529,
+              "durationSeconds": 2.198
             }
           ],
           "soundNotes": "Tichá večerní atmosféra, cinkání lžiček.",
-          "visualNotes": "Teplé světlo lampy, kompozice u stolu."
+          "visualNotes": "Teplé světlo lampy, kompozice u stolu.",
+          "startTimeSeconds": 39.31,
+          "endTimeSeconds": 46.127
         },
         {
           "shotNumber": 2,
@@ -253,19 +294,30 @@
               "characterId": "rival-kral",
               "text": "Udržet Ivana a zaplatit mu odměnu? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
               "emotion": "povýšenost",
-              "delivery": "líně, s úšklebkem"
+              "delivery": "líně, s úšklebkem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l01-rival-kral.wav",
+              "startTimeSeconds": 46.327,
+              "durationSeconds": 6.461
             },
             {
               "characterId": "rival-kral",
               "text": "Já nevyhrávám. Já kupuju.",
               "emotion": "škodolibost",
-              "delivery": "potichu, výhrůžně"
+              "delivery": "potichu, výhrůžně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l02-rival-kral.wav",
+              "startTimeSeconds": 53.089,
+              "durationSeconds": 2.191
             }
           ],
           "soundNotes": "Vrznutí dveří, temný hudební akord.",
-          "visualNotes": "Přes rameno hlavní postavy na protivníka ve dveřích, protisvětlo."
+          "visualNotes": "Přes rameno hlavní postavy na protivníka ve dveřích, protisvětlo.",
+          "startTimeSeconds": 46.127,
+          "endTimeSeconds": 55.68
         }
-      ]
+      ],
+      "startTimeSeconds": 39.31,
+      "durationSeconds": 16.37,
+      "audioFilePath": "episodes/ep-002/audio/scene-003.wav"
     },
     {
       "sceneNumber": 4,
@@ -297,17 +349,25 @@
               "characterId": "trener-bohous",
               "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
               "emotion": "napětí",
-              "delivery": "pomalu, důrazně"
+              "delivery": "pomalu, důrazně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l01-trener-bohous.wav",
+              "startTimeSeconds": 55.88,
+              "durationSeconds": 5.148
             },
             {
               "characterId": "pokladnik-mirek",
               "text": "Tohle nemůžeme rozhodnout sami.",
               "emotion": "nejistota",
-              "delivery": "tiše"
+              "delivery": "tiše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 61.327,
+              "durationSeconds": 2.581
             }
           ],
           "soundNotes": "Narůstající napětí, tikot hodin.",
-          "visualNotes": "Polocelek, ostré stíny, noční modré světlo."
+          "visualNotes": "Polocelek, ostré stíny, noční modré světlo.",
+          "startTimeSeconds": 55.68,
+          "endTimeSeconds": 64.308
         },
         {
           "shotNumber": 2,
@@ -320,14 +380,19 @@
           "emotions": [],
           "dialogue": [],
           "soundNotes": "Úder bubnu, ticho, znělka hlasování.",
-          "visualNotes": "Detail očí, rychlý zoom, na konci grafika s možnostmi A/B."
+          "visualNotes": "Detail očí, rychlý zoom, na konci grafika s možnostmi A/B.",
+          "startTimeSeconds": 64.308,
+          "endTimeSeconds": 68.308
         }
-      ]
+      ],
+      "startTimeSeconds": 55.68,
+      "durationSeconds": 12.629,
+      "audioFilePath": "episodes/ep-002/audio/scene-004.wav"
     }
   ],
   "continuityNotes": [
-    "Rozhodnutí „Udržet Ivana a zaplatit mu odměnu“ bylo uskutečněno.",
-    "Zaplatili jsme 150 puků. V kase je 2."
+    "Místo „Udržet Ivana a zaplatit mu odměnu“ nastalo „Ivan zůstane za slib a guláš“.",
+    "Chybělo nám 3 puků. Musíme improvizovat."
   ],
   "worldFlags": {},
   "nextVote": {
@@ -384,12 +449,54 @@
       }
     ]
   },
-  "nextRoundId": "round-ep003-mxm3u3n3",
+  "nextRoundId": "round-ep003-mxm4fzg1",
   "qa": {
     "warnings": []
   },
   "production": {
     "status": "script_only",
-    "steps": []
+    "steps": [
+      {
+        "stage": "audio",
+        "provider": "mock",
+        "status": "done",
+        "outputRef": "episodes/ep-002/audio-manifest.json",
+        "note": "11 replik + 2× vypravěč, délka 1:22 (cíl 8:00), tichý mock.",
+        "at": "2026-12-13T17:32:27.999Z"
+      }
+    ]
+  },
+  "audio": {
+    "provider": "mock",
+    "silent": true,
+    "generatedAt": "2026-12-13T17:32:27.959Z",
+    "sampleRate": 16000,
+    "pauseBetweenLinesSec": 0.3,
+    "totalDurationSeconds": 82.144,
+    "targetDurationSeconds": 480,
+    "lines": 11,
+    "cachedLines": 0,
+    "narration": [
+      {
+        "kind": "intro",
+        "text": "HC Offside. Díl 2: Ivan zůstane za slib a guláš.",
+        "audioFilePath": "episodes/ep-002/audio/narration/intro.wav",
+        "startTimeSeconds": 0,
+        "durationSeconds": 3.679
+      },
+      {
+        "kind": "outro",
+        "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým s hadicí a koštětem.",
+        "audioFilePath": "episodes/ep-002/audio/narration/outro.wav",
+        "startTimeSeconds": 69.108,
+        "durationSeconds": 13.036
+      }
+    ],
+    "fullMixPath": "episodes/ep-002/audio/episode-dialogue.wav",
+    "manifestPath": "episodes/ep-002/audio-manifest.json",
+    "warnings": [
+      "Díl trvá 1:22, cíl je 8:00 – scénář je na plný díl krátký.",
+      "Mock režim: klipy jsou tiché, délky jsou odhad podle počtu znaků."
+    ]
   }
 }

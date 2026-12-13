@@ -1,0 +1,688 @@
+{
+  "version": 1,
+  "episodeId": "ep-002",
+  "title": "Ivan zůstane za slib a guláš",
+  "generatedAt": "2026-12-13T17:32:27.959Z",
+  "provider": "mock",
+  "silent": true,
+  "sampleRate": 16000,
+  "channels": 1,
+  "totalDurationSeconds": 82.144,
+  "targetDurationSeconds": 480,
+  "settings": {
+    "pauseBetweenLinesSec": 0.3,
+    "shotLeadInSec": 0.2,
+    "shotTailSec": 0.4,
+    "minShotSec": 1.5,
+    "respectScriptedShotDuration": false
+  },
+  "fullMixPath": "episodes/ep-002/audio/episode-dialogue.wav",
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "locationId": "zimni-stadion",
+      "audioFilePath": "episodes/ep-002/audio/scene-001.wav",
+      "startTimeSeconds": 4.479,
+      "endTimeSeconds": 19.753,
+      "durationSeconds": 15.274
+    },
+    {
+      "sceneNumber": 2,
+      "locationId": "satna",
+      "audioFilePath": "episodes/ep-002/audio/scene-002.wav",
+      "startTimeSeconds": 19.753,
+      "endTimeSeconds": 39.31,
+      "durationSeconds": 19.557
+    },
+    {
+      "sceneNumber": 3,
+      "locationId": "stadion-zlaty-puk",
+      "audioFilePath": "episodes/ep-002/audio/scene-003.wav",
+      "startTimeSeconds": 39.31,
+      "endTimeSeconds": 55.68,
+      "durationSeconds": 16.37
+    },
+    {
+      "sceneNumber": 4,
+      "locationId": "zimni-stadion",
+      "audioFilePath": "episodes/ep-002/audio/scene-004.wav",
+      "startTimeSeconds": 55.68,
+      "endTimeSeconds": 68.308,
+      "durationSeconds": 12.629
+    }
+  ],
+  "shots": [
+    {
+      "sceneNumber": 1,
+      "shotNumber": 1,
+      "scriptedDurationSec": 5,
+      "startTimeSeconds": 4.479,
+      "endTimeSeconds": 9.479,
+      "durationSeconds": 5
+    },
+    {
+      "sceneNumber": 1,
+      "shotNumber": 2,
+      "scriptedDurationSec": 8,
+      "startTimeSeconds": 9.479,
+      "endTimeSeconds": 15.978,
+      "durationSeconds": 6.499
+    },
+    {
+      "sceneNumber": 1,
+      "shotNumber": 3,
+      "scriptedDurationSec": 4,
+      "startTimeSeconds": 15.978,
+      "endTimeSeconds": 19.753,
+      "durationSeconds": 3.775
+    },
+    {
+      "sceneNumber": 2,
+      "shotNumber": 1,
+      "scriptedDurationSec": 7,
+      "startTimeSeconds": 19.753,
+      "endTimeSeconds": 26.753,
+      "durationSeconds": 7
+    },
+    {
+      "sceneNumber": 2,
+      "shotNumber": 2,
+      "scriptedDurationSec": 7,
+      "startTimeSeconds": 26.753,
+      "endTimeSeconds": 35.31,
+      "durationSeconds": 8.557
+    },
+    {
+      "sceneNumber": 2,
+      "shotNumber": 3,
+      "scriptedDurationSec": 4,
+      "startTimeSeconds": 35.31,
+      "endTimeSeconds": 39.31,
+      "durationSeconds": 4
+    },
+    {
+      "sceneNumber": 3,
+      "shotNumber": 1,
+      "scriptedDurationSec": 8,
+      "startTimeSeconds": 39.31,
+      "endTimeSeconds": 46.127,
+      "durationSeconds": 6.817
+    },
+    {
+      "sceneNumber": 3,
+      "shotNumber": 2,
+      "scriptedDurationSec": 6,
+      "startTimeSeconds": 46.127,
+      "endTimeSeconds": 55.68,
+      "durationSeconds": 9.552
+    },
+    {
+      "sceneNumber": 4,
+      "shotNumber": 1,
+      "scriptedDurationSec": 7,
+      "startTimeSeconds": 55.68,
+      "endTimeSeconds": 64.308,
+      "durationSeconds": 8.629
+    },
+    {
+      "sceneNumber": 4,
+      "shotNumber": 2,
+      "scriptedDurationSec": 4,
+      "startTimeSeconds": 64.308,
+      "endTimeSeconds": 68.308,
+      "durationSeconds": 4
+    }
+  ],
+  "tracks": {
+    "dialogue": [
+      {
+        "id": "line-s01-sh02-l01",
+        "sceneNumber": 1,
+        "shotNumber": 2,
+        "lineIndex": 0,
+        "characterId": "trener-bohous",
+        "speaker": "Bohumil Krátký",
+        "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+        "text": "Tak je rozhodnuto: Udržet Ivana a zaplatit mu odměnu.",
+        "emotion": "odhodlání",
+        "delivery": "pevně, s krátkou pauzou před výsledkem",
+        "audioFilePath": "episodes/ep-002/audio/lines/s01-sh02-l01-trener-bohous.wav",
+        "cached": false,
+        "startTimeSeconds": 9.679,
+        "endTimeSeconds": 13.534,
+        "durationSeconds": 3.855
+      },
+      {
+        "id": "line-s01-sh02-l02",
+        "sceneNumber": 1,
+        "shotNumber": 2,
+        "lineIndex": 1,
+        "characterId": "kapitanka-dasa",
+        "speaker": "Dagmar Veselá",
+        "voiceId": "XB0fDUnXU5powFXDhCwa",
+        "text": "Komunita mluvila jasně.",
+        "emotion": "překvapení",
+        "delivery": "rychle, napůl pro sebe",
+        "audioFilePath": "episodes/ep-002/audio/lines/s01-sh02-l02-kapitanka-dasa.wav",
+        "cached": false,
+        "startTimeSeconds": 13.834,
+        "endTimeSeconds": 15.578,
+        "durationSeconds": 1.744
+      },
+      {
+        "id": "line-s01-sh03-l01",
+        "sceneNumber": 1,
+        "shotNumber": 3,
+        "lineIndex": 0,
+        "characterId": "trener-bohous",
+        "speaker": "Bohumil Krátký",
+        "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+        "text": "Puk je kulatej… teda placatej, ale chápete.",
+        "emotion": "humor",
+        "delivery": "s typickou intonací postavy",
+        "audioFilePath": "episodes/ep-002/audio/lines/s01-sh03-l01-trener-bohous.wav",
+        "cached": false,
+        "startTimeSeconds": 16.177,
+        "endTimeSeconds": 19.353,
+        "durationSeconds": 3.175
+      },
+      {
+        "id": "line-s02-sh02-l01",
+        "sceneNumber": 2,
+        "shotNumber": 2,
+        "lineIndex": 0,
+        "characterId": "pokladnik-mirek",
+        "speaker": "Miroslav Šustr",
+        "voiceId": "onwK4e9ZLuTAKqWW03F9",
+        "text": "Chybělo nám 3 puků. Musíme improvizovat.",
+        "emotion": "panika",
+        "delivery": "věcně, s důrazem na číslo",
+        "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l01-pokladnik-mirek.wav",
+        "cached": false,
+        "startTimeSeconds": 26.953,
+        "endTimeSeconds": 30.21,
+        "durationSeconds": 3.258
+      },
+      {
+        "id": "line-s02-sh02-l02",
+        "sceneNumber": 2,
+        "shotNumber": 2,
+        "lineIndex": 1,
+        "characterId": "trener-bohous",
+        "speaker": "Bohumil Krátký",
+        "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+        "text": "Plán B: Ivan zůstane za slib a guláš. Co by se mohlo pokazit?",
+        "emotion": "nervózní humor",
+        "delivery": "klidně",
+        "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l02-trener-bohous.wav",
+        "cached": false,
+        "startTimeSeconds": 30.51,
+        "endTimeSeconds": 34.91,
+        "durationSeconds": 4.4
+      },
+      {
+        "id": "line-s03-sh01-l01",
+        "sceneNumber": 3,
+        "shotNumber": 1,
+        "lineIndex": 0,
+        "characterId": "trener-bohous",
+        "speaker": "Bohumil Krátký",
+        "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+        "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 53 puků.",
+        "emotion": "zamyšlení",
+        "delivery": "pomalu",
+        "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l01-trener-bohous.wav",
+        "cached": false,
+        "startTimeSeconds": 39.51,
+        "endTimeSeconds": 43.229,
+        "durationSeconds": 3.719
+      },
+      {
+        "id": "line-s03-sh01-l02",
+        "sceneNumber": 3,
+        "shotNumber": 1,
+        "lineIndex": 1,
+        "characterId": "kapitanka-dasa",
+        "speaker": "Dagmar Veselá",
+        "voiceId": "XB0fDUnXU5powFXDhCwa",
+        "text": "Dobře, tak to uděláme pořádně.",
+        "emotion": "optimismus",
+        "delivery": "s úsměvem",
+        "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l02-kapitanka-dasa.wav",
+        "cached": false,
+        "startTimeSeconds": 43.529,
+        "endTimeSeconds": 45.727,
+        "durationSeconds": 2.198
+      },
+      {
+        "id": "line-s03-sh02-l01",
+        "sceneNumber": 3,
+        "shotNumber": 2,
+        "lineIndex": 0,
+        "characterId": "rival-kral",
+        "speaker": "Rudolf Král",
+        "voiceId": "nPczCjzI2devNBz1zQrb",
+        "text": "Udržet Ivana a zaplatit mu odměnu? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
+        "emotion": "povýšenost",
+        "delivery": "líně, s úšklebkem",
+        "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l01-rival-kral.wav",
+        "cached": false,
+        "startTimeSeconds": 46.327,
+        "endTimeSeconds": 52.789,
+        "durationSeconds": 6.461
+      },
+      {
+        "id": "line-s03-sh02-l02",
+        "sceneNumber": 3,
+        "shotNumber": 2,
+        "lineIndex": 1,
+        "characterId": "rival-kral",
+        "speaker": "Rudolf Král",
+        "voiceId": "nPczCjzI2devNBz1zQrb",
+        "text": "Já nevyhrávám. Já kupuju.",
+        "emotion": "škodolibost",
+        "delivery": "potichu, výhrůžně",
+        "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l02-rival-kral.wav",
+        "cached": false,
+        "startTimeSeconds": 53.089,
+        "endTimeSeconds": 55.28,
+        "durationSeconds": 2.191
+      },
+      {
+        "id": "line-s04-sh01-l01",
+        "sceneNumber": 4,
+        "shotNumber": 1,
+        "lineIndex": 0,
+        "characterId": "trener-bohous",
+        "speaker": "Bohumil Krátký",
+        "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+        "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
+        "emotion": "napětí",
+        "delivery": "pomalu, důrazně",
+        "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l01-trener-bohous.wav",
+        "cached": false,
+        "startTimeSeconds": 55.88,
+        "endTimeSeconds": 61.027,
+        "durationSeconds": 5.148
+      },
+      {
+        "id": "line-s04-sh01-l02",
+        "sceneNumber": 4,
+        "shotNumber": 1,
+        "lineIndex": 1,
+        "characterId": "pokladnik-mirek",
+        "speaker": "Miroslav Šustr",
+        "voiceId": "onwK4e9ZLuTAKqWW03F9",
+        "text": "Tohle nemůžeme rozhodnout sami.",
+        "emotion": "nejistota",
+        "delivery": "tiše",
+        "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l02-pokladnik-mirek.wav",
+        "cached": false,
+        "startTimeSeconds": 61.327,
+        "endTimeSeconds": 63.908,
+        "durationSeconds": 2.581
+      }
+    ],
+    "narration": [
+      {
+        "id": "narration-intro",
+        "kind": "intro",
+        "speaker": "Vypravěč",
+        "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+        "text": "HC Offside. Díl 2: Ivan zůstane za slib a guláš.",
+        "audioFilePath": "episodes/ep-002/audio/narration/intro.wav",
+        "cached": false,
+        "startTimeSeconds": 0,
+        "endTimeSeconds": 3.679,
+        "durationSeconds": 3.679
+      },
+      {
+        "id": "narration-outro",
+        "kind": "outro",
+        "speaker": "Vypravěč",
+        "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+        "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým s hadicí a koštětem.",
+        "audioFilePath": "episodes/ep-002/audio/narration/outro.wav",
+        "cached": false,
+        "startTimeSeconds": 69.108,
+        "endTimeSeconds": 82.144,
+        "durationSeconds": 13.036
+      }
+    ],
+    "sfx": [
+      {
+        "id": "sfx-s01-sh01-2",
+        "sceneNumber": 1,
+        "shotNumber": 1,
+        "description": "ranní ptáci",
+        "kind": "ambience",
+        "gainDb": -12,
+        "audioFilePath": null,
+        "startTimeSeconds": 4.479,
+        "endTimeSeconds": 9.479,
+        "durationSeconds": 5
+      },
+      {
+        "id": "sfx-s01-sh01-3",
+        "sceneNumber": 1,
+        "shotNumber": 1,
+        "description": "vzdálené škrábání bruslí",
+        "kind": "ambience",
+        "gainDb": -12,
+        "audioFilePath": null,
+        "startTimeSeconds": 4.479,
+        "endTimeSeconds": 9.479,
+        "durationSeconds": 5
+      },
+      {
+        "id": "sfx-s01-sh02-2",
+        "sceneNumber": 1,
+        "shotNumber": 2,
+        "description": "cinknutí notifikace",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 9.479,
+        "endTimeSeconds": 11.979,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s01-sh03-1",
+        "sceneNumber": 1,
+        "shotNumber": 3,
+        "description": "Krátký hudební akcent",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 15.978,
+        "endTimeSeconds": 18.478,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s02-sh01-2",
+        "sceneNumber": 2,
+        "shotNumber": 1,
+        "description": "ruch lidí",
+        "kind": "ambience",
+        "gainDb": -12,
+        "audioFilePath": null,
+        "startTimeSeconds": 19.753,
+        "endTimeSeconds": 26.753,
+        "durationSeconds": 7
+      },
+      {
+        "id": "sfx-s02-sh01-3",
+        "sceneNumber": 2,
+        "shotNumber": 1,
+        "description": "bouchání puků o mantinel",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 19.753,
+        "endTimeSeconds": 22.253,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s02-sh02-1",
+        "sceneNumber": 2,
+        "shotNumber": 2,
+        "description": "Šustění papíru",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 26.753,
+        "endTimeSeconds": 29.253,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s02-sh02-2",
+        "sceneNumber": 2,
+        "shotNumber": 2,
+        "description": "cvaknutí kalkulačky",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 26.753,
+        "endTimeSeconds": 29.253,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s02-sh03-1",
+        "sceneNumber": 2,
+        "shotNumber": 3,
+        "description": "Komické zvuky",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 35.31,
+        "endTimeSeconds": 37.81,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s02-sh03-2",
+        "sceneNumber": 2,
+        "shotNumber": 3,
+        "description": "potlesk",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 35.31,
+        "endTimeSeconds": 37.81,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s03-sh01-1",
+        "sceneNumber": 3,
+        "shotNumber": 1,
+        "description": "Tichá večerní atmosféra",
+        "kind": "ambience",
+        "gainDb": -12,
+        "audioFilePath": null,
+        "startTimeSeconds": 39.31,
+        "endTimeSeconds": 46.127,
+        "durationSeconds": 6.817
+      },
+      {
+        "id": "sfx-s03-sh01-2",
+        "sceneNumber": 3,
+        "shotNumber": 1,
+        "description": "cinkání lžiček",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 39.31,
+        "endTimeSeconds": 41.81,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s03-sh02-1",
+        "sceneNumber": 3,
+        "shotNumber": 2,
+        "description": "Vrznutí dveří",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 46.127,
+        "endTimeSeconds": 48.627,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s03-sh02-2",
+        "sceneNumber": 3,
+        "shotNumber": 2,
+        "description": "temný hudební akord",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 46.127,
+        "endTimeSeconds": 48.627,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s04-sh01-1",
+        "sceneNumber": 4,
+        "shotNumber": 1,
+        "description": "Narůstající napětí",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 55.68,
+        "endTimeSeconds": 58.18,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s04-sh01-2",
+        "sceneNumber": 4,
+        "shotNumber": 1,
+        "description": "tikot hodin",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 55.68,
+        "endTimeSeconds": 58.18,
+        "durationSeconds": 2.5
+      },
+      {
+        "id": "sfx-s04-sh02-1",
+        "sceneNumber": 4,
+        "shotNumber": 2,
+        "description": "Úder bubnu",
+        "kind": "one-shot",
+        "gainDb": -6,
+        "audioFilePath": null,
+        "startTimeSeconds": 64.308,
+        "endTimeSeconds": 66.808,
+        "durationSeconds": 2.5
+      }
+    ],
+    "music": [
+      {
+        "id": "music-theme-intro",
+        "description": "Znělka seriálu",
+        "sceneNumber": null,
+        "gainDb": -18,
+        "ducking": true,
+        "duckingGainDb": -12,
+        "fadeInSec": 1,
+        "fadeOutSec": 1.5,
+        "audioFilePath": null,
+        "startTimeSeconds": 0,
+        "endTimeSeconds": 4.479,
+        "durationSeconds": 4.479
+      },
+      {
+        "id": "music-s01-sh01-1",
+        "description": "Úvodní znělka",
+        "sceneNumber": 1,
+        "gainDb": -18,
+        "ducking": true,
+        "duckingGainDb": -12,
+        "fadeInSec": 1,
+        "fadeOutSec": 1.5,
+        "audioFilePath": null,
+        "startTimeSeconds": 4.479,
+        "endTimeSeconds": 9.479,
+        "durationSeconds": 5
+      },
+      {
+        "id": "music-s01-sh02-1",
+        "description": "Tichý podkres",
+        "sceneNumber": 1,
+        "gainDb": -18,
+        "ducking": true,
+        "duckingGainDb": -12,
+        "fadeInSec": 1,
+        "fadeOutSec": 1.5,
+        "audioFilePath": null,
+        "startTimeSeconds": 9.479,
+        "endTimeSeconds": 19.753,
+        "durationSeconds": 10.274
+      },
+      {
+        "id": "music-s02-sh01-1",
+        "description": "Svižná hudba",
+        "sceneNumber": 2,
+        "gainDb": -18,
+        "ducking": true,
+        "duckingGainDb": -12,
+        "fadeInSec": 1,
+        "fadeOutSec": 1.5,
+        "audioFilePath": null,
+        "startTimeSeconds": 19.753,
+        "endTimeSeconds": 39.31,
+        "durationSeconds": 19.557
+      },
+      {
+        "id": "music-s04-sh02-3",
+        "description": "znělka hlasování",
+        "sceneNumber": 4,
+        "gainDb": -18,
+        "ducking": true,
+        "duckingGainDb": -12,
+        "fadeInSec": 1,
+        "fadeOutSec": 1.5,
+        "audioFilePath": null,
+        "startTimeSeconds": 64.308,
+        "endTimeSeconds": 68.308,
+        "durationSeconds": 4
+      },
+      {
+        "id": "music-theme-outro",
+        "description": "Znělka seriálu",
+        "sceneNumber": null,
+        "gainDb": -18,
+        "ducking": true,
+        "duckingGainDb": -12,
+        "fadeInSec": 1,
+        "fadeOutSec": 1.5,
+        "audioFilePath": null,
+        "startTimeSeconds": 68.308,
+        "endTimeSeconds": 82.144,
+        "durationSeconds": 13.836
+      }
+    ]
+  },
+  "ducking": {
+    "gainDb": -12,
+    "attackSec": 0.15,
+    "releaseSec": 0.5,
+    "regions": [
+      {
+        "startTimeSeconds": 0,
+        "endTimeSeconds": 3.679
+      },
+      {
+        "startTimeSeconds": 9.679,
+        "endTimeSeconds": 15.578
+      },
+      {
+        "startTimeSeconds": 16.177,
+        "endTimeSeconds": 19.353
+      },
+      {
+        "startTimeSeconds": 26.953,
+        "endTimeSeconds": 34.91
+      },
+      {
+        "startTimeSeconds": 39.51,
+        "endTimeSeconds": 45.727
+      },
+      {
+        "startTimeSeconds": 46.327,
+        "endTimeSeconds": 55.28
+      },
+      {
+        "startTimeSeconds": 55.88,
+        "endTimeSeconds": 63.908
+      },
+      {
+        "startTimeSeconds": 69.108,
+        "endTimeSeconds": 82.144
+      }
+    ]
+  },
+  "warnings": [
+    "Díl trvá 1:22, cíl je 8:00 – scénář je na plný díl krátký.",
+    "Mock režim: klipy jsou tiché, délky jsou odhad podle počtu znaků."
+  ]
+}

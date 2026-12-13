@@ -1,0 +1,49 @@
+{
+  "$schema": "../schemas/audio-config.schema.json",
+  "timeline": {
+    "pauseBetweenLinesSec": 0.3,
+    "shotLeadInSec": 0.2,
+    "shotTailSec": 0.4,
+    "minShotSec": 1.5,
+    "respectScriptedShotDuration": false,
+    "introTailSec": 0.8,
+    "outroLeadSec": 0.8
+  },
+  "narration": {
+    "intro": true,
+    "outro": true,
+    "introTemplate": "{series}. Díl {number}: {title}.",
+    "outroTemplate": "Jak to bude dál? {question} Rozhodněte v hlasování: {options}."
+  },
+  "music": {
+    "themeLabel": "Znělka seriálu",
+    "gainDb": -18,
+    "duckingGainDb": -12,
+    "attackSec": 0.15,
+    "releaseSec": 0.5,
+    "fadeInSec": 1,
+    "fadeOutSec": 1.5
+  },
+  "sfx": {
+    "gainDb": -6,
+    "oneShotMaxSec": 2.5
+  },
+  "tts": {
+    "concurrency": 2,
+    "cache": true,
+    "elevenlabs": {
+      "modelId": "eleven_multilingual_v2",
+      "outputFormat": "wav_24000",
+      "timeoutSec": 60,
+      "maxRetries": 3
+    },
+    "mock": {
+      "sampleRate": 16000,
+      "charsPerSecond": 14
+    }
+  },
+  "export": {
+    "sceneStems": true,
+    "fullMix": true
+  }
+}

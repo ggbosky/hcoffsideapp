@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { VoiceProfileSchema } from "./character";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
 import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema } from "./voting";
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export const LedgerKindSchema = z.enum(["contribution", "boost", "cost", "effect", "adjustment"]);
 
@@ -66,6 +67,12 @@ export const SeriesInfoSchema = z.object({
   audience: z.string(),
   language: z.string().describe("Jazyk dialogů, např. 'cs'"),
   targetEpisodeLengthSec: z.number().int().min(30),
+  narrator: z
+    .object({
+      name: z.string(),
+      voice: VoiceProfileSchema,
+    })
+    .describe("Vypravěč – úvod a výzva k hlasování na konci dílu"),
 });
 
 export const WorldStateSchema = z.object({

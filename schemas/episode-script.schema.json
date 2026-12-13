@@ -245,6 +245,20 @@
                       "delivery": {
                         "type": "string",
                         "description": "Pokyn pro hlas/TTS: tempo, hlasitost, intonace"
+                      },
+                      "audioFilePath": {
+                        "description": "Klip repliky, relativně k OUTPUT_DIR",
+                        "type": "string"
+                      },
+                      "startTimeSeconds": {
+                        "description": "Začátek repliky na ose dílu",
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "durationSeconds": {
+                        "description": "Změřená délka klipu",
+                        "type": "number",
+                        "minimum": 0
                       }
                     },
                     "required": [
@@ -262,6 +276,14 @@
                 "visualNotes": {
                   "type": "string",
                   "description": "Kompozice, pohyb kamery, klíčové pózy – podklad pro image prompt"
+                },
+                "startTimeSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "endTimeSeconds": {
+                  "type": "number",
+                  "minimum": 0
                 }
               },
               "required": [
@@ -276,6 +298,20 @@
                 "visualNotes"
               ]
             }
+          },
+          "startTimeSeconds": {
+            "description": "Začátek scény na ose dílu",
+            "type": "number",
+            "minimum": 0
+          },
+          "durationSeconds": {
+            "description": "Přesná délka scény podle namluvených replik",
+            "type": "number",
+            "minimum": 0
+          },
+          "audioFilePath": {
+            "description": "Dialogová stopa scény (WAV), relativně k OUTPUT_DIR",
+            "type": "string"
           }
         },
         "required": [
@@ -539,6 +575,129 @@
       "required": [
         "status",
         "steps"
+      ]
+    },
+    "audio": {
+      "default": null,
+      "description": "Výsledek zvukového studia (null = audio zatím nevzniklo)",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "description": "elevenlabs | mock"
+            },
+            "silent": {
+              "type": "boolean",
+              "description": "true = tiché zástupné klipy (mock), ne skutečný hlas"
+            },
+            "generatedAt": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "sampleRate": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "pauseBetweenLinesSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "totalDurationSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "targetDurationSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Počet namluvených replik"
+            },
+            "cachedLines": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Kolik replik se vzalo z cache (bez nového volání TTS)"
+            },
+            "narration": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "intro",
+                      "outro"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "audioFilePath": {
+                    "type": "string"
+                  },
+                  "startTimeSeconds": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "durationSeconds": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "kind",
+                  "text",
+                  "audioFilePath",
+                  "startTimeSeconds",
+                  "durationSeconds"
+                ]
+              }
+            },
+            "fullMixPath": {
+              "description": "Celá dialogová stopa dílu (WAV)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "manifestPath": {
+              "type": "string",
+              "description": "audio-manifest.json, relativně k OUTPUT_DIR"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "provider",
+            "silent",
+            "generatedAt",
+            "sampleRate",
+            "pauseBetweenLinesSec",
+            "totalDurationSeconds",
+            "targetDurationSeconds",
+            "lines",
+            "cachedLines",
+            "narration",
+            "fullMixPath",
+            "manifestPath",
+            "warnings"
+          ]
+        },
+        {
+          "type": "null"
+        }
       ]
     }
   },

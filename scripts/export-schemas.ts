@@ -6,6 +6,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { AudioConfigSchema, AudioManifestSchema } from "../src/audio";
 import { EconomyConfigSchema } from "../src/economy";
 import {
   CharacterListSchema,
@@ -29,6 +30,8 @@ const schemas: Record<string, z.ZodType> = {
   "episode-script": EpisodeScriptSchema,
   "round-evaluation": RoundEvaluationSchema,
   "economy-config": EconomyConfigSchema,
+  "audio-config": AudioConfigSchema,
+  "audio-manifest": AudioManifestSchema,
 };
 
 await mkdir(OUT, { recursive: true });

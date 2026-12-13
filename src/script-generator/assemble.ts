@@ -158,6 +158,7 @@ export function assembleEpisode({
     nextRoundId: null,
     qa: { warnings },
     production: { status: "script_only", steps: [] },
+    audio: null,
   };
 }
 
