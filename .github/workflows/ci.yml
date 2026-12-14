@@ -124,6 +124,11 @@ jobs:
       - name: Smoke test kroku 9 (krátký díl 9:16, varianta 16:9, publikační kalendář)
         run: |
           npm run cli -- formats
+          # krátký díl je ve výchozím stavu vypnutý (každý díl ≥ 8 min) – volba se musí odmítnout
+          if npm run cli -- close --mode daily_short; then echo "::error::vypnutý krátký díl neměl jít zvolit" && exit 1; fi
+          # dál se testuje se zapnutým krátkým dílem (kopie konfigurace)
+          jq '.formats.daily_short.enabled = true' config/production.json > "$RUNNER_TEMP/production.json"
+          export PRODUCTION_CONFIG="$RUNNER_TEMP/production.json"
           npm run cli -- simulate 10
           npm run cli -- close --mode daily_short
           ID=$(ls data/runtime/episodes | sort | tail -1 | sed 's/\.json$//')
