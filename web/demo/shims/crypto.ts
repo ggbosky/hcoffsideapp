@@ -1,3 +1,4 @@
+"use strict";
 // `node:crypto` pro prohlížeč: randomUUID z Web Crypto a nekryptografický hash
 // (studio ho používá jen jako klíč cache namluvených klipů).
 

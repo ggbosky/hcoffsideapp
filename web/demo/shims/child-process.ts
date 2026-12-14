@@ -1,3 +1,4 @@
+"use strict";
 // V prohlížeči nejde spouštět programy (ffprobe, ffmpeg) – volání skončí jako „nenalezeno“.
 type Callback = (err: Error | null, stdout?: string, stderr?: string) => void;
 

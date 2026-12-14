@@ -1,3 +1,4 @@
+"use strict";
 // `node:fs` + `node:fs/promises` pro prohlížeč: souborový systém v paměti.
 // Běhová data (data/runtime/**) se navíc průběžně ukládají do IndexedDB, takže ukázka
 // na GitHub Pages si pamatuje hlasy, díly i vygenerované audio i po obnovení stránky.

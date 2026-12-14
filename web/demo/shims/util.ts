@@ -1,3 +1,4 @@
+"use strict";
 // `node:util` – jen promisify pro callbackové API (execFile).
 export function promisify(fn: (...args: any[]) => unknown) {
   return (...args: unknown[]) =>

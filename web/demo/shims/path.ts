@@ -1,3 +1,4 @@
+"use strict";
 // Minimální POSIX `node:path` pro prohlížeč (ukázka na GitHub Pages).
 declare const process: { cwd(): string };
 

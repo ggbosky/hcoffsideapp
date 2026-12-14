@@ -1,3 +1,4 @@
+"use strict";
 // Globály, které Node kód očekává (vkládá je esbuild přes `inject`).
 import { Buffer } from "buffer";
 

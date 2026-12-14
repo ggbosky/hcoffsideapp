@@ -1,3 +1,4 @@
+"use strict";
 // `node:module` – createRequire v prohlížeči nic nenajde (ffmpeg-static, písma DejaVu…).
 export function createRequire(_url: string) {
   const req = (id: string): never => {
