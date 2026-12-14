@@ -979,6 +979,11 @@ export class SeriesApp {
             const r = onlyExpired ? await this.closeExpiredRound({ trigger: t }) : await this.closeRoundAndGenerate({ trigger: t });
             return r ? { roundId: r.closedRound.id, episodeId: r.episode.id, episodeNumber: r.episode.episodeNumber } : null;
           },
+          unavailable: async (step) => {
+            if (step !== "video") return null;
+            const check = await this.renderer.check();
+            return check.ok ? null : `${check.detail} Díl počká s audiem; po zprovoznění renderu pipeline pokračuje.`;
+          },
           run: async (step, id, t) => {
             switch (step) {
               case "audio": {

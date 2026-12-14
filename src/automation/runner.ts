@@ -59,6 +59,11 @@ export interface RunnerDeps {
   episodeNumberOf(episodeId: string): Promise<number>;
   closeRound(opts: { onlyExpired: boolean; trigger: string }): Promise<{ roundId: string; episodeId: string; episodeNumber: number } | null>;
   run(step: Exclude<PipelineStep, "close_voting" | "script" | "approval">, episodeId: string, trigger: string): Promise<string>;
+  /**
+   * Jde krok v tomhle prostředí vůbec spustit? Vrací důvod, proč ne (např. chybí FFmpeg, ukázka v prohlížeči),
+   * jinak null. Nedostupný nástroj není chyba dílu: krok se nezapíše jako selhaný a nepočítá se do pokusů.
+   */
+  unavailable?(step: Exclude<PipelineStep, "close_voting" | "script" | "approval">): Promise<string | null>;
 }
 
 const STAGE_ORDER: PipelineStage[] = PipelineStageSchema.options.filter((s) => s !== "failed");
@@ -126,6 +131,13 @@ export async function runPipeline(deps: RunnerDeps, opts: RunOptions): Promise<R
       if (!opts.retry && AUTOMATIC.has(opts.trigger) && rec && rec.consecutiveFailures >= deps.maxAttempts) {
         ep.steps.push({ step, action: "blocked", note: `${rec.consecutiveFailures}× selhalo – automaticky se už neopakuje, spusť: npm run cli -- retry ${f.episode!.id}`, seconds: null });
         report.ok = false;
+        break;
+      }
+      const missing = (await deps.unavailable?.(step)) ?? null;
+      if (missing) {
+        ep.steps.push({ step, action: "blocked", note: missing, seconds: null });
+        // Plánovač / CI má na chybějící nástroj upozornit (exit code); ruční spuštění v UI to jen vysvětlí.
+        if (AUTOMATIC.has(opts.trigger)) report.ok = false;
         break;
       }
       const t0 = Date.now();

@@ -345,6 +345,38 @@ function flakyTts(failures: { n: number }): TTSProvider {
 }
 
 describe("automatizace: stav běhu, chyby a opakování", () => {
+  it("render není v prostředí k dispozici (ukázka v prohlížeči, chybí FFmpeg) → krok čeká, díl neselže", async () => {
+    const detail = "Render videa (FFmpeg) tady neběží.";
+    const renderer = {
+      name: "ffmpeg",
+      check: async () => ({ ok: false, detail }),
+      render: async () => {
+        throw new Error("nemá se volat");
+      },
+    };
+    const { app } = await createTestApp({ renderer });
+    await app.closeRoundAndGenerate({ trigger: "test" });
+
+    const manual = await app.runPipeline({ episodeId: "ep-002", trigger: "ui" });
+    expect(manual.ok).toBe(true); // ruční běh jen vysvětlí, proč se dál nejde
+    const steps = manual.episodes[0]!.steps;
+    expect(steps.map((s) => [s.step, s.action])).toEqual([
+      ["audio", "done"],
+      ["video", "blocked"],
+    ]);
+    expect(steps[1]!.note).toContain(detail);
+    const view = await app.pipelineView("ep-002");
+    expect(view.stage).toBe("audio_ready");
+    expect(view.failure).toBeNull();
+    expect((await app.runs.get(2))!.steps.video?.attempts ?? 0).toBe(0);
+
+    // Plánovač / CI na chybějící nástroj upozorní (exit code), pořád bez „selhaného“ dílu.
+    const auto = await app.runPipeline({ trigger: "scheduler" });
+    expect(auto.ok).toBe(false);
+    expect(auto.episodes[0]!.steps.at(-1)).toMatchObject({ step: "video", action: "blocked" });
+    expect((await app.pipelineView("ep-002")).stage).toBe("audio_ready");
+  });
+
   it("selhaný krok → stav failed s krokem a důvodem; automat po maxAttempts přestane, retry pokračuje", async () => {
     const failures = { n: 100 };
     const { app } = await createTestApp({ tts: flakyTts(failures) });

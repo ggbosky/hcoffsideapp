@@ -715,13 +715,15 @@ const stepper = (view) =>
   `<ol class="stepper">${view.steps
     .map((s) => `<li class="st-${s.status}" title="${esc(s.label)}${s.note ? ` – ${esc(s.note)}` : ""}${s.attempts > 1 ? ` (${s.attempts}× pokus)` : ""}"><span>${STEP_ICON[s.status]}</span>${esc(s.label)}</li>`)
     .join("")}</ol>`;
+const RUN_ICON = { done: "✅", failed: "❌", waiting: "⏸", blocked: "⏸", stopped: "⏹" };
 const runReportText = (r) =>
   [
     `Pipeline (${r.mode === "dry-run" ? "dry-run" : "živě"}) – ${r.ok ? "OK" : "s chybou"}`,
     r.closed ? `🗳 Uzavřeno kolo → ${r.closed.episodeId}` : "",
     ...r.episodes.map((e) => {
-      const did = e.steps.filter((s) => s.action !== "skipped").map((s) => `${STEP_ICON[s.action === "done" ? "done" : s.action === "waiting" ? "waiting" : s.action === "failed" || s.action === "blocked" ? "failed" : "pending"]} ${s.step}`);
-      return `${e.episodeId}: ${did.join(", ") || "nic k práci"}${e.error ? `\n⚠ ${e.error}` : ""}`;
+      const did = e.steps.filter((s) => s.action !== "skipped").map((s) => `${RUN_ICON[s.action] ?? "·"} ${s.step}`);
+      const why = e.error ? `\n⚠ ${e.error}` : e.steps.filter((s) => s.action === "blocked" || s.action === "waiting").map((s) => `\nℹ ${s.note}`).join("");
+      return `${e.episodeId}: ${did.join(", ") || "nic k práci"}${why}`;
     }),
     r.episodes.length ? "" : "Nic k práci.",
   ]
