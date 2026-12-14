@@ -10,6 +10,7 @@ import economy from "../../config/economy.json";
 import audio from "../../config/audio.json";
 import visual from "../../config/visual.json";
 import publish from "../../config/publish.json";
+import production from "../../config/production.json";
 import seedCharacters from "../../data/seed/characters.json";
 import seedRounds from "../../data/seed/rounds.json";
 import seedVoters from "../../data/seed/voters.json";
@@ -32,6 +33,7 @@ const bundled: Record<string, unknown> = {
   "config/audio.json": audio,
   "config/visual.json": visual,
   "config/publish.json": publish,
+  "config/production.json": production,
   "data/seed/world.json": seedWorld,
   "data/seed/characters.json": seedCharacters,
   "data/seed/rounds.json": seedRounds,

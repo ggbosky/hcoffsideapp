@@ -5,7 +5,15 @@ import { seededPick } from "../shared/random";
 export function tallyVotes(round: VotingRound): TallyEntry[] {
   return round.options.map((option) => {
     const votes = round.votes.filter((v) => v.optionId === option.id);
-    return { optionId: option.id, votes: votes.length, weight: votes.reduce((sum, v) => sum + v.weight, 0) };
+    // Souhrnné hlasy z externích zdrojů (ankety na sítích, vlastní web) – krok 6.
+    let extVotes = 0;
+    let extWeight = 0;
+    for (const s of round.external ?? []) {
+      const n = s.votes[option.id] ?? 0;
+      extVotes += n;
+      extWeight += Math.round(n * s.voteWeight);
+    }
+    return { optionId: option.id, votes: votes.length + extVotes, weight: votes.reduce((sum, v) => sum + v.weight, 0) + extWeight };
   });
 }
 

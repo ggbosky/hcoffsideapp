@@ -44,7 +44,12 @@ export async function createTestApp(
     publish: {
       ...base.publish,
       dryRun: true,
-      settings: { ...base.publish.settings, thumbnail: { width: 320, height: 180 } },
+      settings: {
+        ...base.publish.settings,
+        thumbnail: { width: 320, height: 180 },
+        // Svislé klipy 9:16 v malém rozlišení → rychlý střih v testech.
+        clips: { ...base.publish.settings.clips, vertical: { ...base.publish.settings.clips.vertical, width: 180, height: 320 } },
+      },
     },
     ...opts.config,
   };

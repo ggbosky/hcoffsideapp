@@ -2,6 +2,8 @@ import type { EpisodeScript, ProductionStep } from "../domain";
 import { renderEpisodeAudio, formatTime, type TTSProvider } from "../audio";
 import { notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
+import { pacingSummary } from "../pacing";
+import { analyzeEpisodePacing, assertPacing, writePacingReport } from "./pacing-pipeline";
 
 export interface GenerateAudioOptions {
   onProgress?: (done: number, total: number) => void;
@@ -28,6 +30,11 @@ export async function generateEpisodeAudio(
   if (!episode) throw notFound(`Díl ${episodeId}`);
   const [characters, world] = await Promise.all([ctx.repo.getCharacters(), ctx.repo.getWorld()]);
 
+  // Krok 6 – Pacing & Length Guard: kontrola scénáře PŘED namlouváním (report vždy, blokace dle nastavení).
+  const pre = analyzeEpisodePacing(ctx, episode, characters, world);
+  await writePacingReport(ctx.config.outputDir, pre);
+  assertPacing(pre, ctx.config.production.pacing.enforce);
+
   try {
     const { episode: rendered } = await renderEpisodeAudio({
       episode,
@@ -40,12 +47,16 @@ export async function generateEpisodeAudio(
       onProgress: opts.onProgress,
     });
     const a = rendered.audio!;
+    // Po namluvení: stejná kontrola nad změřenými časy.
+    const post = analyzeEpisodePacing(ctx, rendered, characters, world);
+    await writePacingReport(ctx.config.outputDir, post);
+    rendered.pacing = pacingSummary(post, episode.pacing?.autoSplit ?? null);
     const step: ProductionStep = {
       stage: "audio",
       provider: tts.name,
       status: "done",
       outputRef: a.manifestPath,
-      note: `${a.lines} replik${a.narration.length ? ` + ${a.narration.length}× vypravěč` : ""}, délka ${formatTime(a.totalDurationSeconds)} (cíl ${formatTime(a.targetDurationSeconds)})${a.silent ? ", tichý mock" : ""}.`,
+      note: `${a.lines} replik${a.narration.length ? ` + ${a.narration.length}× vypravěč` : ""}, délka ${formatTime(a.totalDurationSeconds)} (cíl ${formatTime(a.targetDurationSeconds)})${a.silent ? ", tichý mock" : ""}; tempo ${post.score}/100 (${post.status}).`,
       at: nowIso(ctx),
     };
     return await exclusive(() => saveAudio(ctx, episodeId, step, rendered));
@@ -71,6 +82,7 @@ async function saveAudio(ctx: ServiceContext, episodeId: string, step: Productio
     ...fresh,
     scenes: rendered.scenes,
     audio: rendered.audio,
+    pacing: rendered.pacing ?? fresh.pacing,
     video: null,
     production: { status: "prepared", steps: [step] },
   };

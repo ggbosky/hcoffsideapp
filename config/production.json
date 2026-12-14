@@ -1,0 +1,54 @@
+{
+  "$schema": "../schemas/production-config.schema.json",
+  "pacing": {
+    "targetSec": null,
+    "tolerance": 0.15,
+    "hardTolerance": 0.5,
+    "charsPerSecond": 14,
+    "maxLineSec": 8,
+    "maxLineWords": 24,
+    "maxStaticSec": 12,
+    "maxShotSec": 14,
+    "maxSceneSec": 120,
+    "minScenes": 5,
+    "maxMonologueLines": 3,
+    "minActionChars": 12,
+    "enforce": "warn",
+    "autoSplit": {
+      "enabled": true,
+      "maxLineSec": 7,
+      "maxShotSec": 12,
+      "maxLinesPerShot": 3
+    }
+  },
+  "ingestion": {
+    "allowUnknownSources": false,
+    "defaultSource": "web",
+    "sources": {
+      "web":       { "label": "Vlastní web",     "kind": "web",    "multiplier": 1,    "voteWeight": 1,   "maxPointsPerRound": null },
+      "youtube":   { "label": "YouTube",         "kind": "social", "multiplier": 0.5,  "voteWeight": 0.5, "maxPointsPerRound": 400 },
+      "instagram": { "label": "Instagram",       "kind": "social", "multiplier": 0.5,  "voteWeight": 0.5, "maxPointsPerRound": 300 },
+      "tiktok":    { "label": "TikTok",          "kind": "social", "multiplier": 0.25, "voteWeight": 0.5, "maxPointsPerRound": 300 },
+      "facebook":  { "label": "Facebook",        "kind": "social", "multiplier": 0.5,  "voteWeight": 0.5, "maxPointsPerRound": 300 },
+      "manual":    { "label": "Ruční zadání",    "kind": "manual", "multiplier": 1,    "voteWeight": 1,   "maxPointsPerRound": null }
+    },
+    "http": { "timeoutSec": 20 }
+  },
+  "costs": {
+    "currency": "USD",
+    "claude": {
+      "prices": {
+        "claude-opus-5-5":   { "inputPerMTok": 4,   "outputPerMTok": 20 },
+        "claude-sonnet-5-5": { "inputPerMTok": 2,   "outputPerMTok": 10 },
+        "claude-haiku-5-5":  { "inputPerMTok": 0.1, "outputPerMTok": 0.5 }
+      },
+      "estimate": { "inputTokens": 7000, "outputTokens": 14000 }
+    },
+    "tts": {
+      "elevenlabs": { "perThousandChars": 0.18 },
+      "mock":       { "perThousandChars": 0 }
+    },
+    "images": { "perImage": 0.04 },
+    "render": { "perMinute": 0, "estimateSecPerVideoSec": 0.6 }
+  }
+}

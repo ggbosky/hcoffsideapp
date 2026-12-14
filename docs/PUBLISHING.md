@@ -111,7 +111,9 @@ Plánovaný běh přes cron nebo systemd je v `deploy/cron.example`.
 
 ## Co kód zatím nedělá
 
-- Plánované zveřejnění (`status.publishAt`, funguje jen u `private` videí) a zveřejnění klipů jako Shorts.
-  Klipy leží v balíčku připravené k ručnímu nahrání.
+- Plánované zveřejnění (`status.publishAt`, funguje jen u `private` videí) a automatické nahrání klipů jako Shorts.
+  Klipy (16:9 i svislé 9:16 s titulky a popiskem v `clip-NN.txt`) leží v `episodes/<id>/clips/` připravené
+  k ručnímu nahrání na YouTube Shorts, Instagram Reels nebo TikTok.
 - Lokalizace metadat do dalších jazyků.
-- Sběr hlasů z komentářů pod videem. Hlasování zatím běží v aplikaci.
+- Automatické čtení hlasů z komentářů a anket přímo z API sítí. Souhrny se zatím přenášejí exportem,
+  webhookem z vlastního webu nebo ručně (krok 6 – `cli ingest`, `cli ingest-manual`, formulář v dashboardu).

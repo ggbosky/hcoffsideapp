@@ -1,8 +1,8 @@
 {
   "version": 1,
   "episodeId": "ep-002",
-  "title": "Ivan zůstane za slib a guláš",
-  "totalDurationSeconds": 82.219,
+  "title": "Prodat Ivana Zlatému Puku",
+  "totalDurationSeconds": 452.054,
   "segments": [
     {
       "id": "intro",
@@ -10,8 +10,8 @@
       "sceneNumber": null,
       "label": "Úvod",
       "startTimeSeconds": 0,
-      "durationSeconds": 4.479,
-      "endTimeSeconds": 4.479,
+      "durationSeconds": 4.264,
+      "endTimeSeconds": 4.264,
       "background": {
         "kind": "title",
         "locationId": null,
@@ -31,7 +31,7 @@
         {
           "id": "intro-01",
           "start": 0,
-          "end": 4.479,
+          "end": 4.264,
           "sceneNumber": null,
           "shotNumber": null,
           "framing": "empty",
@@ -44,12 +44,12 @@
         {
           "id": "narration-intro",
           "start": 0,
-          "end": 3.879,
+          "end": 3.664,
           "speaker": "Vypravěč",
-          "text": "HC Offside. Díl 2: Ivan zůstane za slib a guláš.",
+          "text": "HC Offside. Díl 2: Prodat Ivana Zlatému Puku.",
           "lines": [
-            "HC Offside. Díl 2: Ivan zůstane za slib a",
-            "guláš."
+            "HC Offside. Díl 2: Prodat Ivana Zlatému",
+            "Puku."
           ]
         }
       ],
@@ -59,16 +59,16 @@
           "kind": "title",
           "layout": "full",
           "start": 0,
-          "end": 4.479,
+          "end": 4.264,
           "title": "HC Offside",
           "subtitle": "Díl 2",
           "rows": [
             {
-              "label": "Ivan zůstane za slib a guláš",
+              "label": "Prodat Ivana Zlatému Puku",
               "tone": "accent"
             },
             {
-              "label": "Komunita chtěla „Udržet Ivana a zaplatit mu odměnu“, ale kasa nestačila – klub improvizuje.",
+              "label": "Klub HC Offside uskuteční rozhodnutí „Prodat Ivana Zlatému Puku“ a čelí novému dilematu.",
               "tone": "muted"
             }
           ]
@@ -85,9 +85,9 @@
       "kind": "scene",
       "sceneNumber": 1,
       "label": "Scéna 1 · Zimní stadion Dolní Lhota",
-      "startTimeSeconds": 4.479,
-      "durationSeconds": 15.274,
-      "endTimeSeconds": 19.753,
+      "startTimeSeconds": 4.264,
+      "durationSeconds": 24.315,
+      "endTimeSeconds": 28.579,
       "background": {
         "kind": "location",
         "locationId": "zimni-stadion",
@@ -109,8 +109,8 @@
       "states": [
         {
           "id": "s01-sh01-01",
-          "start": 4.479,
-          "end": 9.479,
+          "start": 4.264,
+          "end": 9.264,
           "sceneNumber": 1,
           "shotNumber": 1,
           "framing": "empty",
@@ -120,8 +120,8 @@
         },
         {
           "id": "s01-sh02-01",
-          "start": 9.479,
-          "end": 13.834,
+          "start": 9.264,
+          "end": 13.076,
           "sceneNumber": 1,
           "shotNumber": 2,
           "framing": "medium",
@@ -156,8 +156,8 @@
         },
         {
           "id": "s01-sh02-02",
-          "start": 13.834,
-          "end": 15.978,
+          "start": 13.076,
+          "end": 15.219,
           "sceneNumber": 1,
           "shotNumber": 2,
           "framing": "medium",
@@ -192,8 +192,8 @@
         },
         {
           "id": "s01-sh03-01",
-          "start": 15.978,
-          "end": 19.753,
+          "start": 15.219,
+          "end": 18.994,
           "sceneNumber": 1,
           "shotNumber": 3,
           "framing": "close-up",
@@ -213,24 +213,96 @@
               "opacity": 1
             }
           ]
+        },
+        {
+          "id": "s01-sh04-01",
+          "start": 18.994,
+          "end": 24.256,
+          "sceneNumber": 1,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "překvapení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s01-sh04-02",
+          "start": 24.256,
+          "end": 28.579,
+          "sceneNumber": 1,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "surprised",
+              "emotion": "překvapení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
         }
       ],
       "subtitles": [
         {
           "id": "s01-sh02-l01",
-          "start": 9.679,
-          "end": 13.734,
+          "start": 9.464,
+          "end": 12.975,
           "speaker": "Bohouš",
-          "text": "Tak je rozhodnuto: Udržet Ivana a zaplatit mu odměnu.",
+          "text": "Tak je rozhodnuto: Prodat Ivana Zlatému Puku.",
           "lines": [
-            "Tak je rozhodnuto: Udržet Ivana a zaplatit",
-            "mu odměnu."
+            "Tak je rozhodnuto: Prodat Ivana Zlatému",
+            "Puku."
           ]
         },
         {
           "id": "s01-sh02-l02",
-          "start": 13.834,
-          "end": 15.778,
+          "start": 13.076,
+          "end": 15.02,
           "speaker": "Dáša",
           "text": "Komunita mluvila jasně.",
           "lines": [
@@ -239,13 +311,35 @@
         },
         {
           "id": "s01-sh03-l01",
-          "start": 16.177,
-          "end": 19.552,
+          "start": 15.419,
+          "end": 18.794,
           "speaker": "Bohouš",
           "text": "Puk je kulatej… teda placatej, ale chápete.",
           "lines": [
             "Puk je kulatej… teda placatej, ale",
             "chápete."
+          ]
+        },
+        {
+          "id": "s01-sh04-l01",
+          "start": 19.194,
+          "end": 24.155,
+          "speaker": "Mirek",
+          "text": "Prodat Ivana Zlatému Puku? To bude den. Kdo to řekne Boženě?",
+          "lines": [
+            "Prodat Ivana Zlatému Puku? To bude den.",
+            "Kdo to řekne Boženě?"
+          ]
+        },
+        {
+          "id": "s01-sh04-l02",
+          "start": 24.256,
+          "end": 28.38,
+          "speaker": "Bohouš",
+          "text": "Nikdo. Božena se to dozví jako poslední, jako vždycky.",
+          "lines": [
+            "Nikdo. Božena se to dozví jako poslední,",
+            "jako vždycky."
           ]
         }
       ],
@@ -257,28 +351,28 @@
           "title": "Komunita rozhodla",
           "rows": [
             {
-              "label": "A: Udržet Ivana a zaplatit mu odměnu",
+              "label": "B: Prodat Ivana Zlatému Puku",
               "tone": "accent"
             },
             {
-              "label": "Nouzově: Ivan zůstane za slib a guláš",
-              "value": "⚠",
-              "tone": "warn"
+              "label": "Splněno",
+              "value": "✔",
+              "tone": "ok"
             },
             {
               "label": "Z kasy zaplaceno",
-              "value": "20 / 150 puků",
+              "value": "0 / 0 puků",
               "tone": "muted"
             }
           ],
-          "start": 4.979,
-          "end": 10.479
+          "start": 4.764,
+          "end": 10.264
         }
       ],
       "caption": {
         "text": "Zimní stadion Dolní Lhota · ráno",
-        "start": 4.479,
-        "end": 7.479
+        "start": 4.264,
+        "end": 7.264
       },
       "transition": {
         "fadeInSec": 0.3,
@@ -290,9 +384,9 @@
       "kind": "scene",
       "sceneNumber": 2,
       "label": "Scéna 2 · Šatna domácích",
-      "startTimeSeconds": 19.753,
-      "durationSeconds": 19.632,
-      "endTimeSeconds": 39.385,
+      "startTimeSeconds": 28.579,
+      "durationSeconds": 24.892,
+      "endTimeSeconds": 53.471,
       "background": {
         "kind": "location",
         "locationId": "satna",
@@ -311,8 +405,8 @@
       "states": [
         {
           "id": "s02-sh01-01",
-          "start": 19.753,
-          "end": 26.753,
+          "start": 28.579,
+          "end": 35.579,
           "sceneNumber": 2,
           "shotNumber": 1,
           "framing": "wide",
@@ -359,8 +453,8 @@
         },
         {
           "id": "s02-sh02-01",
-          "start": 26.753,
-          "end": 30.585,
+          "start": 35.579,
+          "end": 39.337,
           "sceneNumber": 2,
           "shotNumber": 2,
           "framing": "medium",
@@ -375,7 +469,7 @@
               "height": 0.672,
               "anchor": "ground",
               "expression": "talking",
-              "emotion": "panika",
+              "emotion": "úleva",
               "speaking": true,
               "opacity": 1
             },
@@ -386,8 +480,8 @@
               "x": 0.7,
               "height": 0.72,
               "anchor": "ground",
-              "expression": "worried",
-              "emotion": "nervózní humor",
+              "expression": "neutral",
+              "emotion": "povzbuzení",
               "speaking": false,
               "opacity": 0.82
             }
@@ -395,8 +489,8 @@
         },
         {
           "id": "s02-sh02-02",
-          "start": 30.585,
-          "end": 35.385,
+          "start": 39.337,
+          "end": 41.687,
           "sceneNumber": 2,
           "shotNumber": 2,
           "framing": "medium",
@@ -410,8 +504,8 @@
               "x": 0.3,
               "height": 0.634,
               "anchor": "ground",
-              "expression": "worried",
-              "emotion": "panika",
+              "expression": "neutral",
+              "emotion": "úleva",
               "speaking": false,
               "opacity": 0.82
             },
@@ -423,7 +517,7 @@
               "height": 0.763,
               "anchor": "ground",
               "expression": "talking",
-              "emotion": "nervózní humor",
+              "emotion": "povzbuzení",
               "speaking": true,
               "opacity": 1
             }
@@ -431,8 +525,8 @@
         },
         {
           "id": "s02-sh03-01",
-          "start": 35.385,
-          "end": 39.385,
+          "start": 41.687,
+          "end": 45.687,
           "sceneNumber": 2,
           "shotNumber": 3,
           "framing": "close-up",
@@ -452,28 +546,120 @@
               "opacity": 1
             }
           ]
+        },
+        {
+          "id": "s02-sh04-01",
+          "start": 45.687,
+          "end": 49.814,
+          "sceneNumber": 2,
+          "shotNumber": 4,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "radost",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s02-sh04-02",
+          "start": 49.814,
+          "end": 53.471,
+          "sceneNumber": 2,
+          "shotNumber": 4,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "radost",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
         }
       ],
       "subtitles": [
         {
           "id": "s02-sh02-l01",
-          "start": 26.953,
-          "end": 30.486,
+          "start": 35.779,
+          "end": 39.237,
           "speaker": "Mirek",
-          "text": "Chybělo nám 30 puků. Musíme improvizovat.",
+          "text": "Do kasy přibylo 150 puků. V kase je 305.",
           "lines": [
-            "Chybělo nám 30 puků. Musíme improvizovat."
+            "Do kasy přibylo 150 puků. V kase je 305."
           ]
         },
         {
           "id": "s02-sh02-l02",
-          "start": 30.585,
-          "end": 35.185,
+          "start": 39.337,
+          "end": 41.488,
           "speaker": "Bohouš",
-          "text": "Plán B: Ivan zůstane za slib a guláš. Co by se mohlo pokazit?",
+          "text": "Tak vidíš, věci se hýbou.",
           "lines": [
-            "Plán B: Ivan zůstane za slib a guláš. Co",
-            "by se mohlo pokazit?"
+            "Tak vidíš, věci se hýbou."
+          ]
+        },
+        {
+          "id": "s02-sh04-l01",
+          "start": 45.887,
+          "end": 49.714,
+          "speaker": "Dáša",
+          "text": "Takže to fakt vyšlo. Fanoušci zaplatili a my makáme.",
+          "lines": [
+            "Takže to fakt vyšlo. Fanoušci zaplatili a",
+            "my makáme."
+          ]
+        },
+        {
+          "id": "s02-sh04-l02",
+          "start": 49.814,
+          "end": 53.272,
+          "speaker": "Mirek",
+          "text": "Vyšlo. A kasa pořád dýchá, to je zázrak.",
+          "lines": [
+            "Vyšlo. A kasa pořád dýchá, to je zázrak."
           ]
         }
       ],
@@ -486,23 +672,23 @@
           "rows": [
             {
               "label": "Zůstatek",
-              "value": "100 puků",
+              "value": "305 puků",
               "tone": "accent"
             },
             {
-              "label": "Další milník: Nové dresy",
-              "value": "120 / 200",
+              "label": "Další milník: Zájezd na turnaj v Tatrách",
+              "value": "305 / 500",
               "tone": "muted"
             }
           ],
-          "start": 20.253,
-          "end": 25.753
+          "start": 29.079,
+          "end": 34.579
         }
       ],
       "caption": {
         "text": "Šatna domácích · den",
-        "start": 19.753,
-        "end": 22.753
+        "start": 28.579,
+        "end": 31.579
       },
       "transition": {
         "fadeInSec": 0.3,
@@ -513,18 +699,18 @@
       "id": "scene-03",
       "kind": "scene",
       "sceneNumber": 3,
-      "label": "Scéna 3 · Aréna HC Zlatý Puk",
-      "startTimeSeconds": 39.385,
-      "durationSeconds": 16.37,
-      "endTimeSeconds": 55.755,
+      "label": "Scéna 3 · Šatna domácích",
+      "startTimeSeconds": 53.471,
+      "durationSeconds": 39.782,
+      "endTimeSeconds": 93.253,
       "background": {
         "kind": "location",
-        "locationId": "stadion-zlaty-puk",
-        "label": "Aréna HC Zlatý Puk",
-        "timeOfDay": "evening",
+        "locationId": "satna",
+        "label": "Šatna domácích",
+        "timeOfDay": "morning",
         "tint": {
-          "color": "#ff7b29",
-          "opacity": 0.18
+          "color": "#ffd8a8",
+          "opacity": 0.12
         }
       },
       "camera": {
@@ -538,9 +724,2228 @@
       "states": [
         {
           "id": "s03-sh01-01",
-          "start": 39.385,
-          "end": 43.604,
+          "start": 53.471,
+          "end": 57.471,
           "sceneNumber": 3,
+          "shotNumber": 1,
+          "framing": "wide",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.5,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.54,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s03-sh02-01",
+          "start": 57.471,
+          "end": 61.623,
+          "sceneNumber": 3,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nadšení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "surprised",
+              "emotion": "překvapení",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s03-sh02-02",
+          "start": 61.623,
+          "end": 66.39,
+          "sceneNumber": 3,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.824,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "překvapení",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s03-sh03-01",
+          "start": 66.39,
+          "end": 69.961,
+          "sceneNumber": 3,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s03-sh04-01",
+          "start": 69.961,
+          "end": 74.283,
+          "sceneNumber": 3,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "spokojenost",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s03-sh04-02",
+          "start": 74.283,
+          "end": 78.334,
+          "sceneNumber": 3,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "spokojenost",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        },
+        {
+          "id": "s03-sh05-01",
+          "start": 78.334,
+          "end": 82.334,
+          "sceneNumber": 3,
+          "shotNumber": 5,
+          "framing": "close-up",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "maskot-offik",
+              "name": "Offík",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.92,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s03-sh06-01",
+          "start": 82.334,
+          "end": 88.967,
+          "sceneNumber": 3,
+          "shotNumber": 6,
+          "framing": "medium",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.824,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nadšení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s03-sh06-02",
+          "start": 88.967,
+          "end": 93.253,
+          "sceneNumber": 3,
+          "shotNumber": 6,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s03-sh02-l01",
+          "start": 57.671,
+          "end": 61.522,
+          "speaker": "Bohouš",
+          "text": "Tohle je naše nová taktika. Říkám jí Rychlá rolba.",
+          "lines": [
+            "Tohle je naše nová taktika. Říkám jí",
+            "Rychlá rolba."
+          ]
+        },
+        {
+          "id": "s03-sh02-l02",
+          "start": 61.623,
+          "end": 66.191,
+          "speaker": "Zeď",
+          "text": "Trenére, proč je brankář nakreslený na střídačce?",
+          "lines": [
+            "Trenére, proč je brankář nakreslený na",
+            "střídačce?"
+          ]
+        },
+        {
+          "id": "s03-sh03-l01",
+          "start": 66.59,
+          "end": 69.761,
+          "speaker": "Bohouš",
+          "text": "To je záměr. Soupeř tě tam nebude čekat.",
+          "lines": [
+            "To je záměr. Soupeř tě tam nebude čekat."
+          ]
+        },
+        {
+          "id": "s03-sh04-l01",
+          "start": 70.161,
+          "end": 74.182,
+          "speaker": "Dáša",
+          "text": "Takže brankář do brány a my ostatní bruslíme. Revoluce.",
+          "lines": [
+            "Takže brankář do brány a my ostatní",
+            "bruslíme. Revoluce."
+          ]
+        },
+        {
+          "id": "s03-sh04-l02",
+          "start": 74.283,
+          "end": 78.134,
+          "speaker": "Bohouš",
+          "text": "Klid, hoši, máme plán. Já ho jen ještě nevymyslel.",
+          "lines": [
+            "Klid, hoši, máme plán. Já ho jen ještě",
+            "nevymyslel."
+          ]
+        },
+        {
+          "id": "s03-sh06-l01",
+          "start": 82.534,
+          "end": 88.866,
+          "speaker": "Zeď",
+          "text": "Pošlu to do skupiny. Ať to fanoušci vysvětlí nám, oni tomu rozumí líp.",
+          "lines": [
+            "Pošlu to do skupiny. Ať to fanoušci",
+            "vysvětlí nám, oni tomu rozumí líp."
+          ]
+        },
+        {
+          "id": "s03-sh06-l02",
+          "start": 88.967,
+          "end": 93.053,
+          "speaker": "Dáša",
+          "text": "Fanoušci rozhodují o klubu, ne o tom, kde stojí brankář.",
+          "lines": [
+            "Fanoušci rozhodují o klubu, ne o tom, kde",
+            "stojí brankář."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Šatna domácích · ráno",
+        "start": 53.471,
+        "end": 56.471
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-04",
+      "kind": "scene",
+      "sceneNumber": 4,
+      "label": "Scéna 4 · Zimní stadion Dolní Lhota",
+      "startTimeSeconds": 93.253,
+      "durationSeconds": 25.731,
+      "endTimeSeconds": 118.984,
+      "background": {
+        "kind": "location",
+        "locationId": "zimni-stadion",
+        "label": "Zimní stadion Dolní Lhota",
+        "timeOfDay": "morning",
+        "tint": {
+          "color": "#ffd8a8",
+          "opacity": 0.12
+        }
+      },
+      "camera": {
+        "type": "pan-left",
+        "fromZoom": 1.06,
+        "toZoom": 1.06,
+        "fromX": 1,
+        "toX": 0,
+        "y": 0.5
+      },
+      "states": [
+        {
+          "id": "s04-sh01-01",
+          "start": 93.253,
+          "end": 97.253,
+          "sceneNumber": 4,
+          "shotNumber": 1,
+          "framing": "wide",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.54,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s04-sh02-01",
+          "start": 97.253,
+          "end": 100.146,
+          "sceneNumber": 4,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "soustředění",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s04-sh02-02",
+          "start": 100.146,
+          "end": 102.813,
+          "sceneNumber": 4,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "odhodlání",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.824,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "soustředění",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s04-sh03-01",
+          "start": 102.813,
+          "end": 108.2,
+          "sceneNumber": 4,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.317,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "napětí",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s04-sh04-01",
+          "start": 108.2,
+          "end": 111.567,
+          "sceneNumber": 4,
+          "shotNumber": 4,
+          "framing": "wide",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.54,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.53,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s04-sh05-01",
+          "start": 111.567,
+          "end": 115.931,
+          "sceneNumber": 4,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.824,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "únava",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "angry",
+              "emotion": "škodolibost",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s04-sh05-02",
+          "start": 115.931,
+          "end": 118.984,
+          "sceneNumber": 4,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "únava",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "škodolibost",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s04-sh02-l01",
+          "start": 97.453,
+          "end": 100.046,
+          "speaker": "Dáša",
+          "text": "Sto puků, sto zákroků. Připraven?",
+          "lines": [
+            "Sto puků, sto zákroků. Připraven?"
+          ]
+        },
+        {
+          "id": "s04-sh02-l02",
+          "start": 100.146,
+          "end": 102.613,
+          "speaker": "Zeď",
+          "text": "Puk taky jednou dopadne.",
+          "lines": [
+            "Puk taky jednou dopadne."
+          ]
+        },
+        {
+          "id": "s04-sh03-l01",
+          "start": 103.013,
+          "end": 108.001,
+          "speaker": "Zeď",
+          "text": "Devadesát devět. Poslední mi neříkej, nechci to vědět.",
+          "lines": [
+            "Devadesát devět. Poslední mi neříkej,",
+            "nechci to vědět."
+          ]
+        },
+        {
+          "id": "s04-sh04-l01",
+          "start": 108.4,
+          "end": 111.367,
+          "speaker": "Bohouš",
+          "text": "Gól to nebyl. Ale bolelo to jako gól.",
+          "lines": [
+            "Gól to nebyl. Ale bolelo to jako gól."
+          ]
+        },
+        {
+          "id": "s04-sh05-l01",
+          "start": 111.767,
+          "end": 115.83,
+          "speaker": "Zeď",
+          "text": "Sto puků. Teď už vím, jak se cítí mantinel.",
+          "lines": [
+            "Sto puků. Teď už vím, jak se cítí",
+            "mantinel."
+          ]
+        },
+        {
+          "id": "s04-sh05-l02",
+          "start": 115.931,
+          "end": 118.784,
+          "speaker": "Dáša",
+          "text": "Zítra dvě stě. Prý rosteš pod tlakem.",
+          "lines": [
+            "Zítra dvě stě. Prý rosteš pod tlakem."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Zimní stadion Dolní Lhota · ráno",
+        "start": 93.253,
+        "end": 96.253
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-05",
+      "kind": "scene",
+      "sceneNumber": 5,
+      "label": "Scéna 5 · Aréna HC Zlatý Puk",
+      "startTimeSeconds": 118.984,
+      "durationSeconds": 29.02,
+      "endTimeSeconds": 148.004,
+      "background": {
+        "kind": "location",
+        "locationId": "stadion-zlaty-puk",
+        "label": "Aréna HC Zlatý Puk",
+        "timeOfDay": "day",
+        "tint": null
+      },
+      "camera": {
+        "type": "push-in",
+        "fromZoom": 1,
+        "toZoom": 1.08,
+        "fromX": 0.5,
+        "toX": 0.5,
+        "y": 0.45
+      },
+      "states": [
+        {
+          "id": "s05-sh01-01",
+          "start": 118.984,
+          "end": 122.984,
+          "sceneNumber": 5,
+          "shotNumber": 1,
+          "framing": "empty",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": []
+        },
+        {
+          "id": "s05-sh02-01",
+          "start": 122.984,
+          "end": 126.999,
+          "sceneNumber": 5,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "napětí",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s05-sh02-02",
+          "start": 126.999,
+          "end": 130.311,
+          "sceneNumber": 5,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "napětí",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s05-sh03-01",
+          "start": 130.311,
+          "end": 135.098,
+          "sceneNumber": 5,
+          "shotNumber": 3,
+          "framing": "over-the-shoulder",
+          "speakerId": "rival-kral",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "rival-kral",
+              "name": "Ruda",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "povýšenost",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "angry",
+              "emotion": "vzdor",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s05-sh03-02",
+          "start": 135.098,
+          "end": 137.925,
+          "sceneNumber": 5,
+          "shotNumber": 3,
+          "framing": "over-the-shoulder",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "rival-kral",
+              "name": "Ruda",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "angry",
+              "emotion": "povýšenost",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "vzdor",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        },
+        {
+          "id": "s05-sh04-01",
+          "start": 137.925,
+          "end": 140.716,
+          "sceneNumber": 5,
+          "shotNumber": 4,
+          "framing": "close-up",
+          "speakerId": "rival-kral",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "rival-kral",
+              "name": "Ruda",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "výhrůžka",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s05-sh05-01",
+          "start": 140.716,
+          "end": 144.973,
+          "sceneNumber": 5,
+          "shotNumber": 5,
+          "framing": "wide",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.5,
+              "anchor": "ground",
+              "expression": "angry",
+              "emotion": "vzdor",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.503,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s05-sh05-02",
+          "start": 144.973,
+          "end": 148.004,
+          "sceneNumber": 5,
+          "shotNumber": 5,
+          "framing": "wide",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.53,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "vzdor",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s05-sh02-l01",
+          "start": 123.184,
+          "end": 126.899,
+          "speaker": "Bohouš",
+          "text": "Nenápadně. Jsme jen dva obyčejní fanoušci zlata.",
+          "lines": [
+            "Nenápadně. Jsme jen dva obyčejní fanoušci",
+            "zlata."
+          ]
+        },
+        {
+          "id": "s05-sh02-l02",
+          "start": 126.999,
+          "end": 130.111,
+          "speaker": "Dáša",
+          "text": "Trenére, máte na sobě dres s naším logem.",
+          "lines": [
+            "Trenére, máte na sobě dres s naším logem."
+          ]
+        },
+        {
+          "id": "s05-sh03-l01",
+          "start": 130.511,
+          "end": 134.998,
+          "speaker": "Ruda",
+          "text": "Výlet do lepšího světa? Tady i rolba má klimatizaci.",
+          "lines": [
+            "Výlet do lepšího světa? Tady i rolba má",
+            "klimatizaci."
+          ]
+        },
+        {
+          "id": "s05-sh03-l02",
+          "start": 135.098,
+          "end": 137.725,
+          "speaker": "Bohouš",
+          "text": "My máme Boženu. Ta má charakter.",
+          "lines": [
+            "My máme Boženu. Ta má charakter."
+          ]
+        },
+        {
+          "id": "s05-sh04-l01",
+          "start": 138.125,
+          "end": 140.516,
+          "speaker": "Ruda",
+          "text": "Já nevyhrávám. Já kupuju.",
+          "lines": [
+            "Já nevyhrávám. Já kupuju."
+          ]
+        },
+        {
+          "id": "s05-sh05-l01",
+          "start": 140.916,
+          "end": 144.873,
+          "speaker": "Dáša",
+          "text": "Mají zlatou sochu. My máme Boženu a knoflík v rezervě.",
+          "lines": [
+            "Mají zlatou sochu. My máme Boženu a",
+            "knoflík v rezervě."
+          ]
+        },
+        {
+          "id": "s05-sh05-l02",
+          "start": 144.973,
+          "end": 147.804,
+          "speaker": "Bohouš",
+          "text": "Socha nebruslí. Božena aspoň couvá.",
+          "lines": [
+            "Socha nebruslí. Božena aspoň couvá."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Aréna HC Zlatý Puk · den",
+        "start": 118.984,
+        "end": 121.984
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-06",
+      "kind": "scene",
+      "sceneNumber": 6,
+      "label": "Scéna 6 · Zimní stadion Dolní Lhota",
+      "startTimeSeconds": 148.004,
+      "durationSeconds": 35.828,
+      "endTimeSeconds": 183.832,
+      "background": {
+        "kind": "location",
+        "locationId": "zimni-stadion",
+        "label": "Zimní stadion Dolní Lhota",
+        "timeOfDay": "day",
+        "tint": null
+      },
+      "camera": {
+        "type": "pan-right",
+        "fromZoom": 1.06,
+        "toZoom": 1.06,
+        "fromX": 0,
+        "toX": 1,
+        "y": 0.5
+      },
+      "states": [
+        {
+          "id": "s06-sh01-01",
+          "start": 148.004,
+          "end": 152.004,
+          "sceneNumber": 6,
+          "shotNumber": 1,
+          "framing": "wide",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "maskot-offik",
+              "name": "Offík",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.4,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s06-sh02-01",
+          "start": 152.004,
+          "end": 156.26,
+          "sceneNumber": 6,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nadšení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "angry",
+              "emotion": "škodolibost",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s06-sh02-02",
+          "start": 156.26,
+          "end": 161.121,
+          "sceneNumber": 6,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "škodolibost",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s06-sh03-01",
+          "start": 161.121,
+          "end": 165.121,
+          "sceneNumber": 6,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "maskot-offik",
+              "name": "Offík",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.92,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s06-sh04-01",
+          "start": 165.121,
+          "end": 169.576,
+          "sceneNumber": 6,
+          "shotNumber": 4,
+          "framing": "close-up",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "dojetí",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s06-sh05-01",
+          "start": 169.576,
+          "end": 173.478,
+          "sceneNumber": 6,
+          "shotNumber": 5,
+          "framing": "over-the-shoulder",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "radost",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s06-sh06-01",
+          "start": 173.478,
+          "end": 179.416,
+          "sceneNumber": 6,
+          "shotNumber": 6,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nadšení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s06-sh06-02",
+          "start": 179.416,
+          "end": 183.832,
+          "sceneNumber": 6,
+          "shotNumber": 6,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s06-sh02-l01",
+          "start": 152.204,
+          "end": 156.161,
+          "speaker": "Dáša",
+          "text": "Kdo dojede ke kuželu, dostane samolepku s naším logem!",
+          "lines": [
+            "Kdo dojede ke kuželu, dostane samolepku s",
+            "naším logem!"
+          ]
+        },
+        {
+          "id": "s06-sh02-l02",
+          "start": 156.26,
+          "end": 160.921,
+          "speaker": "Mirek",
+          "text": "A kdo přivede rodiče, dostane dvě. Rodiče totiž hlasují.",
+          "lines": [
+            "A kdo přivede rodiče, dostane dvě. Rodiče",
+            "totiž hlasují."
+          ]
+        },
+        {
+          "id": "s06-sh04-l01",
+          "start": 165.321,
+          "end": 169.376,
+          "speaker": "Bohouš",
+          "text": "Takhle jsem kdysi začínal. Jen bez helmy a s rozumem.",
+          "lines": [
+            "Takhle jsem kdysi začínal. Jen bez helmy a",
+            "s rozumem."
+          ]
+        },
+        {
+          "id": "s06-sh05-l01",
+          "start": 169.776,
+          "end": 173.278,
+          "speaker": "Dáša",
+          "text": "Trenére, tohle byl nejlepší nábor za deset let.",
+          "lines": [
+            "Trenére, tohle byl nejlepší nábor za deset",
+            "let."
+          ]
+        },
+        {
+          "id": "s06-sh06-l01",
+          "start": 173.678,
+          "end": 179.316,
+          "speaker": "Mirek",
+          "text": "Třicet nových přihlášek! A jedna od babičky, která chce hrát v útoku.",
+          "lines": [
+            "Třicet nových přihlášek! A jedna od",
+            "babičky, která chce hrát v útoku."
+          ]
+        },
+        {
+          "id": "s06-sh06-l02",
+          "start": 179.416,
+          "end": 183.632,
+          "speaker": "Dáša",
+          "text": "Babičky v útoku nám chyběly. Napiš ji na zítřejší trénink.",
+          "lines": [
+            "Babičky v útoku nám chyběly. Napiš ji na",
+            "zítřejší trénink."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Zimní stadion Dolní Lhota · den",
+        "start": 148.004,
+        "end": 151.004
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-07",
+      "kind": "scene",
+      "sceneNumber": 7,
+      "label": "Scéna 7 · Kancelář klubu (kontejner)",
+      "startTimeSeconds": 183.832,
+      "durationSeconds": 35.455,
+      "endTimeSeconds": 219.287,
+      "background": {
+        "kind": "location",
+        "locationId": "kontejner-klubu",
+        "label": "Kancelář klubu (kontejner)",
+        "timeOfDay": "day",
+        "tint": null
+      },
+      "camera": {
+        "type": "pull-out",
+        "fromZoom": 1.08,
+        "toZoom": 1,
+        "fromX": 0.5,
+        "toX": 0.5,
+        "y": 0.45
+      },
+      "states": [
+        {
+          "id": "s07-sh01-01",
+          "start": 183.832,
+          "end": 187.832,
+          "sceneNumber": 7,
+          "shotNumber": 1,
+          "framing": "wide",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.44,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s07-sh02-01",
+          "start": 187.832,
+          "end": 191.665,
+          "sceneNumber": 7,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "soustředění",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "zvědavost",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s07-sh02-02",
+          "start": 191.665,
+          "end": 194.523,
+          "sceneNumber": 7,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "soustředění",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "zvědavost",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s07-sh03-01",
+          "start": 194.523,
+          "end": 200.937,
+          "sceneNumber": 7,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.073,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s07-sh04-01",
+          "start": 200.937,
+          "end": 205.063,
+          "sceneNumber": 7,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.012,
+              "anchor": "bust",
+              "expression": "neutral",
+              "emotion": "vážnost",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s07-sh04-02",
+          "start": 205.063,
+          "end": 208.721,
+          "sceneNumber": 7,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.073,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "vážnost",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        },
+        {
+          "id": "s07-sh05-01",
+          "start": 208.721,
+          "end": 214.276,
+          "sceneNumber": 7,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "optimismus",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "dojetí",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s07-sh05-02",
+          "start": 214.276,
+          "end": 219.287,
+          "sceneNumber": 7,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "optimismus",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "dojetí",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s07-sh02-l01",
+          "start": 188.032,
+          "end": 191.565,
+          "speaker": "Mirek",
+          "text": "V kase je 305 puků. To nám kasa nedovolí.",
+          "lines": [
+            "V kase je 305 puků. To nám kasa nedovolí."
+          ]
+        },
+        {
+          "id": "s07-sh02-l02",
+          "start": 191.665,
+          "end": 194.323,
+          "speaker": "Dáša",
+          "text": "A kolik nám chybí do dalšího cíle?",
+          "lines": [
+            "A kolik nám chybí do dalšího cíle?"
+          ]
+        },
+        {
+          "id": "s07-sh03-l01",
+          "start": 194.723,
+          "end": 200.737,
+          "speaker": "Mirek",
+          "text": "Do cíle „Zájezd na turnaj v Tatrách“ zbývá 195 puků. Fanoušci to zvládnou.",
+          "lines": [
+            "Do cíle „Zájezd na turnaj v Tatrách“ zbývá",
+            "195 puků. Fanoušci to zvládnou."
+          ]
+        },
+        {
+          "id": "s07-sh04-l01",
+          "start": 201.137,
+          "end": 204.964,
+          "speaker": "Dáša",
+          "text": "V krabici na nepředvídané výdaje máme jeden knoflík.",
+          "lines": [
+            "V krabici na nepředvídané výdaje máme",
+            "jeden knoflík."
+          ]
+        },
+        {
+          "id": "s07-sh04-l02",
+          "start": 205.063,
+          "end": 208.521,
+          "speaker": "Mirek",
+          "text": "To je rezerva. Knoflíky se vždycky hodí.",
+          "lines": [
+            "To je rezerva. Knoflíky se vždycky hodí."
+          ]
+        },
+        {
+          "id": "s07-sh05-l01",
+          "start": 208.921,
+          "end": 214.176,
+          "speaker": "Dáša",
+          "text": "Každý like a komentář od fanoušků jde do kasy. Je to vidět i tady v grafu.",
+          "lines": [
+            "Každý like a komentář od fanoušků jde do",
+            "kasy. Je to vidět i tady v grafu."
+          ]
+        },
+        {
+          "id": "s07-sh05-l02",
+          "start": 214.276,
+          "end": 219.087,
+          "speaker": "Mirek",
+          "text": "Graf roste. Poprvé v historii neroste jen hromada účtenek.",
+          "lines": [
+            "Graf roste. Poprvé v historii neroste jen",
+            "hromada účtenek."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Kancelář klubu (kontejner) · den",
+        "start": 183.832,
+        "end": 186.832
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-08",
+      "kind": "scene",
+      "sceneNumber": 8,
+      "label": "Scéna 8 · Zimní stadion Dolní Lhota",
+      "startTimeSeconds": 219.287,
+      "durationSeconds": 30.747,
+      "endTimeSeconds": 250.034,
+      "background": {
+        "kind": "location",
+        "locationId": "zimni-stadion",
+        "label": "Zimní stadion Dolní Lhota",
+        "timeOfDay": "day",
+        "tint": null
+      },
+      "camera": {
+        "type": "pan-left",
+        "fromZoom": 1.06,
+        "toZoom": 1.06,
+        "fromX": 1,
+        "toX": 0,
+        "y": 0.5
+      },
+      "states": [
+        {
+          "id": "s08-sh01-01",
+          "start": 219.287,
+          "end": 223.287,
+          "sceneNumber": 8,
+          "shotNumber": 1,
+          "framing": "empty",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": []
+        },
+        {
+          "id": "s08-sh02-01",
+          "start": 223.287,
+          "end": 225.545,
+          "sceneNumber": 8,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "spravce-haluska",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "rezignace",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "obavy",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s08-sh02-02",
+          "start": 225.545,
+          "end": 230.857,
+          "sceneNumber": 8,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "tired",
+              "emotion": "rezignace",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "obavy",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s08-sh03-01",
+          "start": 230.857,
+          "end": 235.04,
+          "sceneNumber": 8,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "spravce-haluska",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s08-sh04-01",
+          "start": 235.04,
+          "end": 239.574,
+          "sceneNumber": 8,
+          "shotNumber": 4,
+          "framing": "wide",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.5,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.466,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "panika",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s08-sh05-01",
+          "start": 239.574,
+          "end": 244.384,
+          "sceneNumber": 8,
+          "shotNumber": 5,
+          "framing": "over-the-shoulder",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "úleva",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s08-sh05-02",
+          "start": 244.384,
+          "end": 250.034,
+          "sceneNumber": 8,
+          "shotNumber": 5,
+          "framing": "over-the-shoulder",
+          "speakerId": "spravce-haluska",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "úleva",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s08-sh02-l01",
+          "start": 223.487,
+          "end": 225.445,
+          "speaker": "Jaroslav Haluška",
+          "text": "Po ledě se nechodí!",
+          "lines": [
+            "Po ledě se nechodí!"
+          ]
+        },
+        {
+          "id": "s08-sh02-l02",
+          "start": 225.545,
+          "end": 230.657,
+          "speaker": "Mirek",
+          "text": "Kolik bude stát náhradní díl? Jen orientačně, ať se připravím.",
+          "lines": [
+            "Kolik bude stát náhradní díl? Jen",
+            "orientačně, ať se připravím."
+          ]
+        },
+        {
+          "id": "s08-sh03-l01",
+          "start": 231.057,
+          "end": 234.84,
+          "speaker": "Jaroslav Haluška",
+          "text": "Díl nepotřebuju. Mám drát a dobrou náladu.",
+          "lines": [
+            "Díl nepotřebuju. Mám drát a dobrou náladu."
+          ]
+        },
+        {
+          "id": "s08-sh04-l01",
+          "start": 235.24,
+          "end": 239.374,
+          "speaker": "Mirek",
+          "text": "Aspoň jede. Směr budeme řešit v příštím rozpočtu!",
+          "lines": [
+            "Aspoň jede. Směr budeme řešit v příštím",
+            "rozpočtu!"
+          ]
+        },
+        {
+          "id": "s08-sh05-l01",
+          "start": 239.774,
+          "end": 244.284,
+          "speaker": "Mirek",
+          "text": "Zapíšu: oprava rolby, jeden drát, dobrá nálada zdarma.",
+          "lines": [
+            "Zapíšu: oprava rolby, jeden drát, dobrá",
+            "nálada zdarma."
+          ]
+        },
+        {
+          "id": "s08-sh05-l02",
+          "start": 244.384,
+          "end": 249.834,
+          "speaker": "Jaroslav Haluška",
+          "text": "A připiš tam, že dozadu se taky dá upravovat led. Jen pomaleji.",
+          "lines": [
+            "A připiš tam, že dozadu se taky dá",
+            "upravovat led. Jen pomaleji."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Zimní stadion Dolní Lhota · den",
+        "start": 219.287,
+        "end": 222.287
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-09",
+      "kind": "scene",
+      "sceneNumber": 9,
+      "label": "Scéna 9 · Aréna HC Zlatý Puk",
+      "startTimeSeconds": 250.034,
+      "durationSeconds": 25.875,
+      "endTimeSeconds": 275.909,
+      "background": {
+        "kind": "location",
+        "locationId": "stadion-zlaty-puk",
+        "label": "Aréna HC Zlatý Puk",
+        "timeOfDay": "evening",
+        "tint": {
+          "color": "#ff7b29",
+          "opacity": 0.18
+        }
+      },
+      "camera": {
+        "type": "push-in",
+        "fromZoom": 1,
+        "toZoom": 1.08,
+        "fromX": 0.5,
+        "toX": 0.5,
+        "y": 0.45
+      },
+      "states": [
+        {
+          "id": "s09-sh01-01",
+          "start": 250.034,
+          "end": 255.41,
+          "sceneNumber": 9,
           "shotNumber": 1,
           "framing": "medium",
           "speakerId": "trener-bohous",
@@ -573,10 +2978,10 @@
           ]
         },
         {
-          "id": "s03-sh01-02",
-          "start": 43.604,
-          "end": 46.203,
-          "sceneNumber": 3,
+          "id": "s09-sh01-02",
+          "start": 255.41,
+          "end": 258.008,
+          "sceneNumber": 9,
           "shotNumber": 1,
           "framing": "medium",
           "speakerId": "kapitanka-dasa",
@@ -609,10 +3014,10 @@
           ]
         },
         {
-          "id": "s03-sh02-01",
-          "start": 46.203,
-          "end": 53.164,
-          "sceneNumber": 3,
+          "id": "s09-sh02-01",
+          "start": 258.008,
+          "end": 264.348,
+          "sceneNumber": 9,
           "shotNumber": 2,
           "framing": "over-the-shoulder",
           "speakerId": "rival-kral",
@@ -645,10 +3050,10 @@
           ]
         },
         {
-          "id": "s03-sh02-02",
-          "start": 53.164,
-          "end": 55.755,
-          "sceneNumber": 3,
+          "id": "s09-sh02-02",
+          "start": 264.348,
+          "end": 266.939,
+          "sceneNumber": 9,
           "shotNumber": 2,
           "framing": "over-the-shoulder",
           "speakerId": "rival-kral",
@@ -679,24 +3084,72 @@
               "opacity": 0.7
             }
           ]
+        },
+        {
+          "id": "s09-sh03-01",
+          "start": 266.939,
+          "end": 271.585,
+          "sceneNumber": 9,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.158,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s09-sh03-02",
+          "start": 271.585,
+          "end": 275.909,
+          "sceneNumber": 9,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "optimismus",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
         }
       ],
       "subtitles": [
         {
-          "id": "s03-sh01-l01",
-          "start": 39.585,
-          "end": 43.504,
+          "id": "s09-sh01-l01",
+          "start": 250.234,
+          "end": 255.31,
           "speaker": "Bohouš",
-          "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 80 puků.",
+          "text": "Do cíle „Zájezd na turnaj v Tatrách“ fanouškům chybí ještě 195 puků.",
           "lines": [
-            "Do cíle „Nové dresy“ fanouškům chybí ještě",
-            "80 puků."
+            "Do cíle „Zájezd na turnaj v Tatrách“",
+            "fanouškům chybí ještě 195 puků."
           ]
         },
         {
-          "id": "s03-sh01-l02",
-          "start": 43.604,
-          "end": 46.002,
+          "id": "s09-sh01-l02",
+          "start": 255.41,
+          "end": 257.808,
           "speaker": "Dáša",
           "text": "Dobře, tak to uděláme pořádně.",
           "lines": [
@@ -704,42 +3157,54 @@
           ]
         },
         {
-          "id": "s03-sh02-l01-1",
-          "start": 46.403,
-          "end": 52.128,
+          "id": "s09-sh02-l01",
+          "start": 258.208,
+          "end": 264.248,
           "speaker": "Ruda",
-          "text": "Udržet Ivana a zaplatit mu odměnu? Zajímavá volba. Uvidíme, jak dlouho",
+          "text": "Prodat Ivana Zlatému Puku? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
           "lines": [
-            "Udržet Ivana a zaplatit mu odměnu?",
-            "Zajímavá volba. Uvidíme, jak dlouho"
+            "Prodat Ivana Zlatému Puku? Zajímavá volba.",
+            "Uvidíme, jak dlouho vydržíte."
           ]
         },
         {
-          "id": "s03-sh02-l01-2",
-          "start": 52.128,
-          "end": 53.064,
-          "speaker": "Ruda",
-          "text": "vydržíte.",
-          "lines": [
-            "vydržíte."
-          ]
-        },
-        {
-          "id": "s03-sh02-l02",
-          "start": 53.164,
-          "end": 55.555,
+          "id": "s09-sh02-l02",
+          "start": 264.348,
+          "end": 266.739,
           "speaker": "Ruda",
           "text": "Já nevyhrávám. Já kupuju.",
           "lines": [
             "Já nevyhrávám. Já kupuju."
+          ]
+        },
+        {
+          "id": "s09-sh03-l01",
+          "start": 267.139,
+          "end": 271.485,
+          "speaker": "Dáša",
+          "text": "Ať si říká, co chce. Za námi stojí fanoušci, ne zlatá rolba.",
+          "lines": [
+            "Ať si říká, co chce. Za námi stojí",
+            "fanoušci, ne zlatá rolba."
+          ]
+        },
+        {
+          "id": "s09-sh03-l02",
+          "start": 271.585,
+          "end": 275.709,
+          "speaker": "Bohouš",
+          "text": "Tak jim to zítra ukážeme. A pak jim dáme další otázku.",
+          "lines": [
+            "Tak jim to zítra ukážeme. A pak jim dáme",
+            "další otázku."
           ]
         }
       ],
       "boards": [],
       "caption": {
         "text": "Aréna HC Zlatý Puk · večer",
-        "start": 39.385,
-        "end": 42.385
+        "start": 250.034,
+        "end": 253.034
       },
       "transition": {
         "fadeInSec": 0.3,
@@ -747,21 +3212,804 @@
       }
     },
     {
-      "id": "scene-04",
+      "id": "scene-10",
       "kind": "scene",
-      "sceneNumber": 4,
-      "label": "Scéna 4 · Zimní stadion Dolní Lhota",
-      "startTimeSeconds": 55.755,
-      "durationSeconds": 12.629,
-      "endTimeSeconds": 68.384,
+      "sceneNumber": 10,
+      "label": "Scéna 10 · Zimní stadion Dolní Lhota",
+      "startTimeSeconds": 275.909,
+      "durationSeconds": 31.112,
+      "endTimeSeconds": 307.021,
       "background": {
         "kind": "location",
         "locationId": "zimni-stadion",
         "label": "Zimní stadion Dolní Lhota",
-        "timeOfDay": "night",
+        "timeOfDay": "evening",
         "tint": {
-          "color": "#0b1d51",
-          "opacity": 0.45
+          "color": "#ff7b29",
+          "opacity": 0.18
+        }
+      },
+      "camera": {
+        "type": "pan-right",
+        "fromZoom": 1.06,
+        "toZoom": 1.06,
+        "fromX": 0,
+        "toX": 1,
+        "y": 0.5
+      },
+      "states": [
+        {
+          "id": "s10-sh01-01",
+          "start": 275.909,
+          "end": 280.909,
+          "sceneNumber": 10,
+          "shotNumber": 1,
+          "framing": "wide",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.54,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s10-sh02-01",
+          "start": 280.909,
+          "end": 286.396,
+          "sceneNumber": 10,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "napětí",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "panika",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s10-sh02-02",
+          "start": 286.396,
+          "end": 289.495,
+          "sceneNumber": 10,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "napětí",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "panika",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s10-sh03-01",
+          "start": 289.495,
+          "end": 291.185,
+          "sceneNumber": 10,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.317,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "triumf",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s10-sh04-01",
+          "start": 291.185,
+          "end": 295.117,
+          "sceneNumber": 10,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "radost",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "spokojenost",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s10-sh04-02",
+          "start": 295.117,
+          "end": 298.284,
+          "sceneNumber": 10,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "radost",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "spokojenost",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        },
+        {
+          "id": "s10-sh05-01",
+          "start": 298.284,
+          "end": 303.094,
+          "sceneNumber": 10,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nadšení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s10-sh05-02",
+          "start": 303.094,
+          "end": 307.021,
+          "sceneNumber": 10,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.824,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s10-sh02-l01",
+          "start": 281.109,
+          "end": 286.296,
+          "speaker": "Mirek",
+          "text": "Hasiči útočí! Pokud dají gól, stojí nás to jedno pivo na sázku!",
+          "lines": [
+            "Hasiči útočí! Pokud dají gól, stojí nás to",
+            "jedno pivo na sázku!"
+          ]
+        },
+        {
+          "id": "s10-sh02-l02",
+          "start": 286.396,
+          "end": 289.295,
+          "speaker": "Bohouš",
+          "text": "Nesázej se o kasu! Kasa je posvátná!",
+          "lines": [
+            "Nesázej se o kasu! Kasa je posvátná!"
+          ]
+        },
+        {
+          "id": "s10-sh03-l01",
+          "start": 289.695,
+          "end": 290.985,
+          "speaker": "Zeď",
+          "text": "Zeď stojí!",
+          "lines": [
+            "Zeď stojí!"
+          ]
+        },
+        {
+          "id": "s10-sh04-l01",
+          "start": 291.385,
+          "end": 295.017,
+          "speaker": "Dáša",
+          "text": "Remíza a hasiči chtějí odvetu. Prý nás mají rádi.",
+          "lines": [
+            "Remíza a hasiči chtějí odvetu. Prý nás",
+            "mají rádi."
+          ]
+        },
+        {
+          "id": "s10-sh04-l02",
+          "start": 295.117,
+          "end": 298.084,
+          "speaker": "Bohouš",
+          "text": "Za mě se hrálo bez helmy a s rozumem!",
+          "lines": [
+            "Za mě se hrálo bez helmy a s rozumem!"
+          ]
+        },
+        {
+          "id": "s10-sh05-l01",
+          "start": 298.484,
+          "end": 302.994,
+          "speaker": "Mirek",
+          "text": "Hasiči nabízejí, že nám po zápase umyjí rolbu. Zdarma!",
+          "lines": [
+            "Hasiči nabízejí, že nám po zápase umyjí",
+            "rolbu. Zdarma!"
+          ]
+        },
+        {
+          "id": "s10-sh05-l02",
+          "start": 303.094,
+          "end": 306.821,
+          "speaker": "Zeď",
+          "text": "Hlavně ať ji nehasí. Ona jen tak kouří.",
+          "lines": [
+            "Hlavně ať ji nehasí. Ona jen tak kouří."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Zimní stadion Dolní Lhota · večer",
+        "start": 275.909,
+        "end": 278.909
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-11",
+      "kind": "scene",
+      "sceneNumber": 11,
+      "label": "Scéna 11 · Hospoda U Modré čáry",
+      "startTimeSeconds": 307.021,
+      "durationSeconds": 37.633,
+      "endTimeSeconds": 344.654,
+      "background": {
+        "kind": "location",
+        "locationId": "hospoda-modra-cara",
+        "label": "Hospoda U Modré čáry",
+        "timeOfDay": "evening",
+        "tint": {
+          "color": "#ff7b29",
+          "opacity": 0.18
+        }
+      },
+      "camera": {
+        "type": "pull-out",
+        "fromZoom": 1.08,
+        "toZoom": 1,
+        "fromX": 0.5,
+        "toX": 0.5,
+        "y": 0.45
+      },
+      "states": [
+        {
+          "id": "s11-sh01-01",
+          "start": 307.021,
+          "end": 311.021,
+          "sceneNumber": 11,
+          "shotNumber": 1,
+          "framing": "empty",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": []
+        },
+        {
+          "id": "s11-sh02-01",
+          "start": 311.021,
+          "end": 317.786,
+          "sceneNumber": 11,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nadšení",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "surprised",
+              "emotion": "překvapení",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s11-sh02-02",
+          "start": 317.786,
+          "end": 321.361,
+          "sceneNumber": 11,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "překvapení",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s11-sh03-01",
+          "start": 321.361,
+          "end": 327.174,
+          "sceneNumber": 11,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.073,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s11-sh04-01",
+          "start": 327.174,
+          "end": 331.235,
+          "sceneNumber": 11,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "optimismus",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s11-sh04-02",
+          "start": 331.235,
+          "end": 335.831,
+          "sceneNumber": 11,
+          "shotNumber": 4,
+          "framing": "over-the-shoulder",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "optimismus",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        },
+        {
+          "id": "s11-sh05-01",
+          "start": 335.831,
+          "end": 341.017,
+          "sceneNumber": 11,
+          "shotNumber": 5,
+          "framing": "wide",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.466,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "radost",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.5,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.475,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s11-sh05-02",
+          "start": 341.017,
+          "end": 344.654,
+          "sceneNumber": 11,
+          "shotNumber": 5,
+          "framing": "wide",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.44,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "radost",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.5,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.503,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s11-sh02-l01",
+          "start": 311.221,
+          "end": 317.686,
+          "speaker": "Mirek",
+          "text": "Fanoušek z Horní Lhoty píše: „Prodat Ivana Zlatému Puku? Konečně rozumný nápad!“",
+          "lines": [
+            "Fanoušek z Horní Lhoty píše: „Prodat Ivana",
+            "Zlatému Puku? Konečně rozumný nápad!“"
+          ]
+        },
+        {
+          "id": "s11-sh02-l02",
+          "start": 317.786,
+          "end": 321.161,
+          "speaker": "Bohouš",
+          "text": "Rozumný nápad. Tak to se nám ještě nestalo.",
+          "lines": [
+            "Rozumný nápad. Tak to se nám ještě",
+            "nestalo."
+          ]
+        },
+        {
+          "id": "s11-sh03-l01",
+          "start": 321.561,
+          "end": 326.973,
+          "speaker": "Mirek",
+          "text": "Další píše, že příště chce hlasovat i o barvě trenérových ponožek.",
+          "lines": [
+            "Další píše, že příště chce hlasovat i o",
+            "barvě trenérových ponožek."
+          ]
+        },
+        {
+          "id": "s11-sh04-l01",
+          "start": 327.374,
+          "end": 331.136,
+          "speaker": "Dáša",
+          "text": "Lidi to baví. Každý hlas, like a sdílení plní kasu.",
+          "lines": [
+            "Lidi to baví. Každý hlas, like a sdílení",
+            "plní kasu."
+          ]
+        },
+        {
+          "id": "s11-sh04-l02",
+          "start": 331.235,
+          "end": 335.631,
+          "speaker": "Bohouš",
+          "text": "Tak ať sdílejí. Ponožky si nechám, ty jsou nehlasovatelné.",
+          "lines": [
+            "Tak ať sdílejí. Ponožky si nechám, ty jsou",
+            "nehlasovatelné."
+          ]
+        },
+        {
+          "id": "s11-sh05-l01",
+          "start": 336.031,
+          "end": 340.917,
+          "speaker": "Mirek",
+          "text": "Sdílí nás celá hospoda. Kasa právě cinkla, slyšeli jste to?",
+          "lines": [
+            "Sdílí nás celá hospoda. Kasa právě cinkla,",
+            "slyšeli jste to?"
+          ]
+        },
+        {
+          "id": "s11-sh05-l02",
+          "start": 341.017,
+          "end": 344.454,
+          "speaker": "Dáša",
+          "text": "To byla sklenice, Mirku. Ale chápu, co myslíš.",
+          "lines": [
+            "To byla sklenice, Mirku. Ale chápu, co",
+            "myslíš."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Hospoda U Modré čáry · večer",
+        "start": 307.021,
+        "end": 310.021
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-12",
+      "kind": "scene",
+      "sceneNumber": 12,
+      "label": "Scéna 12 · Kancelář klubu (kontejner)",
+      "startTimeSeconds": 344.654,
+      "durationSeconds": 37.915,
+      "endTimeSeconds": 382.569,
+      "background": {
+        "kind": "location",
+        "locationId": "kontejner-klubu",
+        "label": "Kancelář klubu (kontejner)",
+        "timeOfDay": "evening",
+        "tint": {
+          "color": "#ff7b29",
+          "opacity": 0.18
         }
       },
       "camera": {
@@ -774,10 +4022,713 @@
       },
       "states": [
         {
-          "id": "s04-sh01-01",
-          "start": 55.755,
-          "end": 61.403,
-          "sceneNumber": 4,
+          "id": "s12-sh01-01",
+          "start": 344.654,
+          "end": 349.554,
+          "sceneNumber": 12,
+          "shotNumber": 1,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nervozita",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s12-sh01-02",
+          "start": 349.554,
+          "end": 354.165,
+          "sceneNumber": 12,
+          "shotNumber": 1,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": "nervozita",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s12-sh02-01",
+          "start": 354.165,
+          "end": 360.117,
+          "sceneNumber": 12,
+          "shotNumber": 2,
+          "framing": "close-up",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s12-sh03-01",
+          "start": 360.117,
+          "end": 365.153,
+          "sceneNumber": 12,
+          "shotNumber": 3,
+          "framing": "over-the-shoulder",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "obavy",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.15,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "s12-sh03-02",
+          "start": 365.153,
+          "end": 368.524,
+          "sceneNumber": 12,
+          "shotNumber": 3,
+          "framing": "over-the-shoulder",
+          "speakerId": "trener-bohous",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "right",
+              "x": 0.66,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "obavy",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.14,
+              "height": 1.219,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 0.95
+            }
+          ]
+        },
+        {
+          "id": "s12-sh04-01",
+          "start": 368.524,
+          "end": 372.524,
+          "sceneNumber": 12,
+          "shotNumber": 4,
+          "framing": "close-up",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "maskot-offik",
+              "name": "Offík",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.92,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s12-sh05-01",
+          "start": 372.524,
+          "end": 377.763,
+          "sceneNumber": 12,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nejistota",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "humor",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s12-sh05-02",
+          "start": 377.763,
+          "end": 382.569,
+          "sceneNumber": 12,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "nejistota",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "humor",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s12-sh01-l01",
+          "start": 344.854,
+          "end": 349.454,
+          "speaker": "Bohouš",
+          "text": "Dobrý večer, Rádio Dolní Lhota! Tady trenér, hrdý a nervózní.",
+          "lines": [
+            "Dobrý večer, Rádio Dolní Lhota! Tady",
+            "trenér, hrdý a nervózní."
+          ]
+        },
+        {
+          "id": "s12-sh01-l02",
+          "start": 349.554,
+          "end": 353.965,
+          "speaker": "Dáša",
+          "text": "Řekněte jim o hlasování. A neřvěte, slyší vás i bez telefonu.",
+          "lines": [
+            "Řekněte jim o hlasování. A neřvěte, slyší",
+            "vás i bez telefonu."
+          ]
+        },
+        {
+          "id": "s12-sh02-l01",
+          "start": 354.365,
+          "end": 359.917,
+          "speaker": "Bohouš",
+          "text": "O dalším osudu klubu rozhodujete vy. Hlasujte, sdílejte a přiveďte babičku.",
+          "lines": [
+            "O dalším osudu klubu rozhodujete vy.",
+            "Hlasujte, sdílejte a přiveďte babičku."
+          ]
+        },
+        {
+          "id": "s12-sh03-l01",
+          "start": 360.317,
+          "end": 365.053,
+          "speaker": "Mirek",
+          "text": "A řekněte, že přijímáme i puky. Ty nové, ne ty z kbelíku.",
+          "lines": [
+            "A řekněte, že přijímáme i puky. Ty nové,",
+            "ne ty z kbelíku."
+          ]
+        },
+        {
+          "id": "s12-sh03-l02",
+          "start": 365.153,
+          "end": 368.324,
+          "speaker": "Bohouš",
+          "text": "A puky! Ty nové. Ty z kbelíku si nechte.",
+          "lines": [
+            "A puky! Ty nové. Ty z kbelíku si nechte."
+          ]
+        },
+        {
+          "id": "s12-sh05-l01",
+          "start": 372.724,
+          "end": 377.664,
+          "speaker": "Bohouš",
+          "text": "Myslím, že to šlo skvěle. Jen nevím, proč se moderátor tolik smál.",
+          "lines": [
+            "Myslím, že to šlo skvěle. Jen nevím, proč",
+            "se moderátor tolik smál."
+          ]
+        },
+        {
+          "id": "s12-sh05-l02",
+          "start": 377.763,
+          "end": 382.369,
+          "speaker": "Dáša",
+          "text": "Protože jste mu třikrát řekl mami. Ale hlasování jste vysvětlil.",
+          "lines": [
+            "Protože jste mu třikrát řekl mami. Ale",
+            "hlasování jste vysvětlil."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Kancelář klubu (kontejner) · večer",
+        "start": 344.654,
+        "end": 347.654
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-13",
+      "kind": "scene",
+      "sceneNumber": 13,
+      "label": "Scéna 13 · Zimní stadion Dolní Lhota",
+      "startTimeSeconds": 382.569,
+      "durationSeconds": 32.871,
+      "endTimeSeconds": 415.44,
+      "background": {
+        "kind": "location",
+        "locationId": "zimni-stadion",
+        "label": "Zimní stadion Dolní Lhota",
+        "timeOfDay": "night",
+        "tint": {
+          "color": "#0b1d51",
+          "opacity": 0.45
+        }
+      },
+      "camera": {
+        "type": "push-in",
+        "fromZoom": 1,
+        "toZoom": 1.08,
+        "fromX": 0.5,
+        "toX": 0.5,
+        "y": 0.45
+      },
+      "states": [
+        {
+          "id": "s13-sh01-01",
+          "start": 382.569,
+          "end": 387.569,
+          "sceneNumber": 13,
+          "shotNumber": 1,
+          "framing": "wide",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.5,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.54,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s13-sh02-01",
+          "start": 387.569,
+          "end": 390.542,
+          "sceneNumber": 13,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "spravce-haluska",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "strach",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "odhodlání",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s13-sh02-02",
+          "start": 390.542,
+          "end": 395.561,
+          "sceneNumber": 13,
+          "shotNumber": 2,
+          "framing": "medium",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.3,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "strach",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "right",
+              "x": 0.7,
+              "height": 0.824,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s13-sh03-01",
+          "start": 395.561,
+          "end": 399.1,
+          "sceneNumber": 13,
+          "shotNumber": 3,
+          "framing": "close-up",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.317,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "panika",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s13-sh04-01",
+          "start": 399.1,
+          "end": 403.1,
+          "sceneNumber": 13,
+          "shotNumber": 4,
+          "framing": "close-up",
+          "speakerId": null,
+          "lineIndex": null,
+          "characters": [
+            {
+              "characterId": "maskot-offik",
+              "name": "Offík",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.92,
+              "anchor": "bust",
+              "expression": "happy",
+              "emotion": "nadšení",
+              "speaking": false,
+              "opacity": 1
+            }
+          ]
+        },
+        {
+          "id": "s13-sh05-01",
+          "start": 403.1,
+          "end": 408.792,
+          "sceneNumber": 13,
+          "shotNumber": 5,
+          "framing": "medium",
+          "speakerId": "spravce-haluska",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "spravce-haluska",
+              "name": "Jaroslav Haluška",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "úleva",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.778,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "maskot-offik",
+              "name": "Offík",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.576,
+              "anchor": "ground",
+              "expression": "neutral",
+              "emotion": null,
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s13-sh06-01",
+          "start": 408.792,
+          "end": 415.44,
+          "sceneNumber": 13,
+          "shotNumber": 6,
+          "framing": "close-up",
+          "speakerId": "brankar-ivan",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "brankar-ivan",
+              "name": "Zeď",
+              "position": "center",
+              "x": 0.5,
+              "height": 1.317,
+              "anchor": "bust",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "subtitles": [
+        {
+          "id": "s13-sh02-l01",
+          "start": 387.769,
+          "end": 390.441,
+          "speaker": "Jaroslav Haluška",
+          "text": "Slyšíš to? Někdo je u rolby.",
+          "lines": [
+            "Slyšíš to? Někdo je u rolby."
+          ]
+        },
+        {
+          "id": "s13-sh02-l02",
+          "start": 390.542,
+          "end": 395.362,
+          "speaker": "Zeď",
+          "text": "Jestli je to zloděj, nech ho mně. Já chytím všechno.",
+          "lines": [
+            "Jestli je to zloděj, nech ho mně. Já",
+            "chytím všechno."
+          ]
+        },
+        {
+          "id": "s13-sh03-l01",
+          "start": 395.761,
+          "end": 398.9,
+          "speaker": "Zeď",
+          "text": "Aaa! Oči! Obrovské chlupaté oči!",
+          "lines": [
+            "Aaa! Oči! Obrovské chlupaté oči!"
+          ]
+        },
+        {
+          "id": "s13-sh05-l01",
+          "start": 403.3,
+          "end": 408.591,
+          "speaker": "Jaroslav Haluška",
+          "text": "Tak proto byl ráno led jako zrcadlo. A já to přičítal Boženě.",
+          "lines": [
+            "Tak proto byl ráno led jako zrcadlo. A já",
+            "to přičítal Boženě."
+          ]
+        },
+        {
+          "id": "s13-sh06-l01",
+          "start": 408.992,
+          "end": 415.24,
+          "speaker": "Zeď",
+          "text": "Zítra tě vystřídám. Brankář umí i zametat, aspoň před vlastní bránou.",
+          "lines": [
+            "Zítra tě vystřídám. Brankář umí i zametat,",
+            "aspoň před vlastní bránou."
+          ]
+        }
+      ],
+      "boards": [],
+      "caption": {
+        "text": "Zimní stadion Dolní Lhota · noc",
+        "start": 382.569,
+        "end": 385.569
+      },
+      "transition": {
+        "fadeInSec": 0.3,
+        "fadeOutSec": 0.3
+      }
+    },
+    {
+      "id": "scene-14",
+      "kind": "scene",
+      "sceneNumber": 14,
+      "label": "Scéna 14 · Zimní stadion Dolní Lhota",
+      "startTimeSeconds": 415.44,
+      "durationSeconds": 22.778,
+      "endTimeSeconds": 438.218,
+      "background": {
+        "kind": "location",
+        "locationId": "zimni-stadion",
+        "label": "Zimní stadion Dolní Lhota",
+        "timeOfDay": "night",
+        "tint": {
+          "color": "#0b1d51",
+          "opacity": 0.45
+        }
+      },
+      "camera": {
+        "type": "pan-right",
+        "fromZoom": 1.06,
+        "toZoom": 1.06,
+        "fromX": 0,
+        "toX": 1,
+        "y": 0.5
+      },
+      "states": [
+        {
+          "id": "s14-sh01-01",
+          "start": 415.44,
+          "end": 421.088,
+          "sceneNumber": 14,
           "shotNumber": 1,
           "framing": "medium",
           "speakerId": "trener-bohous",
@@ -810,10 +4761,10 @@
           ]
         },
         {
-          "id": "s04-sh01-02",
-          "start": 61.403,
-          "end": 64.383,
-          "sceneNumber": 4,
+          "id": "s14-sh01-02",
+          "start": 421.088,
+          "end": 424.069,
+          "sceneNumber": 14,
           "shotNumber": 1,
           "framing": "medium",
           "speakerId": "pokladnik-mirek",
@@ -846,10 +4797,10 @@
           ]
         },
         {
-          "id": "s04-sh02-01",
-          "start": 64.383,
-          "end": 68.384,
-          "sceneNumber": 4,
+          "id": "s14-sh02-01",
+          "start": 424.069,
+          "end": 428.069,
+          "sceneNumber": 14,
           "shotNumber": 2,
           "framing": "close-up",
           "speakerId": null,
@@ -868,13 +4819,157 @@
               "opacity": 1
             }
           ]
+        },
+        {
+          "id": "s14-sh03-01",
+          "start": 428.069,
+          "end": 430.86,
+          "sceneNumber": 14,
+          "shotNumber": 3,
+          "framing": "medium",
+          "speakerId": "trener-bohous",
+          "lineIndex": 0,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.763,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "napětí",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "nejistota",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "odhodlání",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s14-sh03-02",
+          "start": 430.86,
+          "end": 434.191,
+          "sceneNumber": 14,
+          "shotNumber": 3,
+          "framing": "medium",
+          "speakerId": "pokladnik-mirek",
+          "lineIndex": 1,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "napětí",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.672,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "nejistota",
+              "speaking": true,
+              "opacity": 1
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.684,
+              "anchor": "ground",
+              "expression": "happy",
+              "emotion": "odhodlání",
+              "speaking": false,
+              "opacity": 0.82
+            }
+          ]
+        },
+        {
+          "id": "s14-sh03-03",
+          "start": 434.191,
+          "end": 438.218,
+          "sceneNumber": 14,
+          "shotNumber": 3,
+          "framing": "medium",
+          "speakerId": "kapitanka-dasa",
+          "lineIndex": 2,
+          "characters": [
+            {
+              "characterId": "trener-bohous",
+              "name": "Bohouš",
+              "position": "left",
+              "x": 0.2,
+              "height": 0.72,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "napětí",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "name": "Mirek",
+              "position": "center",
+              "x": 0.5,
+              "height": 0.634,
+              "anchor": "ground",
+              "expression": "worried",
+              "emotion": "nejistota",
+              "speaking": false,
+              "opacity": 0.82
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "name": "Dáša",
+              "position": "right",
+              "x": 0.8,
+              "height": 0.725,
+              "anchor": "ground",
+              "expression": "talking",
+              "emotion": "odhodlání",
+              "speaking": true,
+              "opacity": 1
+            }
+          ]
         }
       ],
       "subtitles": [
         {
-          "id": "s04-sh01-l01",
-          "start": 55.955,
-          "end": 61.303,
+          "id": "s14-sh01-l01",
+          "start": 415.64,
+          "end": 420.988,
           "speaker": "Bohouš",
           "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
           "lines": [
@@ -883,21 +4978,52 @@
           ]
         },
         {
-          "id": "s04-sh01-l02",
-          "start": 61.403,
-          "end": 64.184,
+          "id": "s14-sh01-l02",
+          "start": 421.088,
+          "end": 423.869,
           "speaker": "Mirek",
           "text": "Tohle nemůžeme rozhodnout sami.",
           "lines": [
             "Tohle nemůžeme rozhodnout sami."
+          ]
+        },
+        {
+          "id": "s14-sh03-l01",
+          "start": 428.269,
+          "end": 430.76,
+          "speaker": "Bohouš",
+          "text": "Možnost A: Koupit novou rolbu.",
+          "lines": [
+            "Možnost A: Koupit novou rolbu."
+          ]
+        },
+        {
+          "id": "s14-sh03-l02",
+          "start": 430.86,
+          "end": 434.092,
+          "speaker": "Mirek",
+          "text": "Nebo B: Celý tým s hadicí a koštětem.",
+          "lines": [
+            "Nebo B: Celý tým s hadicí a koštětem."
+          ]
+        },
+        {
+          "id": "s14-sh03-l03",
+          "start": 434.191,
+          "end": 438.018,
+          "speaker": "Dáša",
+          "text": "Rozhodnout musí fanoušci. Hlasujte, ať víme, co dál!",
+          "lines": [
+            "Rozhodnout musí fanoušci. Hlasujte, ať",
+            "víme, co dál!"
           ]
         }
       ],
       "boards": [],
       "caption": {
         "text": "Zimní stadion Dolní Lhota · noc",
-        "start": 55.755,
-        "end": 58.755
+        "start": 415.44,
+        "end": 418.44
       },
       "transition": {
         "fadeInSec": 0.3,
@@ -909,9 +5035,9 @@
       "kind": "outro",
       "sceneNumber": null,
       "label": "Výzva k hlasování",
-      "startTimeSeconds": 68.384,
-      "durationSeconds": 13.835,
-      "endTimeSeconds": 82.219,
+      "startTimeSeconds": 438.218,
+      "durationSeconds": 13.836,
+      "endTimeSeconds": 452.054,
       "background": {
         "kind": "title",
         "locationId": null,
@@ -930,8 +5056,8 @@
       "states": [
         {
           "id": "outro-01",
-          "start": 68.384,
-          "end": 82.219,
+          "start": 438.218,
+          "end": 452.054,
           "sceneNumber": null,
           "shotNumber": null,
           "framing": "empty",
@@ -943,8 +5069,8 @@
       "subtitles": [
         {
           "id": "narration-outro-1",
-          "start": 69.183,
-          "end": 75.222,
+          "start": 439.018,
+          "end": 445.057,
           "speaker": "Vypravěč",
           "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led",
           "lines": [
@@ -954,8 +5080,8 @@
         },
         {
           "id": "narration-outro-2",
-          "start": 75.222,
-          "end": 80.893,
+          "start": 445.057,
+          "end": 450.728,
           "speaker": "Vypravěč",
           "text": "ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým s",
           "lines": [
@@ -965,8 +5091,8 @@
         },
         {
           "id": "narration-outro-3",
-          "start": 80.893,
-          "end": 82.219,
+          "start": 450.728,
+          "end": 452.054,
           "speaker": "Vypravěč",
           "text": "hadicí a koštětem.",
           "lines": [
@@ -979,8 +5105,8 @@
           "id": "vote",
           "kind": "vote",
           "layout": "full",
-          "start": 68.384,
-          "end": 82.219,
+          "start": 438.218,
+          "end": 452.054,
           "title": "Jak to bude dál? Rozhodněte!",
           "subtitle": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
           "rows": [

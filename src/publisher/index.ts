@@ -4,7 +4,6 @@ import type { EpisodePublisher } from "./types";
 import { YouTubePublisher } from "./youtube";
 
 export * from "./chapters";
-export * from "./clips";
 export * from "./config";
 export * from "./dry-run";
 export * from "./metadata";

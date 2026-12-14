@@ -2,7 +2,7 @@ import type { Character, EpisodeScript, VotingRound, WorldState } from "../domai
 import { tallyVotes } from "../voting/tally";
 import type { ChapterList } from "./chapters";
 import { formatChapters } from "./chapters";
-import type { ClipCandidate } from "./clips";
+import type { EpisodeClip } from "../clips";
 import type { PublishConfig } from "./config";
 import { episodeTiming, truncate, ytText, ytTimestamp } from "./timeline";
 
@@ -62,7 +62,7 @@ export interface MetadataInput {
   /** Kolo, ze kterého díl vznikl (hlasy pro procenta); null = bez procent. */
   round: VotingRound | null;
   chapters: ChapterList;
-  clips: ClipCandidate[];
+  clips: EpisodeClip[];
   config: PublishConfig["metadata"];
 }
 
@@ -135,7 +135,7 @@ export function buildEpisodeMetadata(input: MetadataInput): EpisodeMetadata {
   const tags = fitTags([...config.baseTags, series, `${series} díl ${episode.episodeNumber}`, ...cast.map((c) => c.nickname ?? c.name), ...places]);
 
   // ── sociální sítě ──
-  const best = input.clips[0];
+  const best = input.clips.find((c) => c.kind === "humor") ?? input.clips[0];
   const short = truncate(
     ytText(`🏒 ${series} #${episode.episodeNumber}: ${episode.title}. ${vote ? (vote.outcome === "funded" ? (vote.cost > 0 ? "Fanoušci rozhodli a kasa to zaplatila." : "Fanoušci rozhodli.") : `Kasa nestačila – ${vote.appliedLabel}.`) : ""} Teď rozhoduješ ty: ${nextVote.question} ${hashtags.slice(0, 3).join(" ")}`),
     280,

@@ -93,6 +93,16 @@ jobs:
           EPISODE: ${{ inputs.episode }}
         run: npm run cli -- approve "$EPISODE" --by "$GITHUB_ACTOR" --note "GitHub Actions #$GITHUB_RUN_NUMBER"
 
+      # Krok 6: souhrnné hlasy a interakce z vlastního webu / API (repo › Settings › Variables: INGEST_URL,
+      # Secrets: INGEST_URL_TOKEN). Bez proměnné se krok přeskočí; chyba importu běh nezastaví.
+      - name: Import hlasů a interakcí (INGEST_URL)
+        if: vars.INGEST_URL != ''
+        continue-on-error: true
+        env:
+          INGEST_URL: ${{ vars.INGEST_URL }}
+          INGEST_URL_TOKEN: ${{ secrets.INGEST_URL_TOKEN }}
+        run: npm run cli -- ingest --url "$INGEST_URL"
+
       - name: run-pipeline
         env:
           EPISODE: ${{ inputs.episode }}
@@ -115,6 +125,18 @@ jobs:
         if: always()
         run: npm run cli -- pipeline
 
+      - name: Přehled dílu (náklady, časy kroků, hlasování) → Summary
+        if: always()
+        continue-on-error: true
+        env:
+          EPISODE: ${{ inputs.episode }}
+        run: |
+          if ls data/runtime/episodes/*.json >/dev/null 2>&1; then
+            npm run cli -- report $EPISODE
+          else
+            echo "Zatím žádný díl."
+          fi
+
       - name: Uložit data pro další běh
         if: always()
         uses: actions/cache/save@v4
@@ -130,6 +152,9 @@ jobs:
           path: |
             data/runtime/output/episodes/*/publish/
             data/runtime/output/episodes/*/publication/
+            data/runtime/output/episodes/*/clips/
+            data/runtime/output/episodes/*/report.*
+            data/runtime/output/episodes/*/pacing-report.*
             data/runtime/pipeline-runs.json
           if-no-files-found: ignore
           retention-days: 14

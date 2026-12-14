@@ -2,6 +2,7 @@ import type { Character } from "../domain";
 import { createRng } from "../shared/random";
 import { nextMilestone } from "../world-state";
 import type { EpisodeDraft } from "./draft-schema";
+import { INTERLUDES, roughSceneSec, type InterludeCast } from "./template-interludes";
 import type { GeneratedDraft, ScriptGenerationInput, ScriptGenerator } from "./types";
 
 type DraftShot = EpisodeDraft["scenes"][number]["shots"][number];
@@ -106,9 +107,14 @@ const METHOD_REACTION = {
   quorum_default: "Moc lidí nehlasovalo, tak platí výchozí plán.",
 } as const;
 
+/** Úvod + výzva vypravěče a pauzy mimo scény (s) – pro odhad délky. */
+const NARRATION_SEC = 16;
+const TIME_ORDER = { morning: 0, day: 1, evening: 2, night: 3 } as const;
+
 /**
- * Offline generátor: deterministicky (podle ID kola) sestaví čtyřscénový díl
- * z postav, lokací, stavu kasy a vítězné volby. Slouží k okamžitému lokálnímu testu
+ * Offline generátor: deterministicky (podle ID kola) sestaví díl o cílové délce (~8 min):
+ * čtyři scény hlavní linky + vedlejší příhody ze zásobníku (template-interludes.ts),
+ * podle postav, lokací, stavu kasy a vítězné volby. Slouží k okamžitému lokálnímu testu
  * bez API klíče a jako záloha, když volání Claude selže.
  */
 export class TemplateScriptGenerator implements ScriptGenerator {
@@ -203,6 +209,18 @@ export class TemplateScriptGenerator implements ScriptGenerator {
             soundNotes: "Krátký hudební akcent.",
             visualNotes: "Detail tváře, lehký úsměv.",
           }),
+          shot({
+            shotType: "over-the-shoulder",
+            durationSec: 8,
+            charactersInFrame: ids(third, lead),
+            action: `${nm(third)} přiběhne s hrnkem kávy a čte výsledek přes rameno.`,
+            dialogue: [
+              line(third, `${winner.label}? To bude den. Kdo to řekne Boženě?`, "překvapení", "rychle, zadýchaně"),
+              line(lead, "Nikdo. Božena se to dozví jako poslední, jako vždycky.", "humor", "suše"),
+            ],
+            soundNotes: "Srknutí kávy, ranní ruch.",
+            visualNotes: "Přes rameno hlavní postavy na příchozího, pára z hrnku.",
+          }),
         ],
       },
       {
@@ -260,6 +278,18 @@ export class TemplateScriptGenerator implements ScriptGenerator {
                 soundNotes: "Lehký hudební motiv.",
                 visualNotes: "Detail, rozmazané pozadí.",
               }),
+          shot({
+            shotType: "medium",
+            durationSec: 9,
+            charactersInFrame: ids(second, third),
+            action: `${nm(second)} si sedne vedle ${nm(third)} a nakoukne do sešitu.`,
+            dialogue: [
+              line(second, funded ? "Takže to fakt vyšlo. Fanoušci zaplatili a my makáme." : "Takže improvizujeme. Zase. Už v tom máme praxi.", funded ? "radost" : "rezignace", "napůl pro sebe"),
+              line(third, funded ? "Vyšlo. A kasa pořád dýchá, to je zázrak." : "Praxi máme. Peníze ne. To je náš klubový styl.", "humor", "suše, s úsměvem"),
+            ],
+            soundNotes: "Svižná hudba doznívá.",
+            visualNotes: "Polocelek, sešit s čísly mezi postavami.",
+          }),
         ],
       },
       {
@@ -302,6 +332,18 @@ export class TemplateScriptGenerator implements ScriptGenerator {
                 }),
               ]
             : []),
+          shot({
+            shotType: "close-up",
+            durationSec: 8,
+            charactersInFrame: ids(second, lead),
+            action: `${nm(second)} odloží hrnek a zpříma se podívá na ostatní.`,
+            dialogue: [
+              line(second, "Ať si říká, co chce. Za námi stojí fanoušci, ne zlatá rolba.", "odhodlání", "pevně, tiše"),
+              line(lead, "Tak jim to zítra ukážeme. A pak jim dáme další otázku.", "optimismus", "s úsměvem"),
+            ],
+            soundNotes: "Hudba se zvedá, cinknutí hrnků.",
+            visualNotes: "Detail, teplé světlo lampy na tvářích.",
+          }),
         ],
       },
       {
@@ -328,11 +370,54 @@ export class TemplateScriptGenerator implements ScriptGenerator {
             action: "Kamera najede na oči hlavní postavy. Střih do titulku HLASUJTE!",
             dialogue: [],
             soundNotes: "Úder bubnu, ticho, znělka hlasování.",
-            visualNotes: "Detail očí, rychlý zoom, na konci grafika s možnostmi A/B.",
+            visualNotes: "Detail očí, rychlý zoom.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 10,
+            charactersInFrame: ids(lead, third, second),
+            action: "Postavy stojí u tabule a píšou na ni možnosti hlasování.",
+            dialogue: [
+              line(lead, `Možnost A: ${nextVote.options[0]!.label}.`, "napětí", "důrazně, píše na tabuli"),
+              line(third, `Nebo B: ${nextVote.options[1]!.label}.`, "nejistota", "tiše"),
+              line(second, "Rozhodnout musí fanoušci. Hlasujte, ať víme, co dál!", "odhodlání", "do kamery, s úsměvem"),
+            ],
+            soundNotes: "Skřípění křídy, znělka hlasování.",
+            visualNotes: "Polocelek u tabule, na konci grafika s možnostmi A/B a výzva HLASUJTE.",
           }),
         ],
       },
     ];
+
+    // Vedlejší příhody, dokud odhad délky nedosáhne cíle seriálu (~480 s).
+    const target = world.series.targetEpisodeLengthSec;
+    const by = (id: string, fallback: Character) => active.find((c) => c.id === id && c.canSpeak) ?? fallback;
+    const cast: InterludeCast = {
+      coach: by("trener-bohous", lead),
+      goalie: by("brankar-ivan", second),
+      captain: by("kapitanka-dasa", lead),
+      treasurer: by("pokladnik-mirek", third),
+      manager: by("spravce-haluska", second),
+      rival: antagonist ?? null,
+      mascot: silent.find((c) => c.id === "maskot-offik") ?? silent[0] ?? null,
+    };
+    const place = (id: string) => (world.locations.some((l) => l.id === id) ? id : loc(0));
+    const ictx = { cast, world, winner, evaluation: ev, milestone, place, nm, catchphrase };
+    let estimate = NARRATION_SEC + scenes.reduce((s, sc) => s + roughSceneSec(sc), 0);
+    const extra: { timeOfDay: keyof typeof TIME_ORDER; scene: EpisodeDraft["scenes"][number] }[] = [];
+    for (const interlude of shuffle(INTERLUDES)) {
+      if (estimate >= target * 0.97) break;
+      const scene = interlude.build(ictx);
+      extra.push({ timeOfDay: interlude.timeOfDay, scene });
+      estimate += roughSceneSec(scene);
+    }
+    // Řazení podle denní doby: ráno/den po úvodních scénách, večer po poradě, noc před cliffhangerem.
+    const ordered = extra.sort((a, b) => TIME_ORDER[a.timeOfDay] - TIME_ORDER[b.timeOfDay]);
+    const dayPart = ordered.filter((e) => e.timeOfDay === "morning" || e.timeOfDay === "day").map((e) => e.scene);
+    const eveningPart = ordered.filter((e) => e.timeOfDay === "evening").map((e) => e.scene);
+    const nightPart = ordered.filter((e) => e.timeOfDay === "night").map((e) => e.scene);
+    scenes.splice(2, 0, ...dayPart);
+    scenes.splice(scenes.length - 1, 0, ...eveningPart, ...nightPart);
 
     const draft: EpisodeDraft = {
       title: applied.label,

@@ -3,10 +3,10 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Character, EpisodeScript, VotingRound, WorldState } from "../domain";
+import { planClips, renderEpisodeClips, type ClipTimingOptions, type EpisodeClip } from "../clips";
 import { findFfmpeg, runFfmpeg } from "../renderer/ffmpeg";
 import { svgToPng } from "../visual/raster";
 import { buildChapters, formatChapters, type ChapterList } from "./chapters";
-import { selectClips, type ClipCandidate } from "./clips";
 import type { PublishConfig } from "./config";
 import { buildEpisodeMetadata, type EpisodeMetadata } from "./metadata";
 import { buildQualityReport, formatQualityReport, type QualityReport } from "./quality";
@@ -22,7 +22,7 @@ import { ytTimestamp } from "./timeline";
  *   ├── title.txt, description.txt, tags.txt, chapters.txt, social.md
  *   ├── quality-report.md
  *   ├── thumbnail.png        náhledový obrázek 1280×720
- *   └── clips/clip-01.mp4 …  krátké ukázky (Shorts / Reels / upoutávky)
+ *   (klipy jsou zvlášť v episodes/ep-002/clips/ – viz modul clips: 16:9, 9:16, titulky, popisky)
  *
  * Balíček se při změně dílu (nové video, jiná metadata) vytvoří znovu – pozná se to podle otisku.
  * Záznamy publikace (dry-run, YouTube) jsou zvlášť v episodes/ep-002/publication/ a přepisem balíčku nezmizí.
@@ -40,7 +40,7 @@ export interface PublicationPackage {
   fingerprint: string;
   metadata: EpisodeMetadata;
   chapters: ChapterList;
-  clips: ClipCandidate[];
+  clips: EpisodeClip[];
   quality: QualityReport;
   files: {
     dir: string;
@@ -61,6 +61,8 @@ export interface PackageInput {
   outputRoot: string;
   now: string;
   ffmpegPath?: string | null;
+  /** Odhad časů pro díl bez audia (kontrola tempa); null = podle durationSec záběrů. */
+  clipTiming?: ClipTimingOptions | null;
 }
 
 export const publishDir = (outputRoot: string, episodeId: string) => path.join(outputRoot, "episodes", episodeId, "publish");
@@ -89,11 +91,23 @@ export function packageFingerprint(episode: EpisodeScript, settings: PublishConf
 }
 
 /** Metadata, kapitoly a klipy bez práce se soubory – náhled v UI i nad dílem bez videa. */
-export function buildPackageContent(input: Omit<PackageInput, "outputRoot" | "now" | "ffmpegPath">): { metadata: EpisodeMetadata; chapters: ChapterList; clips: ClipCandidate[] } {
+export function buildPackageContent(input: Omit<PackageInput, "outputRoot" | "now" | "ffmpegPath">): {
+  metadata: EpisodeMetadata;
+  chapters: ChapterList;
+  clips: EpisodeClip[];
+  clipWarnings: string[];
+} {
   const chapters = buildChapters(input.episode, input.world, input.settings.chapters);
-  const { clips } = selectClips(input.episode, input.characters, input.settings.clips);
-  const metadata = buildEpisodeMetadata({ ...input, chapters, clips, config: input.settings.metadata });
-  return { metadata, chapters, clips };
+  const plan = planClips({
+    episode: input.episode,
+    characters: input.characters,
+    world: input.world,
+    config: input.settings.clips,
+    timing: input.clipTiming ?? null,
+    voteUrl: input.settings.metadata.voteUrl,
+  });
+  const metadata = buildEpisodeMetadata({ ...input, chapters, clips: plan.clips, config: input.settings.metadata });
+  return { metadata, chapters, clips: plan.clips, clipWarnings: plan.warnings };
 }
 
 /** Připraví a uloží kompletní publikační balíček (nic nenahrává). */
@@ -107,34 +121,32 @@ export async function preparePublicationPackage(input: PackageInput): Promise<Pu
   const warnings: string[] = [];
 
   try {
-    const { metadata, chapters, clips } = buildPackageContent(input);
+    const content = buildPackageContent(input);
+    const { metadata, chapters } = content;
     const quality = await buildQualityReport(episode, outputRoot, settings.quality);
     const video = episode.video?.full ? path.join(outputRoot, episode.video.full.path) : null;
     const hasVideo = Boolean(video && existsSync(video));
     const ffmpeg = hasVideo ? await findFfmpeg(input.ffmpegPath ?? null) : null;
     if (hasVideo && !ffmpeg) warnings.push("FFmpeg nenalezen – klipy se nevyřízly a náhledový obrázek je bez snímku z videa.");
 
-    // Klipy (MP4) – přepočet z časů dílu, s hranou na začátku a konci.
-    if (ffmpeg && video && settings.clips.render) {
-      await mkdir(path.join(dir, "clips"), { recursive: true });
-      for (const clip of clips) {
-        const file = path.join(dir, "clips", `${clip.id}.mp4`);
-        try {
-          await runFfmpeg(ffmpeg.path, [
-            ...["-y", "-hide_banner", "-loglevel", "error", "-ss", clip.startTimeSeconds.toFixed(3), "-i", video, "-t", clip.durationSeconds.toFixed(3)],
-            ...["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", file],
-          ]);
-          clip.file = rel(path.join(finalDir, "clips", `${clip.id}.mp4`));
-        } catch (err) {
-          warnings.push(`Klip ${clip.id} se nepodařilo vyříznout: ${(err as Error).message}`);
-        }
-      }
-    }
+    // Klipy (modul clips): 16:9 + 9:16, titulky a popisky v episodes/<id>/clips/ – znovu jen při změně.
+    const clipsManifest = await renderEpisodeClips({
+      episode,
+      plan: { episodeId: episode.id, measured: Boolean(episode.audio), totalSec: episode.audio?.totalDurationSeconds ?? 0, clips: content.clips, warnings: content.clipWarnings },
+      config: settings.clips,
+      outputRoot,
+      seriesTitle: input.world.series.title,
+      now: input.now,
+      ffmpegPath: input.ffmpegPath ?? null,
+    });
+    const clips = clipsManifest.clips;
+    warnings.push(...clipsManifest.warnings);
 
     // Náhledový obrázek: snímek z nejlepšího klipu (nebo ze 40 % dílu) + název.
     let frame: string | null = null;
     if (ffmpeg && video) {
-      const at = clips[0] ? clips[0].startTimeSeconds + Math.min(2, clips[0].durationSeconds / 2) : (episode.audio?.totalDurationSeconds ?? 10) * 0.4;
+      const best = clips.find((c) => c.kind === "humor") ?? clips[0];
+      const at = best ? best.startTimeSeconds + Math.min(2, best.durationSeconds / 2) : (episode.audio?.totalDurationSeconds ?? 10) * 0.4;
       const framePng = path.join(dir, "frame.png");
       try {
         await runFfmpeg(ffmpeg.path, ["-y", "-hide_banner", "-loglevel", "error", "-ss", at.toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=${settings.thumbnail.width}:${settings.thumbnail.height}`, framePng]);
@@ -220,6 +232,8 @@ function socialMarkdown(m: EpisodeMetadata): string {
   ].join("\n");
 }
 
+const CLIP_KIND = { humor: "humor", twist: "zvrat", vote: "hlasování" } as const;
+
 function reviewMarkdown(p: PublicationPackage): string {
   const q = p.quality;
   const icon = { pass: "✅", warn: "⚠️", fail: "❌" } as const;
@@ -247,7 +261,11 @@ function reviewMarkdown(p: PublicationPackage): string {
     "## Klipy",
     "",
     ...(p.clips.length
-      ? p.clips.map((c) => `- **${c.id}** ${ytTimestamp(c.startTimeSeconds)} (${c.durationSeconds.toFixed(1)} s, skóre ${c.score}) – ${c.title}. Proč: ${c.reasons.join(", ")}${c.file ? ` → \`${c.file}\`` : ""}`)
+      ? p.clips.map(
+          (c) =>
+            `- **${c.id}** [${CLIP_KIND[c.kind]}] ${ytTimestamp(c.startTimeSeconds)}–${ytTimestamp(c.endTimeSeconds)} (${c.durationSeconds.toFixed(1)} s, skóre ${c.score}) – ${c.title}${/[.!?…“"]$/.test(c.title) ? "" : "."} Proč: ${c.reasons.join(", ")}` +
+            `${c.file ? `\n  → \`${c.file}\`` : ""}${c.files.vertical ? ` · 9:16 \`${c.files.vertical}\`` : ""}${c.files.srt ? ` · titulky \`${c.files.srt}\`` : ""}\n  Popisek: ${c.caption}`,
+        )
       : ["(žádné)"]),
     "",
     "## Kontrola kvality",

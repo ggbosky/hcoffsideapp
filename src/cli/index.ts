@@ -4,6 +4,10 @@ import { SeriesApp, type PipelineStatus } from "../app";
 import { FORCEABLE_STEPS, formatRunReport, type ForceableStep, type PipelineView, type RunReport } from "../automation";
 import { PipelineStageSchema, type EpisodeScript, type RoundEvaluation } from "../domain";
 import { formatChapters, type PublicationPackage } from "../publisher";
+import type { EpisodeClip } from "../clips";
+import { parseManualArgs, WebhookOrFileProvider, type IngestionResult } from "../ingestion";
+import { formatPacingReport, type PacingReport } from "../pacing";
+import { formatEpisodeReport } from "../reporting";
 import type { EpisodeVisualPlan } from "../visual";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
@@ -43,6 +47,25 @@ Automatizace a publikace (krok 5) – výchozí DRY_RUN=true: nic se nenahrává
   publish [episodeId] [--dry-run] Publikuje přes adaptér (DRY_RUN=true → DryRunPublisher, jen účtenka)
   retry [episodeId]               Zopakuje selhaný krok (i po vyčerpání automatických pokusů) a pokračuje
   produce [episodeId]             Zkratka pro run-pipeline <episodeId>
+
+Kvalita, klipy, hlasy z reálného světa a přehled (krok 6)
+  pacing [episodeId] [--fix] [--json]
+                                  Kontrola tempa a délky (cíl ~8 min): dlouhé repliky, statická místa,
+                                  monology, chybějící střih/akce. --fix = automaticky rozdělí dlouhé repliky
+                                  a záběry (u dílu s audiem/videem je zahodí – pipeline je vytvoří znovu)
+  clips [episodeId] [--plan] [--force]
+                                  Vyřízne 2–4 krátké klipy (humor, zvrat, hlasovací výzva) z episode.mp4:
+                                  16:9 + 9:16, titulky SRT/VTT, popisek → OUTPUT_DIR/episodes/<id>/clips
+                                  --plan = jen výběr bez řezání (funguje i bez videa)
+  ingest --file soubor.json | --url https://… [--source youtube] [--round round-002]
+                                  Import hlasů/interakcí (export ze sítě, vlastní web/API) → body do kasy
+  ingest-manual <zdroj> [klíč=číslo …] [--delta] [--round id] [--note text]
+                                  Ruční zadání souhrnů za kolo, např.: ingest-manual instagram like=120
+                                  comment=14 share=3 A=30 B=12  (písmena = hlasy; výchozí = součty za kolo,
+                                  --delta = přírůstek)
+  sources [roundId]               Externí zdroje a jejich součty v kole
+  report [episodeId] [--json]     Přehled dílu: náklady (odhad × skutečnost), časy kroků, hlasování,
+                                  milníky, tempo, klipy → OUTPUT_DIR/episodes/<id>/report.md
   reset                           Obnoví běhová data ze seed dat
 `;
 
@@ -318,6 +341,103 @@ async function main(argv: string[]) {
       return;
     }
 
+    case "pacing": {
+      const id = positional(args)[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
+      if (args.includes("--fix")) {
+        const r = await app.fixPacing(id);
+        console.log(`✂  Kontrola tempa --fix ${id}: skóre ${r.before.score} → ${r.after.score} (${r.before.status} → ${r.after.status})`);
+        for (const c of r.changes.slice(0, 20)) console.log(`   · ${c}`);
+        if (r.changes.length > 20) console.log(`   … a dalších ${r.changes.length - 20}`);
+        if (r.resetProduction) console.log("   ⚠ Audio a video se zahodily (nové záběry = nová časová osa) – spusť: npm run cli -- run-pipeline " + id);
+        printPacing(r.after);
+        return;
+      }
+      const report = await app.checkPacing(id);
+      if (args.includes("--json")) return console.log(JSON.stringify(report, null, 2));
+      printPacing(report);
+      if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${formatPacingReport(report)}\n`).catch(() => undefined);
+      if (report.status === "fail") process.exitCode = 1;
+      return;
+    }
+
+    case "clips": {
+      const id = positional(args)[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl.");
+      if (args.includes("--plan")) {
+        const plan = await app.planClips(id);
+        console.log(`✂  Výběr klipů ${id} (${plan.measured ? "časy z audia" : "odhad časů"}, díl ${clock(plan.totalSec)}):`);
+        printClips(plan.clips);
+        for (const w of plan.warnings) console.log(`   ⚠ ${w}`);
+        return;
+      }
+      console.log(`✂  Střih klipů ${id}…`);
+      const m = await app.generateClips(id, { force: args.includes("--force") });
+      console.log(`✔ ${m.clips.length} klipů${m.rendered ? "" : " (jen výběr a titulky – video chybí nebo je render vypnutý)"} → ${m.clips[0]?.file ? m.clips[0].file.replace(/[^/]+$/, "") : "clips/"}`);
+      printClips(m.clips);
+      for (const w of m.warnings) console.log(`   ⚠ ${w}`);
+      return;
+    }
+
+    case "ingest": {
+      const file = flag(args, "--file");
+      const url = flag(args, "--url");
+      if (!file === !url) throw new AppError("Použití: ingest --file data.json | --url https://… [--source youtube] [--round round-002]");
+      const defaults = { source: flag(args, "--source"), roundId: flag(args, "--round") };
+      const headers = process.env.INGEST_URL_TOKEN ? { authorization: `Bearer ${process.env.INGEST_URL_TOKEN}` } : undefined;
+      const provider = file
+        ? WebhookOrFileProvider.fromFile(file, defaults)
+        : WebhookOrFileProvider.fromUrl(url!, defaults, { timeoutSec: app.config.production.ingestion.http.timeoutSec, headers });
+      const results = await app.ingest(provider);
+      for (const r of results) printIngest(r, await currency());
+      return;
+    }
+
+    case "ingest-manual": {
+      const [source, ...rest] = positional(args, ["--round", "--note", "--by"]);
+      if (!source) throw new AppError("Použití: ingest-manual <zdroj> like=120 comment=14 A=30 B=12 [--delta] [--round id] [--note text]");
+      const counts = parseManualArgs(rest);
+      const r = await app.ingestManual({
+        source,
+        roundId: flag(args, "--round"),
+        ...counts,
+        mode: args.includes("--delta") ? "delta" : "cumulative",
+        note: flag(args, "--note"),
+        by: flag(args, "--by") ?? process.env.USER,
+      });
+      printIngest(r, await currency());
+      return;
+    }
+
+    case "sources": {
+      const roundId = positional(args)[0] ?? (await activeRoundId(app));
+      const round = await app.getRound(roundId);
+      const snap = await app.snapshot();
+      console.log(`🌐 Externí zdroje – kolo ${round.id} (${round.status === "open" ? "otevřené" : "uzavřené"})`);
+      console.log("   zdroj        druh     násobič  váha hlasu  strop bodů   hlasy  body  dávky");
+      for (const s of snap.ingestion.sources) {
+        const t = round.external?.find((e) => e.source === s.id);
+        const votes = t ? Object.values(t.votes).reduce((a, b) => a + b, 0) : 0;
+        console.log(
+          `   ${s.label.padEnd(12)} ${s.kind.padEnd(8)} ${String(s.multiplier).padStart(7)}  ${String(s.voteWeight).padStart(10)}  ${String(s.maxPointsPerRound ?? "–").padStart(10)}  ${String(votes).padStart(6)}  ${String(t?.points ?? 0).padStart(4)}  ${String(t?.batches.length ?? 0).padStart(5)}`,
+        );
+      }
+      console.log(`   Webhook POST /api/ingest/webhook: ${snap.ingestion.webhook ? "zapnutý" : "vypnutý (nastav INGEST_WEBHOOK_TOKEN)"}`);
+      return;
+    }
+
+    case "report": {
+      const id = positional(args)[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl.");
+      const { report, path: file } = await app.writeEpisodeReport(id);
+      if (args.includes("--json")) return console.log(JSON.stringify(report, null, 2));
+      const md = formatEpisodeReport(report);
+      console.log(md);
+      console.log(`✔ Uloženo: ${file} (+ report.md)`);
+      if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${md}\n`).catch(() => undefined);
+      return;
+    }
+
     case "reset": {
       await app.reset();
       console.log("✔ Data obnovena ze seed dat.");
@@ -387,13 +507,52 @@ function printPackage(pkg: PublicationPackage) {
   console.log(`   Kapitoly${pkg.chapters.valid ? "" : " ⚠ YouTube je nezobrazí (min. 3 kapitoly po ≥ 10 s)"}:`);
   for (const line of formatChapters(pkg.chapters).split("\n")) console.log(`     ${line}`);
   console.log(`   Klipy:`);
-  for (const c of pkg.clips) console.log(`     ${c.id}  ${clock(c.startTimeSeconds)} +${c.durationSeconds.toFixed(1)} s  skóre ${c.score.toFixed(2)}  ${c.title}${c.file ? `  → ${c.file}` : ""}`);
+  printClips(pkg.clips, "     ");
   console.log(`   Kvalita: ${pkg.quality.status.toUpperCase()}${pkg.quality.liveReady ? "" : " – naostro zatím nepublikovat"}`);
   for (const c of pkg.quality.checks) if (c.status !== "pass") console.log(`     ${c.status === "fail" ? "❌" : "⚠"} ${c.label}: ${c.detail}`);
   console.log(`   Sociální sítě: ${m.social.short}`);
   if (pkg.files.thumbnail) console.log(`   Náhled: ${pkg.files.thumbnail}`);
   console.log(`   Ke kontrole: ${pkg.files.review}`);
   for (const w of pkg.warnings) console.log(`   ⚠ ${w}`);
+}
+
+const CLIP_KIND: Record<string, string> = { humor: "😂 humor", twist: "🔄 zvrat", vote: "🗳  výzva" };
+function printClips(clips: EpisodeClip[], indent = "   ") {
+  for (const c of clips) {
+    console.log(`${indent}${c.id}  ${(CLIP_KIND[c.kind] ?? c.kind).padEnd(9)} ${clock(c.startTimeSeconds)} +${c.durationSeconds.toFixed(1)} s  skóre ${c.score.toFixed(2)}  ${c.title}`);
+    console.log(`${indent}       „${c.hook}“ ${c.hashtags.join(" ")}`);
+    if (c.file) console.log(`${indent}       16:9 ${c.file}${c.files.vertical ? ` · 9:16 ${c.files.vertical}` : ""}`);
+  }
+}
+
+const SEVERITY_ICON = { error: "❌", warn: "⚠ ", info: "· " } as const;
+function printPacing(r: PacingReport) {
+  const s = r.stats;
+  const icon = r.status === "pass" ? "✅" : r.status === "warn" ? "⚠ " : "❌";
+  console.log(`\n${icon} Tempo ${r.episodeId}: ${r.status.toUpperCase()} · skóre ${r.score}/100 · ${r.measured ? "změřeno z audia" : "odhad z textu"}`);
+  console.log(`   Délka ${clock(s.totalSec)} / cíl ${clock(s.targetSec)}  ${bar(s.totalSec, s.targetSec, 20)} ${Math.round(s.ratio * 100)} %`);
+  console.log(`   ${s.scenes} scén, ${s.shots} záběrů (Ø ${s.avgShotSec.toFixed(1)} s, nejdelší ${s.longestShotSec.toFixed(1)} s), ${s.lines} replik (nejdelší ${s.longestLineSec.toFixed(1)} s)`);
+  console.log(`   Změny obrazu ${s.changesPerMinute}/min, nejdelší statické místo ${s.longestStaticSec.toFixed(1)} s, ${s.wordsPerMinute} slov/min, řeč ${Math.round(s.speechShare * 100)} % času`);
+  const shown = r.issues.filter((i) => i.severity !== "info");
+  for (const i of shown.slice(0, 15)) console.log(`   ${SEVERITY_ICON[i.severity]} ${i.message}${i.autoFixable ? "  [--fix]" : ""}`);
+  if (shown.length > 15) console.log(`   … a dalších ${shown.length - 15} (celý report: pacing-report.md)`);
+}
+
+function printIngest(r: IngestionResult, currency: string) {
+  if (r.duplicate) return console.log(`↺ ${r.label}: dávka ${r.batchId} už byla započtena – beze změny.`);
+  const sign = (n: number) => `${n > 0 ? "+" : ""}${n}`;
+  console.log(`✔ ${r.label} → kolo ${r.roundId}: ${sign(r.pointsDelta + r.eventPoints)} ${currency} (souhrny ${sign(r.pointsDelta)}, události ${sign(r.eventPoints)}), hlasy ${Object.entries(r.votesDelta).map(([k, n]) => `${k} ${sign(n)}`).join(", ") || "0"}`);
+  const inter = Object.entries(r.interactionsDelta).filter(([, n]) => n !== 0);
+  if (inter.length) console.log(`   Interakce: ${inter.map(([k, n]) => `${k} ${sign(n)}`).join(", ")}`);
+  const ev = r.events;
+  if (ev.length) {
+    const count = (st: string) => ev.filter((e) => e.status === st).length;
+    console.log(`   Události: ${count("applied")} započteno, ${count("duplicate")} duplicitních, ${count("rejected")} odmítnuto`);
+    for (const e of ev.filter((x) => x.status === "rejected").slice(0, 5)) console.log(`     ✖ ${e.id}: ${e.reason}`);
+  }
+  console.log(`   Kasa: ${r.treasuryBalance} ${currency} · součty zdroje: ${Object.entries(r.totals?.votes ?? {}).map(([k, n]) => `${k} ${n}`).join(", ") || "bez hlasů"}`);
+  for (const m of r.reachedMilestones) console.log(`🏆 Odemčeno: ${m.title}`);
+  for (const w of r.warnings) console.log(`   ⚠ ${w}`);
 }
 
 const clock = (sec: number) => {

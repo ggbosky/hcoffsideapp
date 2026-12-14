@@ -7,6 +7,8 @@ export interface RequestContext {
   params: Record<string, string>;
   query: URLSearchParams;
   body: unknown;
+  /** Hlavičky požadavku (malá písmena) – např. x-ingest-token pro webhook. */
+  headers?: Record<string, string | string[] | undefined>;
 }
 
 /** Handler vrací data (→ JSON), nebo RawResponse pro jiné typy odpovědí (např. Markdown). */

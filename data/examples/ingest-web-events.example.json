@@ -1,0 +1,12 @@
+{
+  "source": "web",
+  "batchId": "web-2026-12-14-001",
+  "note": "Jednotlivé události z vlastního webu (POST /api/ingest/webhook s hlavičkou X-Ingest-Token)",
+  "events": [
+    { "id": "evt-1001", "type": "vote", "userId": "jana_k", "optionId": "A", "displayName": "Jana K." },
+    { "id": "evt-1002", "type": "like", "userId": "jana_k" },
+    { "id": "evt-1003", "type": "comment", "userId": "petr.novak", "note": "Kupte rolbu, led je jako tankodrom!" },
+    { "id": "evt-1004", "type": "share", "userId": "petr.novak" },
+    { "id": "evt-1005", "type": "follow", "userId": "hokej_fan_77" }
+  ]
+}

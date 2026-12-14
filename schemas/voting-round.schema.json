@@ -497,6 +497,115 @@
         "string",
         "null"
       ]
+    },
+    "external": {
+      "description": "Importované interakce ze sítí a webu (krok 6)",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-D]$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Hlasy podle možností (součty)"
+          },
+          "interactions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "like, comment, share, follow… (součty)"
+          },
+          "voteWeight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Váha jednoho externího hlasu v hlasování"
+          },
+          "points": {
+            "type": "number",
+            "description": "Body připsané do kasy z tohoto zdroje v kole"
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "batchId": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "description": "ISO 8601 datum a čas"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "cumulative",
+                    "delta"
+                  ]
+                },
+                "provider": {
+                  "type": "string",
+                  "description": "webhook-file | manual | …"
+                },
+                "pointsDelta": {
+                  "type": "number"
+                },
+                "votesDelta": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "batchId",
+                "at",
+                "mode",
+                "provider",
+                "pointsDelta",
+                "votesDelta",
+                "note"
+              ]
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO 8601 datum a čas"
+          }
+        },
+        "required": [
+          "source",
+          "label",
+          "votes",
+          "interactions",
+          "voteWeight",
+          "points",
+          "batches",
+          "updatedAt"
+        ]
+      }
     }
   },
   "required": [

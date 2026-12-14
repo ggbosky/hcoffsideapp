@@ -6,7 +6,8 @@ import { FORCEABLE_STEPS } from "../automation";
 import { PipelineStageSchema } from "../domain";
 import { AppError } from "../shared/errors";
 import { formatEpisodeMarkdown } from "../script-generator";
-import { raw, Router } from "./http";
+import { formatEpisodeReport } from "../reporting";
+import { raw, Router, type RequestContext } from "./http";
 
 const GenerateBodySchema = z.object({ roundId: z.string().optional() });
 const VideoBodySchema = z.object({
@@ -24,6 +25,27 @@ const RunBodySchema = z.object({
 const DecisionBodySchema = z.object({ by: z.string().max(80).optional(), note: z.string().max(1000).nullable().optional() });
 const PublishBodySchema = z.object({ dryRun: z.boolean().optional() });
 const UI = "ui";
+const ClipsBodySchema = z.object({ force: z.boolean().optional() });
+const Counts = z.record(z.string(), z.coerce.number().int().min(0));
+const ManualIngestBodySchema = z.object({
+  source: z.string().trim().min(1).max(32).default("manual"),
+  votes: Counts.optional(),
+  interactions: Counts.optional(),
+  mode: z.enum(["cumulative", "delta"]).optional(),
+  note: z.string().max(500).optional(),
+  by: z.string().max(80).optional(),
+});
+
+/** Porovnání tokenu v konstantním čase (bez závislosti na node:crypto). */
+function sameToken(a: string, b: string): boolean {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+const header = (h: RequestContext["headers"], name: string) => {
+  const v = h?.[name];
+  return Array.isArray(v) ? v[0] : v;
+};
 const SimulateBodySchema = z.object({ count: z.coerce.number().int().min(1).max(200).default(10) });
 
 export function buildRouter(app: SeriesApp): Router {
@@ -42,6 +64,20 @@ export function buildRouter(app: SeriesApp): Router {
     .post("/api/rounds/:id/interactions", ({ params, body }) => app.recordInteraction(params.id!, body as never))
     // Uzavření kola = vyhodnocení + díl + navazující kolo (jedna atomická operace)
     .post("/api/rounds/:id/close", ({ params }) => app.closeRoundAndGenerate({ roundId: params.id!, trigger: UI }))
+    // Import hlasů a interakcí z reálného světa (krok 6)
+    .get("/api/rounds/:id/ingest", async ({ params }) => {
+      const round = await app.getRound(params.id!);
+      return { roundId: round.id, status: round.status, external: round.external ?? [], sources: (await app.snapshot()).ingestion.sources };
+    })
+    .post("/api/rounds/:id/ingest", ({ params, body }) => app.ingestManual({ ...ManualIngestBodySchema.parse(body ?? {}), roundId: params.id! }))
+    .post("/api/ingest/webhook", async ({ body, headers, query }) => {
+      const token = app.config.ingest.webhookToken;
+      if (!token) throw new AppError("Webhook je vypnutý – nastav INGEST_WEBHOOK_TOKEN.", 403, "webhook_disabled");
+      const given = header(headers, "x-ingest-token") ?? header(headers, "authorization")?.replace(/^Bearer\s+/i, "");
+      if (!given || !sameToken(given, token)) throw new AppError("Neplatný nebo chybějící X-Ingest-Token.", 401, "unauthorized");
+      const results = await app.ingestPayload(body, { source: query.get("source") ?? undefined, roundId: query.get("round") ?? undefined });
+      return { ok: true, results };
+    })
     .post("/api/rounds/:id/simulate", ({ params, body }) =>
       app.simulateVotes(params.id!, SimulateBodySchema.parse(body).count),
     )
@@ -66,6 +102,21 @@ export function buildRouter(app: SeriesApp): Router {
     })
     .get("/api/episodes/:id/visual-plan", ({ params }) => app.planEpisodeVisuals(params.id!))
     .post("/api/episodes/:id/video", ({ params, body }) => app.renderEpisodeVideo(params.id!, { ...VideoBodySchema.parse(body ?? {}), trigger: UI }))
+
+    // Tempo, klipy a přehled dílu (krok 6)
+    .get("/api/episodes/:id/pacing", async ({ params, query }) =>
+      query.get("cached") === "1" ? ((await app.readPacingReport(params.id!)) ?? app.checkPacing(params.id!)) : app.checkPacing(params.id!),
+    )
+    .post("/api/episodes/:id/pacing/fix", ({ params }) => app.fixPacing(params.id!))
+    .get("/api/episodes/:id/clips", async ({ params }) => ({ manifest: await app.readClips(params.id!), plan: await app.planClips(params.id!) }))
+    .post("/api/episodes/:id/clips", ({ params, body }) => app.generateClips(params.id!, ClipsBodySchema.parse(body ?? {})))
+    .get("/api/episodes/:id/report", async ({ params, query }) => {
+      if (query.get("format") === "md") {
+        return raw("text/markdown; charset=utf-8", formatEpisodeReport(await app.episodeReport(params.id!)));
+      }
+      return app.episodeReport(params.id!);
+    })
+    .post("/api/episodes/:id/report", async ({ params }) => (await app.writeEpisodeReport(params.id!)).report)
 
     // Automatizace a publikace (krok 5)
     .get("/api/pipeline", () => app.pipelineStatus())

@@ -108,7 +108,8 @@
         "count": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 10
+          "maximum": 4,
+          "description": "Kolik klipů z dílu (2–4; 0 = žádné)"
         },
         "minSec": {
           "type": "number",
@@ -126,9 +127,60 @@
           "type": "number",
           "minimum": 0
         },
+        "kinds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "humor",
+              "twist",
+              "vote"
+            ]
+          },
+          "description": "Pořadí druhů klipů: humor = nejvtipnější repliky, twist = klíčový zvrat, vote = výzva k hlasování na konci dílu"
+        },
         "render": {
           "type": "boolean",
-          "description": "Vyříznout klipy jako MP4 (FFmpeg); jinak jen časy"
+          "description": "Vyříznout klipy jako MP4 (FFmpeg); jinak jen časy, titulky a popisky"
+        },
+        "vertical": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Navíc svislá verze 9:16 (Shorts, Reels, TikTok) s rozmazaným pozadím a titulkem"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 9007199254740991
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "enabled",
+            "width",
+            "height"
+          ]
+        },
+        "captionMaxChars": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 2200,
+          "description": "Maximální délka popisku klipu (bez hashtagů)"
+        },
+        "hashtags": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#\\S+$"
+          }
         }
       },
       "required": [
@@ -137,7 +189,11 @@
         "maxSec",
         "padBeforeSec",
         "padAfterSec",
-        "render"
+        "kinds",
+        "render",
+        "vertical",
+        "captionMaxChars",
+        "hashtags"
       ]
     },
     "thumbnail": {

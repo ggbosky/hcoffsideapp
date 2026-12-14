@@ -17,6 +17,13 @@ import {
   type PublicationPackage,
 } from "./publisher";
 import { generateEpisodeVideo, planEpisodeVisuals } from "./pipeline/video-pipeline";
+import { checkEpisodePacing, fixEpisodePacing, readPacingReport, type PacingFixResult } from "./pipeline/pacing-pipeline";
+import { clipTimingFor, generateEpisodeClips, planEpisodeClips, readEpisodeClips } from "./pipeline/clips-pipeline";
+import { buildReportForEpisode, generateEpisodeReport } from "./pipeline/report-pipeline";
+import { IngestionBatchSchema, ingestBatch, ManualBatchProvider, WebhookOrFileProvider, type IngestionBatchInput, type IngestionResult, type ManualEntry, type VotesIngestionProvider } from "./ingestion";
+import type { PacingReport } from "./pacing";
+import type { ClipsManifest, ClipPlan } from "./clips";
+import type { EpisodeReport } from "./reporting";
 import { createVideoRenderer, type VideoRenderer } from "./renderer";
 import { createScriptGenerator, TemplateScriptGenerator, type ScriptGenerator } from "./script-generator";
 import { Mutex } from "./shared/mutex";
@@ -47,10 +54,12 @@ export interface StateSnapshot {
   activeRound: (VotingRound & { liveTally: ReturnType<typeof tallyVotes> }) | null;
   /** Průběžný náhled vyhodnocení aktivního kola („kdyby se uzavřelo teď“). */
   preview: RoundEvaluation | null;
+  /** Externí zdroje hlasů a interakcí (config/production.json › ingestion) – pro formulář v UI. */
+  ingestion: { sources: { id: string; label: string; kind: string; multiplier: number; voteWeight: number; maxPointsPerRound: number | null }[]; webhook: boolean };
   /** Typy interakcí a jejich body (z config/economy.json) – pro UI. */
   interactions: { type: string; label: string; points: number; limit: { scope: string; max: number } }[];
   nextMilestone: WorldState["milestones"][number] | null;
-  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video">[];
+  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video" | "pacing" | "estimatedDurationSec">[];
   topVoters: Voter[];
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
   tts: { provider: string; silent: boolean };
@@ -148,9 +157,20 @@ export class SeriesApp {
       characters,
       activeRound: active ? { ...active, liveTally: tallyVotes(active) } : null,
       preview: active?.status === "open" ? await previewRound(this.ctx, active.id) : null,
+      ingestion: {
+        sources: Object.entries(this.config.production.ingestion.sources).map(([id, r]) => ({
+          id,
+          label: r.label,
+          kind: r.kind,
+          multiplier: r.multiplier,
+          voteWeight: r.voteWeight,
+          maxPointsPerRound: r.maxPointsPerRound,
+        })),
+        webhook: Boolean(this.config.ingest.webhookToken),
+      },
       interactions: Object.entries(this.config.economy.interactions).map(([type, r]) => ({ type, ...r })),
       nextMilestone: nextMilestone(world),
-      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video }) => ({
+      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video, pacing, estimatedDurationSec }) => ({
         id,
         episodeNumber,
         title,
@@ -159,6 +179,8 @@ export class SeriesApp {
         production,
         audio,
         video,
+        pacing: pacing ?? null,
+        estimatedDurationSec,
       })),
       topVoters: [...voters].sort((a, b) => b.points - a.points).slice(0, 10),
       generator: {
@@ -345,7 +367,10 @@ export class SeriesApp {
         opts.trigger,
         () => prepareEpisodePackage(this.ctx, episodeId, { runExclusive: (fn) => this.lock.run(fn) }),
         (pkg) => `${pkg.chapters.chapters.length} kapitol, ${pkg.clips.length} klipů, kvalita ${pkg.quality.status}`,
-      ),
+      ).then(async (pkg) => {
+        await this.writeReportQuietly(episodeId);
+        return pkg;
+      }),
     );
   }
 
@@ -357,7 +382,7 @@ export class SeriesApp {
     const fresh = Boolean(pkg && pkg.fingerprint === packageFingerprint(episode, settings));
     if (pkg) return { episodeId, prepared: true, fresh, package: pkg, preview: null };
     const [world, characters, round] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters(), this.ctx.repo.getRound(episode.basedOn.roundId)]);
-    return { episodeId, prepared: false, fresh: false, package: null, preview: buildPackageContent({ episode, world, characters, round, settings }) };
+    return { episodeId, prepared: false, fresh: false, package: null, preview: buildPackageContent({ episode, world, characters, round, settings, clipTiming: clipTimingFor(this.config) }) };
   }
 
   /** Schválení aktuálního balíčku k publikaci (člověkem). */
@@ -398,6 +423,7 @@ export class SeriesApp {
           runExclusive: (fn) => this.lock.run(fn),
         });
         const view = await this.runs.recordPublication(n, publication, t);
+        await this.writeReportQuietly(episodeId);
         return { publication, view };
       } catch (err) {
         await this.runs.failed(n, "publish", t, err).catch(() => undefined);
@@ -413,6 +439,83 @@ export class SeriesApp {
       return await fn();
     } finally {
       this.publishJobs.delete(episodeId);
+    }
+  }
+
+  // ── krok 6: tempo, klipy, import hlasů, přehled ──
+
+  /** Kontrola tempa a délky (odhad ze scénáře, po namluvení z audia) – zapíše pacing-report.json/.md. */
+  checkPacing(episodeId: string): Promise<PacingReport> {
+    return checkEpisodePacing(this.ctx, episodeId);
+  }
+  /** Poslední uložený report tempa (bez nového výpočtu). */
+  readPacingReport(episodeId: string): Promise<PacingReport | null> {
+    return readPacingReport(this.config.outputDir, episodeId);
+  }
+
+  /**
+   * Automatické dělení dlouhých replik a záběrů. Pokud díl už měl audio/video, zahodí je
+   * (nová časová osa) – další běh pipeline je vytvoří znovu. Zveřejněný díl se neupravuje.
+   */
+  async fixPacing(episodeId: string): Promise<PacingFixResult> {
+    if (this.audioJobs.has(episodeId) || this.videoJobs.has(episodeId) || this.publishJobs.has(episodeId)) {
+      throw conflict(`Pro ${episodeId} právě běží produkce – úprava tempa počká.`, "production_in_progress");
+    }
+    const n = await this.episodeNumberOf(episodeId);
+    const run = await this.runs.get(n);
+    if (run?.publication && !run.publication.dryRun) throw conflict(`Díl ${episodeId} je už zveřejněný – tempo se nemění.`, "already_published");
+    return fixEpisodePacing(this.ctx, episodeId, (fn) => this.lock.run(fn));
+  }
+
+  /** Výběr krátkých klipů (bez souborů) – funguje i bez videa (odhad časů). */
+  planClips(episodeId: string): Promise<ClipPlan> {
+    return planEpisodeClips(this.ctx, episodeId);
+  }
+  /** Vyřízne klipy z episode.mp4 (16:9 + 9:16, titulky, popisky) do OUTPUT_DIR/episodes/<id>/clips/. */
+  async generateClips(episodeId: string, opts: { force?: boolean } = {}): Promise<ClipsManifest> {
+    return this.publishJob(episodeId, () => generateEpisodeClips(this.ctx, episodeId, opts));
+  }
+  readClips(episodeId: string): Promise<ClipsManifest | null> {
+    return readEpisodeClips(this.ctx, episodeId);
+  }
+
+  /** Započte jednu dávku hlasů/interakcí (webhook, API) do aktivního nebo zadaného kola. */
+  ingestBatch(batch: IngestionBatchInput, provider = "api"): Promise<IngestionResult> {
+    const parsed = IngestionBatchSchema.parse(batch);
+    return this.lock.run(() => ingestBatch(this.ctx, parsed, provider));
+  }
+  /** Načte dávky z provideru (soubor, URL, webhook, ruční zadání) mimo zámek a započte je pod zámkem. */
+  async ingest(provider: VotesIngestionProvider): Promise<IngestionResult[]> {
+    const batches = await provider.collect();
+    const results: IngestionResult[] = [];
+    const name = provider.kind === "manual" ? "manual" : provider.name;
+    for (const b of batches) results.push(await this.lock.run(() => ingestBatch(this.ctx, b, name)));
+    return results;
+  }
+  /** Webhook / API: libovolný podporovaný formát (dávka, seznam událostí, plochý export). */
+  ingestPayload(payload: unknown, defaults: { source?: string; roundId?: string } = {}): Promise<IngestionResult[]> {
+    return this.ingest(WebhookOrFileProvider.fromPayload(payload, defaults));
+  }
+  /** Ruční zadání souhrnných čísel za kolo (formulář v dashboardu, CLI ingest-manual). */
+  async ingestManual(entry: ManualEntry): Promise<IngestionResult> {
+    const provider = new ManualBatchProvider(() => this.ctx.clock().toISOString()).add(entry);
+    const [result] = await this.ingest(provider);
+    return result!;
+  }
+
+  /** Přehled dílu: náklady, časy kroků, hlasování, milníky, tempo, klipy (bez zápisu). */
+  episodeReport(episodeId: string): Promise<EpisodeReport> {
+    return buildReportForEpisode(this.ctx, episodeId, { ttsProvider: this.tts.name });
+  }
+  /** Sestaví a uloží report (episodes/<id>/report.json + report.md). */
+  writeEpisodeReport(episodeId: string): Promise<{ report: EpisodeReport; path: string }> {
+    return generateEpisodeReport(this.ctx, episodeId, { ttsProvider: this.tts.name });
+  }
+  private async writeReportQuietly(episodeId: string): Promise<void> {
+    try {
+      await this.writeEpisodeReport(episodeId);
+    } catch (err) {
+      console.warn(`Report dílu ${episodeId} se nepodařilo uložit: ${(err as Error).message}`);
     }
   }
 

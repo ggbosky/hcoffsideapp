@@ -10,6 +10,8 @@ import { AudioConfigSchema, AudioManifestSchema } from "../src/audio";
 import { EconomyConfigSchema } from "../src/economy";
 import { VisualConfigSchema } from "../src/visual/config";
 import { PublishConfigSchema } from "../src/publisher/config";
+import { ProductionConfigSchema } from "../src/production-config";
+import { IngestionBatchSchema } from "../src/ingestion/types";
 import {
   CharacterListSchema,
   CharacterSchema,
@@ -40,6 +42,9 @@ const schemas: Record<string, z.ZodType> = {
   "publish-config": PublishConfigSchema,
   "pipeline-run": PipelineRunSchema,
   "pipeline-runs": PipelineRunListSchema,
+  // krok 6: tempo, zdroje hlasů a ceník; formát dávky pro webhook / import
+  "production-config": ProductionConfigSchema,
+  "ingestion-batch": IngestionBatchSchema,
 };
 
 await mkdir(OUT, { recursive: true });

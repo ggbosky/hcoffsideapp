@@ -1,0 +1,19 @@
+{
+  "batches": [
+    {
+      "source": "instagram",
+      "batchId": "ig-2026-12-14-evening",
+      "mode": "cumulative",
+      "votes": { "A": 33, "B": 21 },
+      "interactions": { "like": 240, "comment": 18, "share": 6, "follow": 4 },
+      "note": "Součty za kolo z Instagramu (anketa ve stories + reels)"
+    },
+    {
+      "source": "tiktok",
+      "batchId": "tt-2026-12-14-evening",
+      "mode": "delta",
+      "interactions": { "like": 90, "share": 3 },
+      "note": "Přírůstek od posledního importu"
+    }
+  ]
+}

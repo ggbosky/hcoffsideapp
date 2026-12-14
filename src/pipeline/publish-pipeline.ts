@@ -2,6 +2,7 @@ import type { EpisodeScript, ProductionStep, Publication } from "../domain";
 import { preparePublicationPackage, readPublicationPackage, type EpisodePublisher, type PublicationPackage, type PublishOutcome } from "../publisher";
 import { AppError, conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
+import { clipTimingFor } from "./clips-pipeline";
 
 /**
  * Krok 5a – publikační balíček: metadata, kapitoly z časové osy scén, klipy, náhledový obrázek,
@@ -28,6 +29,7 @@ export async function prepareEpisodePackage(
     outputRoot: ctx.config.outputDir,
     now: nowIso(ctx),
     ffmpegPath: ctx.config.render.ffmpegPath,
+    clipTiming: clipTimingFor(ctx.config),
   });
   const q = pkg.quality;
   await exclusive(() =>

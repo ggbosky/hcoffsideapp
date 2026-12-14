@@ -1,23 +1,23 @@
 {
   "id": "ep-002",
   "episodeNumber": 2,
-  "title": "Ivan zůstane za slib a guláš",
-  "logline": "Komunita chtěla „Udržet Ivana a zaplatit mu odměnu“, ale kasa nestačila – klub improvizuje.",
-  "synopsis": "Komunita rozhodla: Udržet Ivana a zaplatit mu odměnu. Na plán nebyly body, a tak nastalo nouzové řešení „Ivan zůstane za slib a guláš“. Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou. Chybělo nám 30 puků. Musíme improvizovat. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
+  "title": "Prodat Ivana Zlatému Puku",
+  "logline": "Klub HC Offside uskuteční rozhodnutí „Prodat Ivana Zlatému Puku“ a čelí novému dilematu.",
+  "synopsis": "Komunita rozhodla: Prodat Ivana Zlatému Puku. Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim. Do kasy přibylo 150 puků. V kase je 305. Na konci dílu přichází nová zkouška: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
   "basedOn": {
     "roundId": "round-ep002-seed",
     "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
-    "winningOptionId": "A",
-    "winningLabel": "Udržet Ivana a zaplatit mu odměnu",
+    "winningOptionId": "B",
+    "winningLabel": "Prodat Ivana Zlatému Puku",
     "resolutionMethod": "majority",
-    "outcome": "fallback",
-    "appliedLabel": "Ivan zůstane za slib a guláš",
-    "appliedDescription": "Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou."
+    "outcome": "funded",
+    "appliedLabel": "Prodat Ivana Zlatému Puku",
+    "appliedDescription": "Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim."
   },
   "generatedBy": {
     "mode": "template",
     "model": null,
-    "generatedAt": "2026-12-13T19:40:30.567Z",
+    "generatedAt": "2026-12-14T10:12:18.739Z",
     "note": null,
     "usage": null
   },
@@ -26,15 +26,17 @@
     "kapitanka-dasa",
     "pokladnik-mirek",
     "maskot-offik",
-    "rival-kral"
+    "brankar-ivan",
+    "rival-kral",
+    "spravce-haluska"
   ],
-  "estimatedDurationSec": 60,
+  "estimatedDurationSec": 451,
   "scenes": [
     {
       "sceneNumber": 1,
       "locationId": "zimni-stadion",
       "timeOfDay": "morning",
-      "summary": "Klub se probouzí do dne, kdy se naplní rozhodnutí komunity: „Udržet Ivana a zaplatit mu odměnu“.",
+      "summary": "Klub se probouzí do dne, kdy se naplní rozhodnutí komunity: „Prodat Ivana Zlatému Puku“.",
       "shots": [
         {
           "shotNumber": 1,
@@ -46,13 +48,13 @@
           "dialogue": [],
           "soundNotes": "Úvodní znělka, ranní ptáci, vzdálené škrábání bruslí.",
           "visualNotes": "Široký celek, měkké ranní světlo, pomalý nájezd kamery.",
-          "startTimeSeconds": 4.479,
-          "endTimeSeconds": 9.479
+          "startTimeSeconds": 4.264,
+          "endTimeSeconds": 9.264
         },
         {
           "shotNumber": 2,
           "shotType": "medium",
-          "durationSec": 8,
+          "durationSec": 6,
           "characters": [
             "trener-bohous",
             "kapitanka-dasa"
@@ -71,12 +73,12 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Tak je rozhodnuto: Udržet Ivana a zaplatit mu odměnu.",
+              "text": "Tak je rozhodnuto: Prodat Ivana Zlatému Puku.",
               "emotion": "odhodlání",
               "delivery": "pevně, s krátkou pauzou před výsledkem",
               "audioFilePath": "episodes/ep-002/audio/lines/s01-sh02-l01-trener-bohous.wav",
-              "startTimeSeconds": 9.679,
-              "durationSeconds": 3.855
+              "startTimeSeconds": 9.464,
+              "durationSeconds": 3.311
             },
             {
               "characterId": "kapitanka-dasa",
@@ -84,19 +86,19 @@
               "emotion": "překvapení",
               "delivery": "rychle, napůl pro sebe",
               "audioFilePath": "episodes/ep-002/audio/lines/s01-sh02-l02-kapitanka-dasa.wav",
-              "startTimeSeconds": 13.834,
+              "startTimeSeconds": 13.076,
               "durationSeconds": 1.744
             }
           ],
           "soundNotes": "Tichý podkres, cinknutí notifikace.",
           "visualNotes": "Dvojzáběr přes rameno na displej, výrazy v popředí.",
-          "startTimeSeconds": 9.479,
-          "endTimeSeconds": 15.978
+          "startTimeSeconds": 9.264,
+          "endTimeSeconds": 15.219
         },
         {
           "shotNumber": 3,
           "shotType": "close-up",
-          "durationSec": 4,
+          "durationSec": 3.8,
           "characters": [
             "trener-bohous"
           ],
@@ -114,25 +116,69 @@
               "emotion": "humor",
               "delivery": "s typickou intonací postavy",
               "audioFilePath": "episodes/ep-002/audio/lines/s01-sh03-l01-trener-bohous.wav",
-              "startTimeSeconds": 16.177,
+              "startTimeSeconds": 15.419,
               "durationSeconds": 3.175
             }
           ],
           "soundNotes": "Krátký hudební akcent.",
           "visualNotes": "Detail tváře, lehký úsměv.",
-          "startTimeSeconds": 15.978,
-          "endTimeSeconds": 19.753
+          "startTimeSeconds": 15.219,
+          "endTimeSeconds": 18.994
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "over-the-shoulder",
+          "durationSec": 9.6,
+          "characters": [
+            "pokladnik-mirek",
+            "trener-bohous"
+          ],
+          "action": "Mirek přiběhne s hrnkem kávy a čte výsledek přes rameno.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "překvapení"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Prodat Ivana Zlatému Puku? To bude den. Kdo to řekne Boženě?",
+              "emotion": "překvapení",
+              "delivery": "rychle, zadýchaně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s01-sh04-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 19.194,
+              "durationSeconds": 4.761
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Nikdo. Božena se to dozví jako poslední, jako vždycky.",
+              "emotion": "humor",
+              "delivery": "suše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s01-sh04-l02-trener-bohous.wav",
+              "startTimeSeconds": 24.256,
+              "durationSeconds": 3.924
+            }
+          ],
+          "soundNotes": "Srknutí kávy, ranní ruch.",
+          "visualNotes": "Přes rameno hlavní postavy na příchozího, pára z hrnku.",
+          "startTimeSeconds": 18.994,
+          "endTimeSeconds": 28.579
         }
       ],
-      "startTimeSeconds": 4.479,
-      "durationSeconds": 15.274,
+      "startTimeSeconds": 4.264,
+      "durationSeconds": 24.315,
       "audioFilePath": "episodes/ep-002/audio/scene-001.wav"
     },
     {
       "sceneNumber": 2,
       "locationId": "satna",
       "timeOfDay": "day",
-      "summary": "Na „Udržet Ivana a zaplatit mu odměnu“ nejsou peníze – přichází nouzové řešení: Ivan zůstane za slib a guláš.",
+      "summary": "Rozhodnutí se projevuje naplno: Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim.",
       "shots": [
         {
           "shotNumber": 1,
@@ -143,18 +189,18 @@
             "kapitanka-dasa",
             "pokladnik-mirek"
           ],
-          "action": "Improvizace v plném proudu: Ivan zůstane za slib a guláš. Na odměnu nejsou peníze. Ivan zůstane, ale jen napůl – přes den musí pomáhat správci s rolbou.",
+          "action": "Tým uvádí rozhodnutí do praxe. Kasa se naplní, ale tým musí najít nového brankáře – a Ivan bude chytat proti nim.",
           "emotions": [],
           "dialogue": [],
           "soundNotes": "Svižná hudba, ruch lidí, bouchání puků o mantinel.",
           "visualNotes": "Celek s pohybem postav napříč záběrem, dynamická kamera.",
-          "startTimeSeconds": 19.753,
-          "endTimeSeconds": 26.753
+          "startTimeSeconds": 28.579,
+          "endTimeSeconds": 35.579
         },
         {
           "shotNumber": 2,
           "shotType": "medium",
-          "durationSec": 7,
+          "durationSec": 6.1,
           "characters": [
             "pokladnik-mirek",
             "trener-bohous"
@@ -163,37 +209,37 @@
           "emotions": [
             {
               "characterId": "pokladnik-mirek",
-              "emotion": "panika"
+              "emotion": "úleva"
             },
             {
               "characterId": "trener-bohous",
-              "emotion": "nervózní humor"
+              "emotion": "povzbuzení"
             }
           ],
           "dialogue": [
             {
               "characterId": "pokladnik-mirek",
-              "text": "Chybělo nám 30 puků. Musíme improvizovat.",
-              "emotion": "panika",
+              "text": "Do kasy přibylo 150 puků. V kase je 305.",
+              "emotion": "úleva",
               "delivery": "věcně, s důrazem na číslo",
               "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l01-pokladnik-mirek.wav",
-              "startTimeSeconds": 26.953,
-              "durationSeconds": 3.333
+              "startTimeSeconds": 35.779,
+              "durationSeconds": 3.258
             },
             {
               "characterId": "trener-bohous",
-              "text": "Plán B: Ivan zůstane za slib a guláš. Co by se mohlo pokazit?",
-              "emotion": "nervózní humor",
+              "text": "Tak vidíš, věci se hýbou.",
+              "emotion": "povzbuzení",
               "delivery": "klidně",
               "audioFilePath": "episodes/ep-002/audio/lines/s02-sh02-l02-trener-bohous.wav",
-              "startTimeSeconds": 30.585,
-              "durationSeconds": 4.4
+              "startTimeSeconds": 39.337,
+              "durationSeconds": 1.951
             }
           ],
           "soundNotes": "Šustění papíru, cvaknutí kalkulačky.",
           "visualNotes": "Polocelek u stolu, sešit s čísly v popředí.",
-          "startTimeSeconds": 26.753,
-          "endTimeSeconds": 35.385
+          "startTimeSeconds": 35.579,
+          "endTimeSeconds": 41.687
         },
         {
           "shotNumber": 3,
@@ -212,16 +258,1191 @@
           "dialogue": [],
           "soundNotes": "Komické zvuky, potlesk.",
           "visualNotes": "Vložený záběr, přehnaná póza, výrazné barvy.",
-          "startTimeSeconds": 35.385,
-          "endTimeSeconds": 39.385
+          "startTimeSeconds": 41.687,
+          "endTimeSeconds": 45.687
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "medium",
+          "durationSec": 7.8,
+          "characters": [
+            "kapitanka-dasa",
+            "pokladnik-mirek"
+          ],
+          "action": "Dáša si sedne vedle Mirek a nakoukne do sešitu.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "radost"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Takže to fakt vyšlo. Fanoušci zaplatili a my makáme.",
+              "emotion": "radost",
+              "delivery": "napůl pro sebe",
+              "audioFilePath": "episodes/ep-002/audio/lines/s02-sh04-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 45.887,
+              "durationSeconds": 3.627
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Vyšlo. A kasa pořád dýchá, to je zázrak.",
+              "emotion": "humor",
+              "delivery": "suše, s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s02-sh04-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 49.814,
+              "durationSeconds": 3.258
+            }
+          ],
+          "soundNotes": "Svižná hudba doznívá.",
+          "visualNotes": "Polocelek, sešit s čísly mezi postavami.",
+          "startTimeSeconds": 45.687,
+          "endTimeSeconds": 53.471
         }
       ],
-      "startTimeSeconds": 19.753,
-      "durationSeconds": 19.632,
+      "startTimeSeconds": 28.579,
+      "durationSeconds": 24.892,
       "audioFilePath": "episodes/ep-002/audio/scene-002.wav"
     },
     {
       "sceneNumber": 3,
+      "locationId": "satna",
+      "timeOfDay": "morning",
+      "summary": "Bohouš vysvětluje novou taktiku na magnetické tabuli – a nikdo jí nerozumí.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 4,
+          "characters": [
+            "trener-bohous",
+            "brankar-ivan",
+            "kapitanka-dasa"
+          ],
+          "action": "Šatna, hráči sedí na lavičkách. Bohouš táhne na kolečkách obří magnetickou tabuli.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Vrzání koleček, šustění výstroje.",
+          "visualNotes": "Celek šatny, tabule uprostřed, ranní světlo z okénka.",
+          "startTimeSeconds": 53.471,
+          "endTimeSeconds": 57.471
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 8.9,
+          "characters": [
+            "trener-bohous",
+            "brankar-ivan"
+          ],
+          "action": "Bohouš rozmístí magnety a nakreslí šipku přes celou tabuli.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "nadšení"
+            },
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "překvapení"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Tohle je naše nová taktika. Říkám jí Rychlá rolba.",
+              "emotion": "nadšení",
+              "delivery": "hrdě, jako by odhaloval vynález",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l01-trener-bohous.wav",
+              "startTimeSeconds": 57.671,
+              "durationSeconds": 3.651
+            },
+            {
+              "characterId": "brankar-ivan",
+              "text": "Trenére, proč je brankář nakreslený na střídačce?",
+              "emotion": "překvapení",
+              "delivery": "nejistě, s prstem nahoře",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l02-brankar-ivan.wav",
+              "startTimeSeconds": 61.623,
+              "durationSeconds": 4.368
+            }
+          ],
+          "soundNotes": "Cvaknutí magnetu, skřípění fixy.",
+          "visualNotes": "Polocelek přes tabuli, šipky a kroužky fixou.",
+          "startTimeSeconds": 57.471,
+          "endTimeSeconds": 66.39
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 3.6,
+          "characters": [
+            "trener-bohous"
+          ],
+          "action": "Bohouš se zarazí a dlouze zírá na tabuli.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "To je záměr. Soupeř tě tam nebude čekat.",
+              "emotion": "humor",
+              "delivery": "vážně, s kamennou tváří",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh03-l01-trener-bohous.wav",
+              "startTimeSeconds": 66.59,
+              "durationSeconds": 2.971
+            }
+          ],
+          "soundNotes": "Krátké ticho, kapka z kohoutku.",
+          "visualNotes": "Detail tváře, přimhouřené oči.",
+          "startTimeSeconds": 66.39,
+          "endTimeSeconds": 69.961
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "over-the-shoulder",
+          "durationSec": 8.4,
+          "characters": [
+            "kapitanka-dasa",
+            "trener-bohous"
+          ],
+          "action": "Dáša vstane, otočí dva magnety a tabule najednou dává smysl.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "spokojenost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Takže brankář do brány a my ostatní bruslíme. Revoluce.",
+              "emotion": "humor",
+              "delivery": "suše, s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh04-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 70.161,
+              "durationSeconds": 3.821
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Klid, hoši, máme plán. Já ho jen ještě nevymyslel.",
+              "emotion": "spokojenost",
+              "delivery": "rozšafně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh04-l02-trener-bohous.wav",
+              "startTimeSeconds": 74.283,
+              "durationSeconds": 3.651
+            }
+          ],
+          "soundNotes": "Smích týmu, potlesk.",
+          "visualNotes": "Přes rameno trenéra na kapitánku u tabule.",
+          "startTimeSeconds": 69.961,
+          "endTimeSeconds": 78.334
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "insert",
+          "durationSec": 4,
+          "characters": [
+            "maskot-offik"
+          ],
+          "action": "Offík si potají vezme fixu a domaluje na tabuli obrovského bobra.",
+          "emotions": [
+            {
+              "characterId": "maskot-offik",
+              "emotion": "nadšení"
+            }
+          ],
+          "dialogue": [],
+          "soundNotes": "Komický zvukový efekt, smích.",
+          "visualNotes": "Vložený detail tabule s kresbou bobra.",
+          "startTimeSeconds": 78.334,
+          "endTimeSeconds": 82.334
+        },
+        {
+          "shotNumber": 6,
+          "shotType": "medium",
+          "durationSec": 10.9,
+          "characters": [
+            "brankar-ivan",
+            "kapitanka-dasa"
+          ],
+          "action": "Zeď si fotí tabuli mobilem, Dáša mu bere mobil z ruky.",
+          "emotions": [
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "nadšení"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "brankar-ivan",
+              "text": "Pošlu to do skupiny. Ať to fanoušci vysvětlí nám, oni tomu rozumí líp.",
+              "emotion": "nadšení",
+              "delivery": "vesele",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh06-l01-brankar-ivan.wav",
+              "startTimeSeconds": 82.534,
+              "durationSeconds": 6.132
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Fanoušci rozhodují o klubu, ne o tom, kde stojí brankář.",
+              "emotion": "humor",
+              "delivery": "káravě, s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh06-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 88.967,
+              "durationSeconds": 3.886
+            }
+          ],
+          "soundNotes": "Cvaknutí fotoaparátu, smích.",
+          "visualNotes": "Polocelek, mobil v popředí, tabule rozmazaná v pozadí.",
+          "startTimeSeconds": 82.334,
+          "endTimeSeconds": 93.253
+        }
+      ],
+      "startTimeSeconds": 53.471,
+      "durationSeconds": 39.782,
+      "audioFilePath": "episodes/ep-002/audio/scene-003.wav"
+    },
+    {
+      "sceneNumber": 4,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "morning",
+      "summary": "Ranní brankářský trénink: Zeď proti stovce puků.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 4,
+          "characters": [
+            "brankar-ivan",
+            "kapitanka-dasa"
+          ],
+          "action": "Dáša vysype z kbelíku hromadu puků před modrou čáru.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Rachot puků o led.",
+          "visualNotes": "Celek, brankář v bráně, ranní mlha nad ledem.",
+          "startTimeSeconds": 93.253,
+          "endTimeSeconds": 97.253
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 5.6,
+          "characters": [
+            "kapitanka-dasa",
+            "brankar-ivan"
+          ],
+          "action": "Dáša napřahuje, Zeď se krčí v bráně.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "odhodlání"
+            },
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "soustředění"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Sto puků, sto zákroků. Připraven?",
+              "emotion": "odhodlání",
+              "delivery": "rázně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh02-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 97.453,
+              "durationSeconds": 2.393
+            },
+            {
+              "characterId": "brankar-ivan",
+              "text": "Puk taky jednou dopadne.",
+              "emotion": "soustředění",
+              "delivery": "klidně, filozoficky",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh02-l02-brankar-ivan.wav",
+              "startTimeSeconds": 100.146,
+              "durationSeconds": 2.267
+            }
+          ],
+          "soundNotes": "Svist hokejky, rána do betonů.",
+          "visualNotes": "Polocelek z boku, puky létají.",
+          "startTimeSeconds": 97.253,
+          "endTimeSeconds": 102.813
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "extreme-close-up",
+          "durationSec": 5.4,
+          "characters": [
+            "brankar-ivan"
+          ],
+          "action": "Zeď chytí puk lapačkou a zakoulí očima.",
+          "emotions": [
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "napětí"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "brankar-ivan",
+              "text": "Devadesát devět. Poslední mi neříkej, nechci to vědět.",
+              "emotion": "napětí",
+              "delivery": "šeptem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh03-l01-brankar-ivan.wav",
+              "startTimeSeconds": 103.013,
+              "durationSeconds": 4.788
+            }
+          ],
+          "soundNotes": "Tlukot srdce, ticho.",
+          "visualNotes": "Velký detail očí za maskou.",
+          "startTimeSeconds": 102.813,
+          "endTimeSeconds": 108.2
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "wide",
+          "durationSec": 3.4,
+          "characters": [
+            "brankar-ivan",
+            "kapitanka-dasa",
+            "trener-bohous"
+          ],
+          "action": "Poslední puk se odrazí od tyčky, od trenérovy helmy a skončí v kbelíku.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Gól to nebyl. Ale bolelo to jako gól.",
+              "emotion": "humor",
+              "delivery": "drží se za helmu",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh04-l01-trener-bohous.wav",
+              "startTimeSeconds": 108.4,
+              "durationSeconds": 2.767
+            }
+          ],
+          "soundNotes": "Zvonění tyčky, bum, cinknutí kbelíku.",
+          "visualNotes": "Celek, trajektorie puku jako kulečník.",
+          "startTimeSeconds": 108.2,
+          "endTimeSeconds": 111.567
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "medium",
+          "durationSec": 7.4,
+          "characters": [
+            "brankar-ivan",
+            "kapitanka-dasa"
+          ],
+          "action": "Zeď si sundá masku a sedne si na brankovou čáru.",
+          "emotions": [
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "únava"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "škodolibost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "brankar-ivan",
+              "text": "Sto puků. Teď už vím, jak se cítí mantinel.",
+              "emotion": "únava",
+              "delivery": "vyčerpaně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh05-l01-brankar-ivan.wav",
+              "startTimeSeconds": 111.767,
+              "durationSeconds": 3.863
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Zítra dvě stě. Prý rosteš pod tlakem.",
+              "emotion": "škodolibost",
+              "delivery": "vesele",
+              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh05-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 115.931,
+              "durationSeconds": 2.653
+            }
+          ],
+          "soundNotes": "Funění, vzdálené ťukání puku.",
+          "visualNotes": "Polocelek, pára od úst, ranní světlo.",
+          "startTimeSeconds": 111.567,
+          "endTimeSeconds": 118.984
+        }
+      ],
+      "startTimeSeconds": 93.253,
+      "durationSeconds": 25.731,
+      "audioFilePath": "episodes/ep-002/audio/scene-004.wav"
+    },
+    {
+      "sceneNumber": 5,
+      "locationId": "stadion-zlaty-puk",
+      "timeOfDay": "day",
+      "summary": "Výzvědy v luxusní aréně konkurence.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "establishing",
+          "durationSec": 4,
+          "characters": [],
+          "action": "Lesklá aréna se zlatými sedačkami a obří obrazovkou.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Ozvěna, hučení klimatizace, vzdálená fanfára.",
+          "visualNotes": "Široký celek, chladné modré světlo, všechno se leskne.",
+          "startTimeSeconds": 118.984,
+          "endTimeSeconds": 122.984
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 7.3,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Trenér a kapitánka se plíží za sedačkami v slunečních brýlích.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "napětí"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Nenápadně. Jsme jen dva obyčejní fanoušci zlata.",
+              "emotion": "napětí",
+              "delivery": "šeptem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh02-l01-trener-bohous.wav",
+              "startTimeSeconds": 123.184,
+              "durationSeconds": 3.515
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Trenére, máte na sobě dres s naším logem.",
+              "emotion": "humor",
+              "delivery": "suše, šeptem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh02-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 126.999,
+              "durationSeconds": 2.912
+            }
+          ],
+          "soundNotes": "Kroky na koberci, napínavá hudba.",
+          "visualNotes": "Polocelek za sedačkami, brýle se lesknou.",
+          "startTimeSeconds": 122.984,
+          "endTimeSeconds": 130.311
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "over-the-shoulder",
+          "durationSec": 7.6,
+          "characters": [
+            "rival-kral",
+            "trener-bohous"
+          ],
+          "action": "Za nimi se objeví Ruda s kávou ze zlatého hrnku.",
+          "emotions": [
+            {
+              "characterId": "rival-kral",
+              "emotion": "povýšenost"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "vzdor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "rival-kral",
+              "text": "Výlet do lepšího světa? Tady i rolba má klimatizaci.",
+              "emotion": "povýšenost",
+              "delivery": "líně, s úšklebkem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh03-l01-rival-kral.wav",
+              "startTimeSeconds": 130.511,
+              "durationSeconds": 4.287
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "My máme Boženu. Ta má charakter.",
+              "emotion": "vzdor",
+              "delivery": "hrdě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh03-l02-trener-bohous.wav",
+              "startTimeSeconds": 135.098,
+              "durationSeconds": 2.427
+            }
+          ],
+          "soundNotes": "Temný akord, srknutí kávy.",
+          "visualNotes": "Přes rameno trenéra na rivala, protisvětlo.",
+          "startTimeSeconds": 130.311,
+          "endTimeSeconds": 137.925
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "close-up",
+          "durationSec": 2.8,
+          "characters": [
+            "rival-kral"
+          ],
+          "action": "Ruda se nakloní blíž.",
+          "emotions": [
+            {
+              "characterId": "rival-kral",
+              "emotion": "výhrůžka"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "rival-kral",
+              "text": "Já nevyhrávám. Já kupuju.",
+              "emotion": "výhrůžka",
+              "delivery": "potichu, výhrůžně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh04-l01-rival-kral.wav",
+              "startTimeSeconds": 138.125,
+              "durationSeconds": 2.191
+            }
+          ],
+          "soundNotes": "Ticho, tikot hodin.",
+          "visualNotes": "Detail, zlatý hrnek odráží světlo.",
+          "startTimeSeconds": 137.925,
+          "endTimeSeconds": 140.716
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "wide",
+          "durationSec": 7.3,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Trenér a kapitánka spěchají k východu kolem zlaté sochy hokejisty.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "vzdor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Mají zlatou sochu. My máme Boženu a knoflík v rezervě.",
+              "emotion": "humor",
+              "delivery": "šeptem, cestou",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh05-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 140.916,
+              "durationSeconds": 3.757
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Socha nebruslí. Božena aspoň couvá.",
+              "emotion": "vzdor",
+              "delivery": "hrdě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s05-sh05-l02-trener-bohous.wav",
+              "startTimeSeconds": 144.973,
+              "durationSeconds": 2.631
+            }
+          ],
+          "soundNotes": "Rychlé kroky, ozvěna.",
+          "visualNotes": "Celek, zlatá socha v popředí, postavy malé v pozadí.",
+          "startTimeSeconds": 140.716,
+          "endTimeSeconds": 148.004
+        }
+      ],
+      "startTimeSeconds": 118.984,
+      "durationSeconds": 29.02,
+      "audioFilePath": "episodes/ep-002/audio/scene-005.wav"
+    },
+    {
+      "sceneNumber": 6,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "day",
+      "summary": "Dětský den na ledě: maskot učí děti bruslit a klub sbírá nové fanoušky.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 4,
+          "characters": [
+            "kapitanka-dasa",
+            "maskot-offik"
+          ],
+          "action": "Na led vbíhají děti v přilbách, za nimi kapitánka s píšťalkou.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Dětský smích, píšťalka, veselá hudba.",
+          "visualNotes": "Celek, barevné kužely na ledě.",
+          "startTimeSeconds": 148.004,
+          "endTimeSeconds": 152.004
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 9.1,
+          "characters": [
+            "kapitanka-dasa",
+            "pokladnik-mirek"
+          ],
+          "action": "Dáša rozdává hokejky, Mirek rozdává přihlášky do fanklubu.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "nadšení"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "škodolibost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Kdo dojede ke kuželu, dostane samolepku s naším logem!",
+              "emotion": "nadšení",
+              "delivery": "hlasitě, energicky",
+              "audioFilePath": "episodes/ep-002/audio/lines/s06-sh02-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 152.204,
+              "durationSeconds": 3.757
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "A kdo přivede rodiče, dostane dvě. Rodiče totiž hlasují.",
+              "emotion": "škodolibost",
+              "delivery": "spiklenecky šeptem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s06-sh02-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 156.26,
+              "durationSeconds": 4.461
+            }
+          ],
+          "soundNotes": "Šum dětí, cvakání bruslí.",
+          "visualNotes": "Polocelek u mantinelu, krabice se samolepkami.",
+          "startTimeSeconds": 152.004,
+          "endTimeSeconds": 161.121
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "insert",
+          "durationSec": 4,
+          "characters": [
+            "maskot-offik"
+          ],
+          "action": "Offík předvádí piruetu, uklouzne a sjede po zádech až do brány. Děti jásají.",
+          "emotions": [
+            {
+              "characterId": "maskot-offik",
+              "emotion": "nadšení"
+            }
+          ],
+          "dialogue": [],
+          "soundNotes": "Komický zvukový efekt, smích.",
+          "visualNotes": "Vložený záběr, zpomalená pirueta a pád do brány.",
+          "startTimeSeconds": 161.121,
+          "endTimeSeconds": 165.121
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "close-up",
+          "durationSec": 4.5,
+          "characters": [
+            "trener-bohous"
+          ],
+          "action": "Bohouš stojí u střídačky a dojatě si utírá slzu.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "dojetí"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Takhle jsem kdysi začínal. Jen bez helmy a s rozumem.",
+              "emotion": "dojetí",
+              "delivery": "tiše, nostalgicky",
+              "audioFilePath": "episodes/ep-002/audio/lines/s06-sh04-l01-trener-bohous.wav",
+              "startTimeSeconds": 165.321,
+              "durationSeconds": 3.855
+            }
+          ],
+          "soundNotes": "Jemný klavírní motiv.",
+          "visualNotes": "Detail, protisvětlo, odlesky ledu.",
+          "startTimeSeconds": 165.121,
+          "endTimeSeconds": 169.576
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "over-the-shoulder",
+          "durationSec": 3.9,
+          "characters": [
+            "kapitanka-dasa",
+            "trener-bohous"
+          ],
+          "action": "Dáša podá trenérovi kapesník.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "radost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Trenére, tohle byl nejlepší nábor za deset let.",
+              "emotion": "radost",
+              "delivery": "vřele",
+              "audioFilePath": "episodes/ep-002/audio/lines/s06-sh05-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 169.776,
+              "durationSeconds": 3.302
+            }
+          ],
+          "soundNotes": "Potlesk rodičů.",
+          "visualNotes": "Přes rameno trenéra, děti v pozadí.",
+          "startTimeSeconds": 169.576,
+          "endTimeSeconds": 173.478
+        },
+        {
+          "shotNumber": 6,
+          "shotType": "medium",
+          "durationSec": 10.4,
+          "characters": [
+            "pokladnik-mirek",
+            "kapitanka-dasa"
+          ],
+          "action": "Mirek drží plnou krabici přihlášek.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "nadšení"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Třicet nových přihlášek! A jedna od babičky, která chce hrát v útoku.",
+              "emotion": "nadšení",
+              "delivery": "rozradostněně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s06-sh06-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 173.678,
+              "durationSeconds": 5.438
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Babičky v útoku nám chyběly. Napiš ji na zítřejší trénink.",
+              "emotion": "humor",
+              "delivery": "vážně, s jiskrou v oku",
+              "audioFilePath": "episodes/ep-002/audio/lines/s06-sh06-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 179.416,
+              "durationSeconds": 4.016
+            }
+          ],
+          "soundNotes": "Šustění papírů, dětský smích.",
+          "visualNotes": "Polocelek, krabice přetéká přihláškami.",
+          "startTimeSeconds": 173.478,
+          "endTimeSeconds": 183.832
+        }
+      ],
+      "startTimeSeconds": 148.004,
+      "durationSeconds": 35.829,
+      "audioFilePath": "episodes/ep-002/audio/scene-006.wav"
+    },
+    {
+      "sceneNumber": 7,
+      "locationId": "kontejner-klubu",
+      "timeOfDay": "day",
+      "summary": "Kancelář v kontejneru: účtenky, kasa a cesta k dalšímu cíli.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 4,
+          "characters": [
+            "pokladnik-mirek",
+            "kapitanka-dasa"
+          ],
+          "action": "Stísněný kontejner plný šanonů, na stole hromada účtenek.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Bzučení zářivky, déšť na plechové střeše.",
+          "visualNotes": "Celek kontejneru, šanony až do stropu.",
+          "startTimeSeconds": 183.832,
+          "endTimeSeconds": 187.832
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 6.7,
+          "characters": [
+            "pokladnik-mirek",
+            "kapitanka-dasa"
+          ],
+          "action": "Mirek třídí účtenky do krabic od bot.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "soustředění"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "zvědavost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "V kase je 305 puků. To nám kasa nedovolí.",
+              "emotion": "soustředění",
+              "delivery": "věcně, ťuká do kalkulačky",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh02-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 188.032,
+              "durationSeconds": 3.333
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "A kolik nám chybí do dalšího cíle?",
+              "emotion": "zvědavost",
+              "delivery": "nedočkavě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh02-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 191.665,
+              "durationSeconds": 2.458
+            }
+          ],
+          "soundNotes": "Cvakání kalkulačky.",
+          "visualNotes": "Polocelek u stolu, krabice s nápisy Led, Dresy, Nepředvídané.",
+          "startTimeSeconds": 187.832,
+          "endTimeSeconds": 194.523
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 6.4,
+          "characters": [
+            "pokladnik-mirek"
+          ],
+          "action": "Mirek ukáže na graf nakreslený fixou na kartonu.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "odhodlání"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Do cíle „Zájezd na turnaj v Tatrách“ zbývá 195 puků. Fanoušci to zvládnou.",
+              "emotion": "odhodlání",
+              "delivery": "pevně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh03-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 194.723,
+              "durationSeconds": 5.814
+            }
+          ],
+          "soundNotes": "Hudební motiv naděje.",
+          "visualNotes": "Detail grafu na kartonu, šipka nahoru.",
+          "startTimeSeconds": 194.523,
+          "endTimeSeconds": 200.937
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "over-the-shoulder",
+          "durationSec": 7.8,
+          "characters": [
+            "kapitanka-dasa",
+            "pokladnik-mirek"
+          ],
+          "action": "Dáša zvedne krabici Nepředvídané a vysype z ní knoflík.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "vážnost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "V krabici na nepředvídané výdaje máme jeden knoflík.",
+              "emotion": "humor",
+              "delivery": "suše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh04-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 201.137,
+              "durationSeconds": 3.627
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "To je rezerva. Knoflíky se vždycky hodí.",
+              "emotion": "vážnost",
+              "delivery": "naprosto vážně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh04-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 205.063,
+              "durationSeconds": 3.258
+            }
+          ],
+          "soundNotes": "Cinknutí knoflíku o stůl.",
+          "visualNotes": "Přes rameno pokladníka, knoflík ve světle lampy.",
+          "startTimeSeconds": 200.937,
+          "endTimeSeconds": 208.721
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "medium",
+          "durationSec": 10.6,
+          "characters": [
+            "kapitanka-dasa",
+            "pokladnik-mirek"
+          ],
+          "action": "Dáša otevře notebook s výsledky hlasování.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "optimismus"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "dojetí"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Každý like a komentář od fanoušků jde do kasy. Je to vidět i tady v grafu.",
+              "emotion": "optimismus",
+              "delivery": "povzbudivě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh05-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 208.921,
+              "durationSeconds": 5.055
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Graf roste. Poprvé v historii neroste jen hromada účtenek.",
+              "emotion": "dojetí",
+              "delivery": "s pohnutím",
+              "audioFilePath": "episodes/ep-002/audio/lines/s07-sh05-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 214.276,
+              "durationSeconds": 4.611
+            }
+          ],
+          "soundNotes": "Klapání klávesnice, déšť.",
+          "visualNotes": "Polocelek, notebook osvětluje tváře.",
+          "startTimeSeconds": 208.721,
+          "endTimeSeconds": 219.287
+        }
+      ],
+      "startTimeSeconds": 183.832,
+      "durationSeconds": 35.455,
+      "audioFilePath": "episodes/ep-002/audio/scene-007.wav"
+    },
+    {
+      "sceneNumber": 8,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "day",
+      "summary": "Jaroslav opravuje rolbu Boženu, Mirek počítá, kolik to bude stát.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "establishing",
+          "durationSec": 4,
+          "characters": [],
+          "action": "Prázdný led, uprostřed stojí stará rolba a z motoru se kouří.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Prskání motoru, hučení chlazení.",
+          "visualNotes": "Široký celek haly, obláček kouře nad rolbou.",
+          "startTimeSeconds": 219.287,
+          "endTimeSeconds": 223.287
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 7.6,
+          "characters": [
+            "spravce-haluska",
+            "pokladnik-mirek"
+          ],
+          "action": "Jaroslav leží pod rolbou, venku mu trčí jen boty. Mirek drží baterku.",
+          "emotions": [
+            {
+              "characterId": "spravce-haluska",
+              "emotion": "rezignace"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "obavy"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "spravce-haluska",
+              "text": "Po ledě se nechodí!",
+              "emotion": "rezignace",
+              "delivery": "zpod rolby, tlumeně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s08-sh02-l01-spravce-haluska.wav",
+              "startTimeSeconds": 223.487,
+              "durationSeconds": 1.758
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Kolik bude stát náhradní díl? Jen orientačně, ať se připravím.",
+              "emotion": "obavy",
+              "delivery": "nervózně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s08-sh02-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 225.545,
+              "durationSeconds": 4.912
+            }
+          ],
+          "soundNotes": "Klepání klíče o kov.",
+          "visualNotes": "Polocelek u rolby, baterka svítí pod podvozek.",
+          "startTimeSeconds": 223.287,
+          "endTimeSeconds": 230.857
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 4.2,
+          "characters": [
+            "spravce-haluska"
+          ],
+          "action": "Jaroslav vyjede zpod rolby se smotkem drátu.",
+          "emotions": [
+            {
+              "characterId": "spravce-haluska",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "spravce-haluska",
+              "text": "Díl nepotřebuju. Mám drát a dobrou náladu.",
+              "emotion": "humor",
+              "delivery": "spokojeně, s mrknutím",
+              "audioFilePath": "episodes/ep-002/audio/lines/s08-sh03-l01-spravce-haluska.wav",
+              "startTimeSeconds": 231.057,
+              "durationSeconds": 3.583
+            }
+          ],
+          "soundNotes": "Cinknutí drátu.",
+          "visualNotes": "Detail umaštěné tváře a drátu v ruce.",
+          "startTimeSeconds": 230.857,
+          "endTimeSeconds": 235.04
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "wide",
+          "durationSec": 4.5,
+          "characters": [
+            "spravce-haluska",
+            "pokladnik-mirek"
+          ],
+          "action": "Rolba naskočí, rozjede se – ale jen dozadu – a vyjede s oběma z haly.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "panika"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Aspoň jede. Směr budeme řešit v příštím rozpočtu!",
+              "emotion": "panika",
+              "delivery": "křičí, drží se zábradlí",
+              "audioFilePath": "episodes/ep-002/audio/lines/s08-sh04-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 235.24,
+              "durationSeconds": 3.934
+            }
+          ],
+          "soundNotes": "Motor naskočí, klakson, cvrlikání bruslí.",
+          "visualNotes": "Celek, rolba couvá přes celý led, postavy se drží.",
+          "startTimeSeconds": 235.04,
+          "endTimeSeconds": 239.574
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "over-the-shoulder",
+          "durationSec": 10.5,
+          "characters": [
+            "pokladnik-mirek",
+            "spravce-haluska"
+          ],
+          "action": "Rolba konečně zastaví u mantinelu. Mirek si zapisuje do sešitu.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "úleva"
+            },
+            {
+              "characterId": "spravce-haluska",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Zapíšu: oprava rolby, jeden drát, dobrá nálada zdarma.",
+              "emotion": "úleva",
+              "delivery": "zadýchaně, ale spokojeně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s08-sh05-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 239.774,
+              "durationSeconds": 4.31
+            },
+            {
+              "characterId": "spravce-haluska",
+              "text": "A připiš tam, že dozadu se taky dá upravovat led. Jen pomaleji.",
+              "emotion": "humor",
+              "delivery": "rozvážně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s08-sh05-l02-spravce-haluska.wav",
+              "startTimeSeconds": 244.384,
+              "durationSeconds": 5.25
+            }
+          ],
+          "soundNotes": "Dojíždějící motor, cinknutí.",
+          "visualNotes": "Přes rameno správce na pokladníka se sešitem.",
+          "startTimeSeconds": 239.574,
+          "endTimeSeconds": 250.034
+        }
+      ],
+      "startTimeSeconds": 219.287,
+      "durationSeconds": 30.747,
+      "audioFilePath": "episodes/ep-002/audio/scene-008.wav"
+    },
+    {
+      "sceneNumber": 9,
       "locationId": "stadion-zlaty-puk",
       "timeOfDay": "evening",
       "summary": "Večerní porada: kam dál a co na to konkurence.",
@@ -248,32 +1469,32 @@
           "dialogue": [
             {
               "characterId": "trener-bohous",
-              "text": "Do cíle „Nové dresy“ fanouškům chybí ještě 80 puků.",
+              "text": "Do cíle „Zájezd na turnaj v Tatrách“ fanouškům chybí ještě 195 puků.",
               "emotion": "zamyšlení",
               "delivery": "pomalu",
-              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l01-trener-bohous.wav",
-              "startTimeSeconds": 39.585,
-              "durationSeconds": 3.719
+              "audioFilePath": "episodes/ep-002/audio/lines/s09-sh01-l01-trener-bohous.wav",
+              "startTimeSeconds": 250.234,
+              "durationSeconds": 4.876
             },
             {
               "characterId": "kapitanka-dasa",
               "text": "Dobře, tak to uděláme pořádně.",
               "emotion": "optimismus",
               "delivery": "s úsměvem",
-              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh01-l02-kapitanka-dasa.wav",
-              "startTimeSeconds": 43.604,
+              "audioFilePath": "episodes/ep-002/audio/lines/s09-sh01-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 255.41,
               "durationSeconds": 2.198
             }
           ],
           "soundNotes": "Tichá večerní atmosféra, cinkání lžiček.",
           "visualNotes": "Teplé světlo lampy, kompozice u stolu.",
-          "startTimeSeconds": 39.385,
-          "endTimeSeconds": 46.203
+          "startTimeSeconds": 250.034,
+          "endTimeSeconds": 258.008
         },
         {
           "shotNumber": 2,
           "shotType": "over-the-shoulder",
-          "durationSec": 6,
+          "durationSec": 8.9,
           "characters": [
             "rival-kral",
             "trener-bohous"
@@ -292,35 +1513,831 @@
           "dialogue": [
             {
               "characterId": "rival-kral",
-              "text": "Udržet Ivana a zaplatit mu odměnu? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
+              "text": "Prodat Ivana Zlatému Puku? Zajímavá volba. Uvidíme, jak dlouho vydržíte.",
               "emotion": "povýšenost",
               "delivery": "líně, s úšklebkem",
-              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l01-rival-kral.wav",
-              "startTimeSeconds": 46.403,
-              "durationSeconds": 6.461
+              "audioFilePath": "episodes/ep-002/audio/lines/s09-sh02-l01-rival-kral.wav",
+              "startTimeSeconds": 258.208,
+              "durationSeconds": 5.84
             },
             {
               "characterId": "rival-kral",
               "text": "Já nevyhrávám. Já kupuju.",
               "emotion": "škodolibost",
               "delivery": "potichu, výhrůžně",
-              "audioFilePath": "episodes/ep-002/audio/lines/s03-sh02-l02-rival-kral.wav",
-              "startTimeSeconds": 53.164,
+              "audioFilePath": "episodes/ep-002/audio/lines/s09-sh02-l02-rival-kral.wav",
+              "startTimeSeconds": 264.348,
               "durationSeconds": 2.191
             }
           ],
           "soundNotes": "Vrznutí dveří, temný hudební akord.",
           "visualNotes": "Přes rameno hlavní postavy na protivníka ve dveřích, protisvětlo.",
-          "startTimeSeconds": 46.203,
-          "endTimeSeconds": 55.755
+          "startTimeSeconds": 258.008,
+          "endTimeSeconds": 266.939
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 9,
+          "characters": [
+            "kapitanka-dasa",
+            "trener-bohous"
+          ],
+          "action": "Dáša odloží hrnek a zpříma se podívá na ostatní.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "odhodlání"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "optimismus"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Ať si říká, co chce. Za námi stojí fanoušci, ne zlatá rolba.",
+              "emotion": "odhodlání",
+              "delivery": "pevně, tiše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s09-sh03-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 267.139,
+              "durationSeconds": 4.146
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Tak jim to zítra ukážeme. A pak jim dáme další otázku.",
+              "emotion": "optimismus",
+              "delivery": "s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s09-sh03-l02-trener-bohous.wav",
+              "startTimeSeconds": 271.585,
+              "durationSeconds": 3.924
+            }
+          ],
+          "soundNotes": "Hudba se zvedá, cinknutí hrnků.",
+          "visualNotes": "Detail, teplé světlo lampy na tvářích.",
+          "startTimeSeconds": 266.939,
+          "endTimeSeconds": 275.909
         }
       ],
-      "startTimeSeconds": 39.385,
-      "durationSeconds": 16.37,
-      "audioFilePath": "episodes/ep-002/audio/scene-003.wav"
+      "startTimeSeconds": 250.034,
+      "durationSeconds": 25.875,
+      "audioFilePath": "episodes/ep-002/audio/scene-009.wav"
     },
     {
-      "sceneNumber": 4,
+      "sceneNumber": 10,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "evening",
+      "summary": "Přátelský zápas s hasiči – a komentář, který nikdo nechtěl.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 5,
+          "characters": [
+            "kapitanka-dasa",
+            "brankar-ivan"
+          ],
+          "action": "Zápas v plném proudu, hasiči v červených dresech útočí.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Fandění, píšťalka, rány puků.",
+          "visualNotes": "Celek z tribuny, světla nad ledem.",
+          "startTimeSeconds": 275.909,
+          "endTimeSeconds": 280.909
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 8.6,
+          "characters": [
+            "pokladnik-mirek",
+            "trener-bohous"
+          ],
+          "action": "Mirek komentuje do školního megafonu, Bohouš vedle něj kouše čepici.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "napětí"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "panika"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Hasiči útočí! Pokud dají gól, stojí nás to jedno pivo na sázku!",
+              "emotion": "napětí",
+              "delivery": "do megafonu, rychle",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh02-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 281.109,
+              "durationSeconds": 4.987
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Nesázej se o kasu! Kasa je posvátná!",
+              "emotion": "panika",
+              "delivery": "křičí",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh02-l02-trener-bohous.wav",
+              "startTimeSeconds": 286.396,
+              "durationSeconds": 2.699
+            }
+          ],
+          "soundNotes": "Zkreslený zvuk megafonu.",
+          "visualNotes": "Polocelek u střídačky, megafon v popředí.",
+          "startTimeSeconds": 280.909,
+          "endTimeSeconds": 289.495
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 1.7,
+          "characters": [
+            "brankar-ivan"
+          ],
+          "action": "Zeď se natáhne a chytí puk na poslední chvíli.",
+          "emotions": [
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "triumf"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "brankar-ivan",
+              "text": "Zeď stojí!",
+              "emotion": "triumf",
+              "delivery": "zvolá",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh03-l01-brankar-ivan.wav",
+              "startTimeSeconds": 289.695,
+              "durationSeconds": 1.09
+            }
+          ],
+          "soundNotes": "Výkřik davu, úder bubnu.",
+          "visualNotes": "Detail, zpomalený zákrok.",
+          "startTimeSeconds": 289.495,
+          "endTimeSeconds": 291.185
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "over-the-shoulder",
+          "durationSec": 7.1,
+          "characters": [
+            "kapitanka-dasa",
+            "trener-bohous"
+          ],
+          "action": "Dáša přijede ke střídačce a podává trenérovi puk.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "radost"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "spokojenost"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Remíza a hasiči chtějí odvetu. Prý nás mají rádi.",
+              "emotion": "radost",
+              "delivery": "zadýchaně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh04-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 291.385,
+              "durationSeconds": 3.432
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Za mě se hrálo bez helmy a s rozumem!",
+              "emotion": "spokojenost",
+              "delivery": "dojatě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh04-l02-trener-bohous.wav",
+              "startTimeSeconds": 295.117,
+              "durationSeconds": 2.767
+            }
+          ],
+          "soundNotes": "Potlesk, siréna hasičského auta jako pozdrav.",
+          "visualNotes": "Přes rameno trenéra, hasiči mávají v pozadí.",
+          "startTimeSeconds": 291.185,
+          "endTimeSeconds": 298.284
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "medium",
+          "durationSec": 8.7,
+          "characters": [
+            "pokladnik-mirek",
+            "brankar-ivan"
+          ],
+          "action": "Mirek běží k brankáři se zápisníkem.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "nadšení"
+            },
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Hasiči nabízejí, že nám po zápase umyjí rolbu. Zdarma!",
+              "emotion": "nadšení",
+              "delivery": "rychle, nadšeně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh05-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 298.484,
+              "durationSeconds": 4.31
+            },
+            {
+              "characterId": "brankar-ivan",
+              "text": "Hlavně ať ji nehasí. Ona jen tak kouří.",
+              "emotion": "humor",
+              "delivery": "suše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s10-sh05-l02-brankar-ivan.wav",
+              "startTimeSeconds": 303.094,
+              "durationSeconds": 3.527
+            }
+          ],
+          "soundNotes": "Fandění, siréna v dálce.",
+          "visualNotes": "Polocelek u střídačky, hasiči v pozadí.",
+          "startTimeSeconds": 298.284,
+          "endTimeSeconds": 307.021
+        }
+      ],
+      "startTimeSeconds": 275.909,
+      "durationSeconds": 31.112,
+      "audioFilePath": "episodes/ep-002/audio/scene-010.wav"
+    },
+    {
+      "sceneNumber": 11,
+      "locationId": "hospoda-modra-cara",
+      "timeOfDay": "evening",
+      "summary": "V hospodě se čtou komentáře fanoušků k poslednímu hlasování.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "establishing",
+          "durationSec": 4,
+          "characters": [],
+          "action": "Hospoda U Modré čáry, na stěně staré dresy a televize s hokejem.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Cinkání sklenic, šum hostů, přenos v televizi.",
+          "visualNotes": "Celek lokálu, teplé žluté světlo.",
+          "startTimeSeconds": 307.021,
+          "endTimeSeconds": 311.021
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 10.3,
+          "characters": [
+            "pokladnik-mirek",
+            "trener-bohous"
+          ],
+          "action": "Mirek čte z mobilu komentáře, Bohouš poslouchá nad limonádou.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "nadšení"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "překvapení"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Fanoušek z Horní Lhoty píše: „Prodat Ivana Zlatému Puku? Konečně rozumný nápad!“",
+              "emotion": "nadšení",
+              "delivery": "čte nahlas, s důrazem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh02-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 311.221,
+              "durationSeconds": 6.265
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Rozumný nápad. Tak to se nám ještě nestalo.",
+              "emotion": "překvapení",
+              "delivery": "užasle",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh02-l02-trener-bohous.wav",
+              "startTimeSeconds": 317.786,
+              "durationSeconds": 3.175
+            }
+          ],
+          "soundNotes": "Pípnutí notifikací.",
+          "visualNotes": "Polocelek u stolu, displej mobilu svítí do tváře.",
+          "startTimeSeconds": 311.021,
+          "endTimeSeconds": 321.361
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 5.8,
+          "characters": [
+            "pokladnik-mirek"
+          ],
+          "action": "Mirek roluje dál a zbledne.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Další píše, že příště chce hlasovat i o barvě trenérových ponožek.",
+              "emotion": "humor",
+              "delivery": "pobaveně, potlačuje smích",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh03-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 321.561,
+              "durationSeconds": 5.212
+            }
+          ],
+          "soundNotes": "Krátký hudební akcent.",
+          "visualNotes": "Detail, mobil v popředí.",
+          "startTimeSeconds": 321.361,
+          "endTimeSeconds": 327.174
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "over-the-shoulder",
+          "durationSec": 8.7,
+          "characters": [
+            "kapitanka-dasa",
+            "trener-bohous"
+          ],
+          "action": "Dáša si přisedne a ukáže na mobil.",
+          "emotions": [
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "optimismus"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Lidi to baví. Každý hlas, like a sdílení plní kasu.",
+              "emotion": "optimismus",
+              "delivery": "věcně, s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh04-l01-kapitanka-dasa.wav",
+              "startTimeSeconds": 327.374,
+              "durationSeconds": 3.562
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "Tak ať sdílejí. Ponožky si nechám, ty jsou nehlasovatelné.",
+              "emotion": "humor",
+              "delivery": "vzdorovitě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh04-l02-trener-bohous.wav",
+              "startTimeSeconds": 331.235,
+              "durationSeconds": 4.196
+            }
+          ],
+          "soundNotes": "Smích u vedlejšího stolu.",
+          "visualNotes": "Přes rameno trenéra na kapitánku, televize v pozadí.",
+          "startTimeSeconds": 327.174,
+          "endTimeSeconds": 335.831
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "wide",
+          "durationSec": 8.8,
+          "characters": [
+            "pokladnik-mirek",
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Hosté u vedlejšího stolu zvednou mobily a začnou sdílet video klubu.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "radost"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Sdílí nás celá hospoda. Kasa právě cinkla, slyšeli jste to?",
+              "emotion": "radost",
+              "delivery": "nadšeně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh05-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 336.031,
+              "durationSeconds": 4.686
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "To byla sklenice, Mirku. Ale chápu, co myslíš.",
+              "emotion": "humor",
+              "delivery": "suše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s11-sh05-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 341.017,
+              "durationSeconds": 3.237
+            }
+          ],
+          "soundNotes": "Cinknutí sklenice, šum hostů.",
+          "visualNotes": "Celek lokálu, displeje mobilů svítí.",
+          "startTimeSeconds": 335.831,
+          "endTimeSeconds": 344.654
+        }
+      ],
+      "startTimeSeconds": 307.021,
+      "durationSeconds": 37.633,
+      "audioFilePath": "episodes/ep-002/audio/scene-011.wav"
+    },
+    {
+      "sceneNumber": 12,
+      "locationId": "kontejner-klubu",
+      "timeOfDay": "evening",
+      "summary": "Místní rádio dělá s klubem živý rozhovor po telefonu.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "medium",
+          "durationSec": 9.5,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Bohouš drží telefon na hlasitý odposlech, Dáša mu podstrkuje tahák.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "nervozita"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Dobrý večer, Rádio Dolní Lhota! Tady trenér, hrdý a nervózní.",
+              "emotion": "nervozita",
+              "delivery": "příliš hlasitě do telefonu",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh01-l01-trener-bohous.wav",
+              "startTimeSeconds": 344.854,
+              "durationSeconds": 4.4
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Řekněte jim o hlasování. A neřvěte, slyší vás i bez telefonu.",
+              "emotion": "humor",
+              "delivery": "šeptem, naléhavě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh01-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 349.554,
+              "durationSeconds": 4.211
+            }
+          ],
+          "soundNotes": "Šum telefonu, znělka rádia.",
+          "visualNotes": "Polocelek, kabel telefonu namotaný na ruce.",
+          "startTimeSeconds": 344.654,
+          "endTimeSeconds": 354.165
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "close-up",
+          "durationSec": 6,
+          "characters": [
+            "trener-bohous"
+          ],
+          "action": "Bohouš čte z taháku a ztrácí řádek.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "odhodlání"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "O dalším osudu klubu rozhodujete vy. Hlasujte, sdílejte a přiveďte babičku.",
+              "emotion": "odhodlání",
+              "delivery": "slavnostně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh02-l01-trener-bohous.wav",
+              "startTimeSeconds": 354.365,
+              "durationSeconds": 5.352
+            }
+          ],
+          "soundNotes": "Slavnostní fanfára z rádia.",
+          "visualNotes": "Detail, tahák v ruce se třese.",
+          "startTimeSeconds": 354.165,
+          "endTimeSeconds": 360.117
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "over-the-shoulder",
+          "durationSec": 8.4,
+          "characters": [
+            "pokladnik-mirek",
+            "trener-bohous"
+          ],
+          "action": "Mirek ukazuje na papír s číslem účtu.",
+          "emotions": [
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "obavy"
+            },
+            {
+              "characterId": "trener-bohous",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "A řekněte, že přijímáme i puky. Ty nové, ne ty z kbelíku.",
+              "emotion": "obavy",
+              "delivery": "šeptem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh03-l01-pokladnik-mirek.wav",
+              "startTimeSeconds": 360.317,
+              "durationSeconds": 4.536
+            },
+            {
+              "characterId": "trener-bohous",
+              "text": "A puky! Ty nové. Ty z kbelíku si nechte.",
+              "emotion": "humor",
+              "delivery": "opakuje do telefonu",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh03-l02-trener-bohous.wav",
+              "startTimeSeconds": 365.153,
+              "durationSeconds": 2.971
+            }
+          ],
+          "soundNotes": "Smích moderátora v telefonu.",
+          "visualNotes": "Přes rameno pokladníka na trenéra.",
+          "startTimeSeconds": 360.117,
+          "endTimeSeconds": 368.524
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "insert",
+          "durationSec": 4,
+          "characters": [
+            "maskot-offik"
+          ],
+          "action": "Offík tancuje u telefonu na znělku rádia, až shodí šanony.",
+          "emotions": [
+            {
+              "characterId": "maskot-offik",
+              "emotion": "nadšení"
+            }
+          ],
+          "dialogue": [],
+          "soundNotes": "Komický zvukový efekt, smích.",
+          "visualNotes": "Vložený záběr, šanony padají jako domino.",
+          "startTimeSeconds": 368.524,
+          "endTimeSeconds": 372.524
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "medium",
+          "durationSec": 10,
+          "characters": [
+            "trener-bohous",
+            "kapitanka-dasa"
+          ],
+          "action": "Bohouš položí telefon a otře si čelo.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "nejistota"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "humor"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Myslím, že to šlo skvěle. Jen nevím, proč se moderátor tolik smál.",
+              "emotion": "nejistota",
+              "delivery": "zadýchaně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh05-l01-trener-bohous.wav",
+              "startTimeSeconds": 372.724,
+              "durationSeconds": 4.74
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Protože jste mu třikrát řekl mami. Ale hlasování jste vysvětlil.",
+              "emotion": "humor",
+              "delivery": "laskavě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s12-sh05-l02-kapitanka-dasa.wav",
+              "startTimeSeconds": 377.763,
+              "durationSeconds": 4.406
+            }
+          ],
+          "soundNotes": "Tón zavěšení, ticho.",
+          "visualNotes": "Polocelek, tahák zmačkaný na stole.",
+          "startTimeSeconds": 372.524,
+          "endTimeSeconds": 382.569
+        }
+      ],
+      "startTimeSeconds": 344.654,
+      "durationSeconds": 37.915,
+      "audioFilePath": "episodes/ep-002/audio/scene-012.wav"
+    },
+    {
+      "sceneNumber": 13,
+      "locationId": "zimni-stadion",
+      "timeOfDay": "night",
+      "summary": "Noční hlídka na stadionu: podezřelé zvuky v hale.",
+      "shots": [
+        {
+          "shotNumber": 1,
+          "shotType": "wide",
+          "durationSec": 5,
+          "characters": [
+            "spravce-haluska",
+            "brankar-ivan"
+          ],
+          "action": "Tmavá hala, jen dva kužely baterek kloužou po ledě.",
+          "emotions": [],
+          "dialogue": [],
+          "soundNotes": "Kapání, vrzání, vzdálené ťukání.",
+          "visualNotes": "Celek, modré noční světlo, dlouhé stíny.",
+          "startTimeSeconds": 382.569,
+          "endTimeSeconds": 387.569
+        },
+        {
+          "shotNumber": 2,
+          "shotType": "medium",
+          "durationSec": 8,
+          "characters": [
+            "spravce-haluska",
+            "brankar-ivan"
+          ],
+          "action": "Jaroslav a Zeď jdou přikrčeně podél mantinelu.",
+          "emotions": [
+            {
+              "characterId": "spravce-haluska",
+              "emotion": "strach"
+            },
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "odhodlání"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "spravce-haluska",
+              "text": "Slyšíš to? Někdo je u rolby.",
+              "emotion": "strach",
+              "delivery": "šeptem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s13-sh02-l01-spravce-haluska.wav",
+              "startTimeSeconds": 387.769,
+              "durationSeconds": 2.472
+            },
+            {
+              "characterId": "brankar-ivan",
+              "text": "Jestli je to zloděj, nech ho mně. Já chytím všechno.",
+              "emotion": "odhodlání",
+              "delivery": "šeptem, sebevědomě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s13-sh02-l02-brankar-ivan.wav",
+              "startTimeSeconds": 390.542,
+              "durationSeconds": 4.62
+            }
+          ],
+          "soundNotes": "Ťukání zesiluje.",
+          "visualNotes": "Polocelek, baterky svítí do kamery.",
+          "startTimeSeconds": 387.569,
+          "endTimeSeconds": 395.561
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "close-up",
+          "durationSec": 3.5,
+          "characters": [
+            "brankar-ivan"
+          ],
+          "action": "Zeď posvítí za rolbu a vyjekne.",
+          "emotions": [
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "panika"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "brankar-ivan",
+              "text": "Aaa! Oči! Obrovské chlupaté oči!",
+              "emotion": "panika",
+              "delivery": "vyjekne",
+              "audioFilePath": "episodes/ep-002/audio/lines/s13-sh03-l01-brankar-ivan.wav",
+              "startTimeSeconds": 395.761,
+              "durationSeconds": 2.939
+            }
+          ],
+          "soundNotes": "Výkřik, úder bubnu.",
+          "visualNotes": "Detail, baterka v roztřesené ruce.",
+          "startTimeSeconds": 395.561,
+          "endTimeSeconds": 399.1
+        },
+        {
+          "shotNumber": 4,
+          "shotType": "insert",
+          "durationSec": 4,
+          "characters": [
+            "maskot-offik"
+          ],
+          "action": "Offík vykoukne zpoza rolby s mopem a kýblem – po nocích tajně leští led.",
+          "emotions": [
+            {
+              "characterId": "maskot-offik",
+              "emotion": "nadšení"
+            }
+          ],
+          "dialogue": [],
+          "soundNotes": "Komický zvukový efekt, smích.",
+          "visualNotes": "Vložený záběr, maskot s mopem, zářivě čistý led.",
+          "startTimeSeconds": 399.1,
+          "endTimeSeconds": 403.1
+        },
+        {
+          "shotNumber": 5,
+          "shotType": "medium",
+          "durationSec": 5.7,
+          "characters": [
+            "spravce-haluska",
+            "brankar-ivan",
+            "maskot-offik"
+          ],
+          "action": "Oba si oddechnou a sednou si na mantinel.",
+          "emotions": [
+            {
+              "characterId": "spravce-haluska",
+              "emotion": "úleva"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "spravce-haluska",
+              "text": "Tak proto byl ráno led jako zrcadlo. A já to přičítal Boženě.",
+              "emotion": "úleva",
+              "delivery": "dojatě",
+              "audioFilePath": "episodes/ep-002/audio/lines/s13-sh05-l01-spravce-haluska.wav",
+              "startTimeSeconds": 403.3,
+              "durationSeconds": 5.091
+            }
+          ],
+          "soundNotes": "Klidná hudba, cvrčci.",
+          "visualNotes": "Polocelek, tři postavy na mantinelu.",
+          "startTimeSeconds": 403.1,
+          "endTimeSeconds": 408.792
+        },
+        {
+          "shotNumber": 6,
+          "shotType": "close-up",
+          "durationSec": 6.6,
+          "characters": [
+            "brankar-ivan"
+          ],
+          "action": "Zeď vezme mop a podá ho správci.",
+          "emotions": [
+            {
+              "characterId": "brankar-ivan",
+              "emotion": "odhodlání"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "brankar-ivan",
+              "text": "Zítra tě vystřídám. Brankář umí i zametat, aspoň před vlastní bránou.",
+              "emotion": "odhodlání",
+              "delivery": "klidně",
+              "audioFilePath": "episodes/ep-002/audio/lines/s13-sh06-l01-brankar-ivan.wav",
+              "startTimeSeconds": 408.992,
+              "durationSeconds": 6.048
+            }
+          ],
+          "soundNotes": "Klidná hudba pokračuje.",
+          "visualNotes": "Detail, mop v ruce, odlesk ledu.",
+          "startTimeSeconds": 408.792,
+          "endTimeSeconds": 415.44
+        }
+      ],
+      "startTimeSeconds": 382.569,
+      "durationSeconds": 32.871,
+      "audioFilePath": "episodes/ep-002/audio/scene-013.wav"
+    },
+    {
+      "sceneNumber": 14,
       "locationId": "zimni-stadion",
       "timeOfDay": "night",
       "summary": "Cliffhanger: Před důležitým zápasem stará rolba vypustila duši a pan správce jen krčí rameny.",
@@ -328,7 +2345,7 @@
         {
           "shotNumber": 1,
           "shotType": "medium",
-          "durationSec": 7,
+          "durationSec": 8.6,
           "characters": [
             "trener-bohous",
             "pokladnik-mirek"
@@ -350,8 +2367,8 @@
               "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
               "emotion": "napětí",
               "delivery": "pomalu, důrazně",
-              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l01-trener-bohous.wav",
-              "startTimeSeconds": 55.955,
+              "audioFilePath": "episodes/ep-002/audio/lines/s14-sh01-l01-trener-bohous.wav",
+              "startTimeSeconds": 415.64,
               "durationSeconds": 5.148
             },
             {
@@ -359,15 +2376,15 @@
               "text": "Tohle nemůžeme rozhodnout sami.",
               "emotion": "nejistota",
               "delivery": "tiše",
-              "audioFilePath": "episodes/ep-002/audio/lines/s04-sh01-l02-pokladnik-mirek.wav",
-              "startTimeSeconds": 61.403,
+              "audioFilePath": "episodes/ep-002/audio/lines/s14-sh01-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 421.088,
               "durationSeconds": 2.581
             }
           ],
           "soundNotes": "Narůstající napětí, tikot hodin.",
           "visualNotes": "Polocelek, ostré stíny, noční modré světlo.",
-          "startTimeSeconds": 55.755,
-          "endTimeSeconds": 64.383
+          "startTimeSeconds": 415.44,
+          "endTimeSeconds": 424.069
         },
         {
           "shotNumber": 2,
@@ -380,19 +2397,77 @@
           "emotions": [],
           "dialogue": [],
           "soundNotes": "Úder bubnu, ticho, znělka hlasování.",
-          "visualNotes": "Detail očí, rychlý zoom, na konci grafika s možnostmi A/B.",
-          "startTimeSeconds": 64.383,
-          "endTimeSeconds": 68.383
+          "visualNotes": "Detail očí, rychlý zoom.",
+          "startTimeSeconds": 424.069,
+          "endTimeSeconds": 428.069
+        },
+        {
+          "shotNumber": 3,
+          "shotType": "medium",
+          "durationSec": 10.1,
+          "characters": [
+            "trener-bohous",
+            "pokladnik-mirek",
+            "kapitanka-dasa"
+          ],
+          "action": "Postavy stojí u tabule a píšou na ni možnosti hlasování.",
+          "emotions": [
+            {
+              "characterId": "trener-bohous",
+              "emotion": "napětí"
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "emotion": "nejistota"
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "emotion": "odhodlání"
+            }
+          ],
+          "dialogue": [
+            {
+              "characterId": "trener-bohous",
+              "text": "Možnost A: Koupit novou (použitou) rolbu.",
+              "emotion": "napětí",
+              "delivery": "důrazně, píše na tabuli",
+              "audioFilePath": "episodes/ep-002/audio/lines/s14-sh03-l01-trener-bohous.wav",
+              "startTimeSeconds": 428.269,
+              "durationSeconds": 2.291
+            },
+            {
+              "characterId": "pokladnik-mirek",
+              "text": "Nebo B: Celý tým s hadicí a koštětem.",
+              "emotion": "nejistota",
+              "delivery": "tiše",
+              "audioFilePath": "episodes/ep-002/audio/lines/s14-sh03-l02-pokladnik-mirek.wav",
+              "startTimeSeconds": 430.86,
+              "durationSeconds": 3.032
+            },
+            {
+              "characterId": "kapitanka-dasa",
+              "text": "Rozhodnout musí fanoušci. Hlasujte, ať víme, co dál!",
+              "emotion": "odhodlání",
+              "delivery": "do kamery, s úsměvem",
+              "audioFilePath": "episodes/ep-002/audio/lines/s14-sh03-l03-kapitanka-dasa.wav",
+              "startTimeSeconds": 434.191,
+              "durationSeconds": 3.627
+            }
+          ],
+          "soundNotes": "Skřípění křídy, znělka hlasování.",
+          "visualNotes": "Polocelek u tabule, na konci grafika s možnostmi A/B a výzva HLASUJTE.",
+          "startTimeSeconds": 428.069,
+          "endTimeSeconds": 438.218
         }
       ],
-      "startTimeSeconds": 55.755,
-      "durationSeconds": 12.629,
-      "audioFilePath": "episodes/ep-002/audio/scene-004.wav"
+      "startTimeSeconds": 415.44,
+      "durationSeconds": 22.778,
+      "audioFilePath": "episodes/ep-002/audio/scene-014.wav"
     }
   ],
   "continuityNotes": [
-    "Místo „Udržet Ivana a zaplatit mu odměnu“ nastalo „Ivan zůstane za slib a guláš“.",
-    "Chybělo nám 30 puků. Musíme improvizovat."
+    "Rozhodnutí „Prodat Ivana Zlatému Puku“ bylo uskutečněno.",
+    "Do kasy přibylo 150 puků. V kase je 305."
   ],
   "worldFlags": {},
   "nextVote": {
@@ -449,7 +2524,7 @@
       }
     ]
   },
-  "nextRoundId": "round-ep003-mxm90nvs",
+  "nextRoundId": "round-ep003-mxn45t4p",
   "qa": {
     "warnings": []
   },
@@ -461,79 +2536,86 @@
         "provider": "mock",
         "status": "done",
         "outputRef": "episodes/ep-002/audio-manifest.json",
-        "note": "11 replik + 2× vypravěč, délka 1:22 (cíl 8:00), tichý mock.",
-        "at": "2026-12-13T19:40:31.189Z"
-      },
-      {
-        "stage": "publish",
-        "provider": "stub",
-        "status": "skipped",
-        "outputRef": "episodes/ep-002/publish.json",
-        "note": "Stub: publikační balíček připraven, nic se nenahrálo.",
-        "at": "2026-12-13T19:42:20.260Z"
+        "note": "85 replik + 2× vypravěč, délka 7:32 (cíl 8:00), tichý mock; tempo 100/100 (pass).",
+        "at": "2026-12-14T10:12:23.608Z"
       },
       {
         "stage": "visual",
         "provider": "local",
         "status": "done",
         "outputRef": "episodes/ep-002/visual-plan.json",
-        "note": "6 segmentů, 17 vizuálních stavů, 4 tabulí, 16 titulků; obrázky: 0× knihovna, 0× vygenerováno, 17× zástupný obrázek.",
-        "at": "2026-12-13T19:43:56.391Z"
+        "note": "16 segmentů, 104 vizuálních stavů, 4 tabulí, 89 titulků; obrázky: 0× knihovna, 0× vygenerováno, 41× zástupný obrázek.",
+        "at": "2026-12-14T10:12:52.792Z"
       },
       {
         "stage": "render",
         "provider": "ffmpeg",
         "status": "done",
         "outputRef": "episodes/ep-002/episode.mp4",
-        "note": "1920×1080 @ 25 fps, 1:22, 6.4 MB, render 55.1 s.",
-        "at": "2026-12-13T19:43:56.391Z"
+        "note": "640×360 @ 12 fps, 7:32, 12.3 MB, render 15.9 s.",
+        "at": "2026-12-14T10:12:52.793Z"
+      },
+      {
+        "stage": "publish",
+        "provider": "dry-run",
+        "status": "skipped",
+        "outputRef": "episodes/ep-002/publication/dry-run-receipt.json",
+        "note": "Dry-run: balíček episodes/ep-002/publish připraven, 4 požadavků zaznamenáno, nic nenahráno. Kontrola kvality živou publikaci zatím nedovoluje (viz quality-report.md).",
+        "at": "2026-12-14T10:17:20.971Z"
+      },
+      {
+        "stage": "package",
+        "provider": "publisher",
+        "status": "done",
+        "outputRef": "episodes/ep-002/publish/review.md",
+        "note": "Balíček 5a0d5a5fb36a92ff: 13 kapitol, 3 klipů, 20 tagů; kvalita warn (naostro zatím ne).",
+        "at": "2026-12-14T10:30:43.493Z"
       }
     ]
   },
   "audio": {
     "provider": "mock",
     "silent": true,
-    "generatedAt": "2026-12-13T19:40:31.161Z",
+    "generatedAt": "2026-12-14T10:12:23.472Z",
     "sampleRate": 16000,
     "pauseBetweenLinesSec": 0.3,
-    "totalDurationSeconds": 82.219,
+    "totalDurationSeconds": 452.054,
     "targetDurationSeconds": 480,
-    "lines": 11,
+    "lines": 85,
     "cachedLines": 0,
     "narration": [
       {
         "kind": "intro",
-        "text": "HC Offside. Díl 2: Ivan zůstane za slib a guláš.",
+        "text": "HC Offside. Díl 2: Prodat Ivana Zlatému Puku.",
         "audioFilePath": "episodes/ep-002/audio/narration/intro.wav",
         "startTimeSeconds": 0,
-        "durationSeconds": 3.679
+        "durationSeconds": 3.464
       },
       {
         "kind": "outro",
         "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým s hadicí a koštětem.",
         "audioFilePath": "episodes/ep-002/audio/narration/outro.wav",
-        "startTimeSeconds": 69.183,
+        "startTimeSeconds": 439.018,
         "durationSeconds": 13.036
       }
     ],
     "fullMixPath": "episodes/ep-002/audio/episode-dialogue.wav",
     "manifestPath": "episodes/ep-002/audio-manifest.json",
     "warnings": [
-      "Díl trvá 1:22, cíl je 8:00 – scénář je na plný díl krátký.",
       "Mock režim: klipy jsou tiché, délky jsou odhad podle počtu znaků."
     ]
   },
   "video": {
     "planPath": "episodes/ep-002/visual-plan.json",
-    "plannedAt": "2026-12-13T19:43:56.389Z",
-    "segments": 6,
-    "states": 17,
-    "subtitles": 16,
+    "plannedAt": "2026-12-14T10:12:52.790Z",
+    "segments": 16,
+    "states": 104,
+    "subtitles": 89,
     "boards": 4,
     "assets": {
       "library": 0,
       "generated": 0,
-      "placeholder": 17
+      "placeholder": 41
     },
     "subtitlesPath": "episodes/ep-002/subtitles.srt",
     "subtitlesVttPath": "episodes/ep-002/subtitles.vtt",
@@ -549,122 +2631,546 @@
         "sceneNumber": 1,
         "shotNumber": 1,
         "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 1",
-        "startTimeSeconds": 4.479,
+        "startTimeSeconds": 4.264,
         "path": "episodes/ep-002/visual/storyboard/scene-01-sh01.png"
       },
       {
         "sceneNumber": 1,
         "shotNumber": 2,
         "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 2",
-        "startTimeSeconds": 9.479,
+        "startTimeSeconds": 9.264,
         "path": "episodes/ep-002/visual/storyboard/scene-01-sh02.png"
       },
       {
         "sceneNumber": 1,
         "shotNumber": 3,
         "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 3",
-        "startTimeSeconds": 15.978,
+        "startTimeSeconds": 15.219,
         "path": "episodes/ep-002/visual/storyboard/scene-01-sh03.png"
+      },
+      {
+        "sceneNumber": 1,
+        "shotNumber": 4,
+        "label": "Scéna 1 · Zimní stadion Dolní Lhota · záběr 4",
+        "startTimeSeconds": 18.994,
+        "path": "episodes/ep-002/visual/storyboard/scene-01-sh04.png"
       },
       {
         "sceneNumber": 2,
         "shotNumber": 1,
         "label": "Scéna 2 · Šatna domácích · záběr 1",
-        "startTimeSeconds": 19.753,
+        "startTimeSeconds": 28.579,
         "path": "episodes/ep-002/visual/storyboard/scene-02-sh01.png"
       },
       {
         "sceneNumber": 2,
         "shotNumber": 2,
         "label": "Scéna 2 · Šatna domácích · záběr 2",
-        "startTimeSeconds": 26.753,
+        "startTimeSeconds": 35.579,
         "path": "episodes/ep-002/visual/storyboard/scene-02-sh02.png"
       },
       {
         "sceneNumber": 2,
         "shotNumber": 3,
         "label": "Scéna 2 · Šatna domácích · záběr 3",
-        "startTimeSeconds": 35.385,
+        "startTimeSeconds": 41.687,
         "path": "episodes/ep-002/visual/storyboard/scene-02-sh03.png"
+      },
+      {
+        "sceneNumber": 2,
+        "shotNumber": 4,
+        "label": "Scéna 2 · Šatna domácích · záběr 4",
+        "startTimeSeconds": 45.687,
+        "path": "episodes/ep-002/visual/storyboard/scene-02-sh04.png"
       },
       {
         "sceneNumber": 3,
         "shotNumber": 1,
-        "label": "Scéna 3 · Aréna HC Zlatý Puk · záběr 1",
-        "startTimeSeconds": 39.385,
+        "label": "Scéna 3 · Šatna domácích · záběr 1",
+        "startTimeSeconds": 53.471,
         "path": "episodes/ep-002/visual/storyboard/scene-03-sh01.png"
       },
       {
         "sceneNumber": 3,
         "shotNumber": 2,
-        "label": "Scéna 3 · Aréna HC Zlatý Puk · záběr 2",
-        "startTimeSeconds": 46.203,
+        "label": "Scéna 3 · Šatna domácích · záběr 2",
+        "startTimeSeconds": 57.471,
         "path": "episodes/ep-002/visual/storyboard/scene-03-sh02.png"
+      },
+      {
+        "sceneNumber": 3,
+        "shotNumber": 3,
+        "label": "Scéna 3 · Šatna domácích · záběr 3",
+        "startTimeSeconds": 66.39,
+        "path": "episodes/ep-002/visual/storyboard/scene-03-sh03.png"
+      },
+      {
+        "sceneNumber": 3,
+        "shotNumber": 4,
+        "label": "Scéna 3 · Šatna domácích · záběr 4",
+        "startTimeSeconds": 69.961,
+        "path": "episodes/ep-002/visual/storyboard/scene-03-sh04.png"
+      },
+      {
+        "sceneNumber": 3,
+        "shotNumber": 5,
+        "label": "Scéna 3 · Šatna domácích · záběr 5",
+        "startTimeSeconds": 78.334,
+        "path": "episodes/ep-002/visual/storyboard/scene-03-sh05.png"
+      },
+      {
+        "sceneNumber": 3,
+        "shotNumber": 6,
+        "label": "Scéna 3 · Šatna domácích · záběr 6",
+        "startTimeSeconds": 82.334,
+        "path": "episodes/ep-002/visual/storyboard/scene-03-sh06.png"
       },
       {
         "sceneNumber": 4,
         "shotNumber": 1,
         "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 1",
-        "startTimeSeconds": 55.755,
+        "startTimeSeconds": 93.253,
         "path": "episodes/ep-002/visual/storyboard/scene-04-sh01.png"
       },
       {
         "sceneNumber": 4,
         "shotNumber": 2,
         "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 2",
-        "startTimeSeconds": 64.383,
+        "startTimeSeconds": 97.253,
         "path": "episodes/ep-002/visual/storyboard/scene-04-sh02.png"
+      },
+      {
+        "sceneNumber": 4,
+        "shotNumber": 3,
+        "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 102.813,
+        "path": "episodes/ep-002/visual/storyboard/scene-04-sh03.png"
+      },
+      {
+        "sceneNumber": 4,
+        "shotNumber": 4,
+        "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 4",
+        "startTimeSeconds": 108.2,
+        "path": "episodes/ep-002/visual/storyboard/scene-04-sh04.png"
+      },
+      {
+        "sceneNumber": 4,
+        "shotNumber": 5,
+        "label": "Scéna 4 · Zimní stadion Dolní Lhota · záběr 5",
+        "startTimeSeconds": 111.567,
+        "path": "episodes/ep-002/visual/storyboard/scene-04-sh05.png"
+      },
+      {
+        "sceneNumber": 5,
+        "shotNumber": 1,
+        "label": "Scéna 5 · Aréna HC Zlatý Puk · záběr 1",
+        "startTimeSeconds": 118.984,
+        "path": "episodes/ep-002/visual/storyboard/scene-05-sh01.png"
+      },
+      {
+        "sceneNumber": 5,
+        "shotNumber": 2,
+        "label": "Scéna 5 · Aréna HC Zlatý Puk · záběr 2",
+        "startTimeSeconds": 122.984,
+        "path": "episodes/ep-002/visual/storyboard/scene-05-sh02.png"
+      },
+      {
+        "sceneNumber": 5,
+        "shotNumber": 3,
+        "label": "Scéna 5 · Aréna HC Zlatý Puk · záběr 3",
+        "startTimeSeconds": 130.311,
+        "path": "episodes/ep-002/visual/storyboard/scene-05-sh03.png"
+      },
+      {
+        "sceneNumber": 5,
+        "shotNumber": 4,
+        "label": "Scéna 5 · Aréna HC Zlatý Puk · záběr 4",
+        "startTimeSeconds": 137.925,
+        "path": "episodes/ep-002/visual/storyboard/scene-05-sh04.png"
+      },
+      {
+        "sceneNumber": 5,
+        "shotNumber": 5,
+        "label": "Scéna 5 · Aréna HC Zlatý Puk · záběr 5",
+        "startTimeSeconds": 140.716,
+        "path": "episodes/ep-002/visual/storyboard/scene-05-sh05.png"
+      },
+      {
+        "sceneNumber": 6,
+        "shotNumber": 1,
+        "label": "Scéna 6 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 148.004,
+        "path": "episodes/ep-002/visual/storyboard/scene-06-sh01.png"
+      },
+      {
+        "sceneNumber": 6,
+        "shotNumber": 2,
+        "label": "Scéna 6 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 152.004,
+        "path": "episodes/ep-002/visual/storyboard/scene-06-sh02.png"
+      },
+      {
+        "sceneNumber": 6,
+        "shotNumber": 3,
+        "label": "Scéna 6 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 161.121,
+        "path": "episodes/ep-002/visual/storyboard/scene-06-sh03.png"
+      },
+      {
+        "sceneNumber": 6,
+        "shotNumber": 4,
+        "label": "Scéna 6 · Zimní stadion Dolní Lhota · záběr 4",
+        "startTimeSeconds": 165.121,
+        "path": "episodes/ep-002/visual/storyboard/scene-06-sh04.png"
+      },
+      {
+        "sceneNumber": 6,
+        "shotNumber": 5,
+        "label": "Scéna 6 · Zimní stadion Dolní Lhota · záběr 5",
+        "startTimeSeconds": 169.576,
+        "path": "episodes/ep-002/visual/storyboard/scene-06-sh05.png"
+      },
+      {
+        "sceneNumber": 6,
+        "shotNumber": 6,
+        "label": "Scéna 6 · Zimní stadion Dolní Lhota · záběr 6",
+        "startTimeSeconds": 173.478,
+        "path": "episodes/ep-002/visual/storyboard/scene-06-sh06.png"
+      },
+      {
+        "sceneNumber": 7,
+        "shotNumber": 1,
+        "label": "Scéna 7 · Kancelář klubu (kontejner) · záběr 1",
+        "startTimeSeconds": 183.832,
+        "path": "episodes/ep-002/visual/storyboard/scene-07-sh01.png"
+      },
+      {
+        "sceneNumber": 7,
+        "shotNumber": 2,
+        "label": "Scéna 7 · Kancelář klubu (kontejner) · záběr 2",
+        "startTimeSeconds": 187.832,
+        "path": "episodes/ep-002/visual/storyboard/scene-07-sh02.png"
+      },
+      {
+        "sceneNumber": 7,
+        "shotNumber": 3,
+        "label": "Scéna 7 · Kancelář klubu (kontejner) · záběr 3",
+        "startTimeSeconds": 194.523,
+        "path": "episodes/ep-002/visual/storyboard/scene-07-sh03.png"
+      },
+      {
+        "sceneNumber": 7,
+        "shotNumber": 4,
+        "label": "Scéna 7 · Kancelář klubu (kontejner) · záběr 4",
+        "startTimeSeconds": 200.937,
+        "path": "episodes/ep-002/visual/storyboard/scene-07-sh04.png"
+      },
+      {
+        "sceneNumber": 7,
+        "shotNumber": 5,
+        "label": "Scéna 7 · Kancelář klubu (kontejner) · záběr 5",
+        "startTimeSeconds": 208.721,
+        "path": "episodes/ep-002/visual/storyboard/scene-07-sh05.png"
+      },
+      {
+        "sceneNumber": 8,
+        "shotNumber": 1,
+        "label": "Scéna 8 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 219.287,
+        "path": "episodes/ep-002/visual/storyboard/scene-08-sh01.png"
+      },
+      {
+        "sceneNumber": 8,
+        "shotNumber": 2,
+        "label": "Scéna 8 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 223.287,
+        "path": "episodes/ep-002/visual/storyboard/scene-08-sh02.png"
+      },
+      {
+        "sceneNumber": 8,
+        "shotNumber": 3,
+        "label": "Scéna 8 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 230.857,
+        "path": "episodes/ep-002/visual/storyboard/scene-08-sh03.png"
+      },
+      {
+        "sceneNumber": 8,
+        "shotNumber": 4,
+        "label": "Scéna 8 · Zimní stadion Dolní Lhota · záběr 4",
+        "startTimeSeconds": 235.04,
+        "path": "episodes/ep-002/visual/storyboard/scene-08-sh04.png"
+      },
+      {
+        "sceneNumber": 8,
+        "shotNumber": 5,
+        "label": "Scéna 8 · Zimní stadion Dolní Lhota · záběr 5",
+        "startTimeSeconds": 239.574,
+        "path": "episodes/ep-002/visual/storyboard/scene-08-sh05.png"
+      },
+      {
+        "sceneNumber": 9,
+        "shotNumber": 1,
+        "label": "Scéna 9 · Aréna HC Zlatý Puk · záběr 1",
+        "startTimeSeconds": 250.034,
+        "path": "episodes/ep-002/visual/storyboard/scene-09-sh01.png"
+      },
+      {
+        "sceneNumber": 9,
+        "shotNumber": 2,
+        "label": "Scéna 9 · Aréna HC Zlatý Puk · záběr 2",
+        "startTimeSeconds": 258.008,
+        "path": "episodes/ep-002/visual/storyboard/scene-09-sh02.png"
+      },
+      {
+        "sceneNumber": 9,
+        "shotNumber": 3,
+        "label": "Scéna 9 · Aréna HC Zlatý Puk · záběr 3",
+        "startTimeSeconds": 266.939,
+        "path": "episodes/ep-002/visual/storyboard/scene-09-sh03.png"
+      },
+      {
+        "sceneNumber": 10,
+        "shotNumber": 1,
+        "label": "Scéna 10 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 275.909,
+        "path": "episodes/ep-002/visual/storyboard/scene-10-sh01.png"
+      },
+      {
+        "sceneNumber": 10,
+        "shotNumber": 2,
+        "label": "Scéna 10 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 280.909,
+        "path": "episodes/ep-002/visual/storyboard/scene-10-sh02.png"
+      },
+      {
+        "sceneNumber": 10,
+        "shotNumber": 3,
+        "label": "Scéna 10 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 289.495,
+        "path": "episodes/ep-002/visual/storyboard/scene-10-sh03.png"
+      },
+      {
+        "sceneNumber": 10,
+        "shotNumber": 4,
+        "label": "Scéna 10 · Zimní stadion Dolní Lhota · záběr 4",
+        "startTimeSeconds": 291.185,
+        "path": "episodes/ep-002/visual/storyboard/scene-10-sh04.png"
+      },
+      {
+        "sceneNumber": 10,
+        "shotNumber": 5,
+        "label": "Scéna 10 · Zimní stadion Dolní Lhota · záběr 5",
+        "startTimeSeconds": 298.284,
+        "path": "episodes/ep-002/visual/storyboard/scene-10-sh05.png"
+      },
+      {
+        "sceneNumber": 11,
+        "shotNumber": 1,
+        "label": "Scéna 11 · Hospoda U Modré čáry · záběr 1",
+        "startTimeSeconds": 307.021,
+        "path": "episodes/ep-002/visual/storyboard/scene-11-sh01.png"
+      },
+      {
+        "sceneNumber": 11,
+        "shotNumber": 2,
+        "label": "Scéna 11 · Hospoda U Modré čáry · záběr 2",
+        "startTimeSeconds": 311.021,
+        "path": "episodes/ep-002/visual/storyboard/scene-11-sh02.png"
+      },
+      {
+        "sceneNumber": 11,
+        "shotNumber": 3,
+        "label": "Scéna 11 · Hospoda U Modré čáry · záběr 3",
+        "startTimeSeconds": 321.361,
+        "path": "episodes/ep-002/visual/storyboard/scene-11-sh03.png"
+      },
+      {
+        "sceneNumber": 11,
+        "shotNumber": 4,
+        "label": "Scéna 11 · Hospoda U Modré čáry · záběr 4",
+        "startTimeSeconds": 327.174,
+        "path": "episodes/ep-002/visual/storyboard/scene-11-sh04.png"
+      },
+      {
+        "sceneNumber": 11,
+        "shotNumber": 5,
+        "label": "Scéna 11 · Hospoda U Modré čáry · záběr 5",
+        "startTimeSeconds": 335.831,
+        "path": "episodes/ep-002/visual/storyboard/scene-11-sh05.png"
+      },
+      {
+        "sceneNumber": 12,
+        "shotNumber": 1,
+        "label": "Scéna 12 · Kancelář klubu (kontejner) · záběr 1",
+        "startTimeSeconds": 344.654,
+        "path": "episodes/ep-002/visual/storyboard/scene-12-sh01.png"
+      },
+      {
+        "sceneNumber": 12,
+        "shotNumber": 2,
+        "label": "Scéna 12 · Kancelář klubu (kontejner) · záběr 2",
+        "startTimeSeconds": 354.165,
+        "path": "episodes/ep-002/visual/storyboard/scene-12-sh02.png"
+      },
+      {
+        "sceneNumber": 12,
+        "shotNumber": 3,
+        "label": "Scéna 12 · Kancelář klubu (kontejner) · záběr 3",
+        "startTimeSeconds": 360.117,
+        "path": "episodes/ep-002/visual/storyboard/scene-12-sh03.png"
+      },
+      {
+        "sceneNumber": 12,
+        "shotNumber": 4,
+        "label": "Scéna 12 · Kancelář klubu (kontejner) · záběr 4",
+        "startTimeSeconds": 368.524,
+        "path": "episodes/ep-002/visual/storyboard/scene-12-sh04.png"
+      },
+      {
+        "sceneNumber": 12,
+        "shotNumber": 5,
+        "label": "Scéna 12 · Kancelář klubu (kontejner) · záběr 5",
+        "startTimeSeconds": 372.524,
+        "path": "episodes/ep-002/visual/storyboard/scene-12-sh05.png"
+      },
+      {
+        "sceneNumber": 13,
+        "shotNumber": 1,
+        "label": "Scéna 13 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 382.569,
+        "path": "episodes/ep-002/visual/storyboard/scene-13-sh01.png"
+      },
+      {
+        "sceneNumber": 13,
+        "shotNumber": 2,
+        "label": "Scéna 13 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 387.569,
+        "path": "episodes/ep-002/visual/storyboard/scene-13-sh02.png"
+      },
+      {
+        "sceneNumber": 13,
+        "shotNumber": 3,
+        "label": "Scéna 13 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 395.561,
+        "path": "episodes/ep-002/visual/storyboard/scene-13-sh03.png"
+      },
+      {
+        "sceneNumber": 13,
+        "shotNumber": 4,
+        "label": "Scéna 13 · Zimní stadion Dolní Lhota · záběr 4",
+        "startTimeSeconds": 399.1,
+        "path": "episodes/ep-002/visual/storyboard/scene-13-sh04.png"
+      },
+      {
+        "sceneNumber": 13,
+        "shotNumber": 5,
+        "label": "Scéna 13 · Zimní stadion Dolní Lhota · záběr 5",
+        "startTimeSeconds": 403.1,
+        "path": "episodes/ep-002/visual/storyboard/scene-13-sh05.png"
+      },
+      {
+        "sceneNumber": 13,
+        "shotNumber": 6,
+        "label": "Scéna 13 · Zimní stadion Dolní Lhota · záběr 6",
+        "startTimeSeconds": 408.792,
+        "path": "episodes/ep-002/visual/storyboard/scene-13-sh06.png"
+      },
+      {
+        "sceneNumber": 14,
+        "shotNumber": 1,
+        "label": "Scéna 14 · Zimní stadion Dolní Lhota · záběr 1",
+        "startTimeSeconds": 415.44,
+        "path": "episodes/ep-002/visual/storyboard/scene-14-sh01.png"
+      },
+      {
+        "sceneNumber": 14,
+        "shotNumber": 2,
+        "label": "Scéna 14 · Zimní stadion Dolní Lhota · záběr 2",
+        "startTimeSeconds": 424.069,
+        "path": "episodes/ep-002/visual/storyboard/scene-14-sh02.png"
+      },
+      {
+        "sceneNumber": 14,
+        "shotNumber": 3,
+        "label": "Scéna 14 · Zimní stadion Dolní Lhota · záběr 3",
+        "startTimeSeconds": 428.069,
+        "path": "episodes/ep-002/visual/storyboard/scene-14-sh03.png"
       },
       {
         "sceneNumber": null,
         "shotNumber": null,
         "label": "Výzva k hlasování",
-        "startTimeSeconds": 68.384,
+        "startTimeSeconds": 438.218,
         "path": "episodes/ep-002/visual/storyboard/outro.png"
       }
     ],
     "full": {
       "path": "episodes/ep-002/episode.mp4",
       "renderer": "ffmpeg",
-      "width": 1920,
-      "height": 1080,
-      "fps": 25,
+      "width": 640,
+      "height": 360,
+      "fps": 12,
       "fromSeconds": 0,
-      "durationSeconds": 82.219,
-      "sizeBytes": 6738762,
-      "renderedAt": "2026-12-13T19:43:56.389Z",
-      "elapsedSeconds": 55.1
+      "durationSeconds": 452.084,
+      "sizeBytes": 12869063,
+      "renderedAt": "2026-12-14T10:12:52.790Z",
+      "elapsedSeconds": 15.9
     },
-    "preview": {
-      "path": "episodes/ep-002/preview.mp4",
-      "renderer": "ffmpeg",
-      "width": 960,
-      "height": 540,
-      "fps": 15,
-      "fromSeconds": 0,
-      "durationSeconds": 15,
-      "sizeBytes": 236667,
-      "renderedAt": "2026-12-13T19:40:34.814Z",
-      "elapsedSeconds": 2
-    },
+    "preview": null,
     "warnings": [
       "Pozadí „Zimní stadion Dolní Lhota“ chybí v knihovně (backgrounds/zimni-stadion.png) – zástupný obrázek.",
       "Postava „Bohumil Krátký“ (talking) chybí v knihovně – zástupný obrázek.",
       "Postava „Dagmar Veselá“ (surprised) chybí v knihovně – zástupný obrázek.",
       "Postava „Bohumil Krátký“ (happy) chybí v knihovně – zástupný obrázek.",
       "Postava „Dagmar Veselá“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (surprised) chybí v knihovně – zástupný obrázek.",
       "Pozadí „Šatna domácích“ chybí v knihovně (backgrounds/satna.png) – zástupný obrázek.",
       "Postava „Bohumil Krátký“ (neutral) chybí v knihovně – zástupný obrázek.",
       "Postava „Dagmar Veselá“ (neutral) chybí v knihovně – zástupný obrázek.",
       "Postava „Miroslav Šustr“ (neutral) chybí v knihovně – zástupný obrázek.",
-      "Postava „Miroslav Šustr“ (talking) chybí v knihovně – zástupný obrázek.",
-      "Postava „Bohumil Krátký“ (worried) chybí v knihovně – zástupný obrázek.",
-      "Postava „Miroslav Šustr“ (worried) chybí v knihovně – zástupný obrázek.",
       "Postava „Offík“ (happy) chybí v knihovně – zástupný obrázek.",
-      "Pozadí „Aréna HC Zlatý Puk“ chybí v knihovně (backgrounds/stadion-zlaty-puk.png) – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (happy) chybí v knihovně – zástupný obrázek.",
       "Postava „Dagmar Veselá“ (happy) chybí v knihovně – zástupný obrázek.",
+      "Postava „Ivan Novotný“ (neutral) chybí v knihovně – zástupný obrázek.",
+      "Postava „Ivan Novotný“ (surprised) chybí v knihovně – zástupný obrázek.",
+      "Postava „Ivan Novotný“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Ivan Novotný“ (happy) chybí v knihovně – zástupný obrázek.",
+      "Postava „Dagmar Veselá“ (angry) chybí v knihovně – zástupný obrázek.",
+      "Pozadí „Aréna HC Zlatý Puk“ chybí v knihovně (backgrounds/stadion-zlaty-puk.png) – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (worried) chybí v knihovně – zástupný obrázek.",
       "Postava „Rudolf Král“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (angry) chybí v knihovně – zástupný obrázek.",
+      "Postava „Rudolf Král“ (angry) chybí v knihovně – zástupný obrázek.",
+      "Postava „Offík“ (neutral) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (angry) chybí v knihovně – zástupný obrázek.",
+      "Pozadí „Kancelář klubu (kontejner)“ chybí v knihovně (backgrounds/kontejner-klubu.png) – zástupný obrázek.",
+      "Postava „Jaroslav Haluška“ (talking) chybí v knihovně – zástupný obrázek.",
+      "Postava „Miroslav Šustr“ (worried) chybí v knihovně – zástupný obrázek.",
+      "Postava „Jaroslav Haluška“ (tired) chybí v knihovně – zástupný obrázek.",
+      "Postava „Jaroslav Haluška“ (neutral) chybí v knihovně – zástupný obrázek.",
+      "Postava „Jaroslav Haluška“ (happy) chybí v knihovně – zástupný obrázek.",
+      "Pozadí „Hospoda U Modré čáry“ chybí v knihovně (backgrounds/hospoda-modra-cara.png) – zástupný obrázek.",
+      "Postava „Bohumil Krátký“ (surprised) chybí v knihovně – zástupný obrázek.",
+      "Postava „Jaroslav Haluška“ (worried) chybí v knihovně – zástupný obrázek.",
       "Zvuk je z mock režimu (ticho) – pro skutečné hlasy nastav ELEVENLABS_API_KEY a přegeneruj audio."
     ]
+  },
+  "pacing": {
+    "checkedAt": "2026-12-14T10:12:23.606Z",
+    "status": "pass",
+    "score": 100,
+    "measured": true,
+    "estimatedSec": 452.1,
+    "targetSec": 480,
+    "issues": {
+      "error": 0,
+      "warn": 0,
+      "info": 0
+    },
+    "autoSplit": {
+      "lines": 0,
+      "shots": 0
+    }
   }
 }

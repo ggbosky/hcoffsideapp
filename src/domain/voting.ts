@@ -94,6 +94,32 @@ export const RoundEvaluationSchema = z.object({
   decidedAt: IsoDateSchema,
 });
 
+/**
+ * Souhrnné interakce z externího zdroje (YouTube, Instagram, vlastní web…) za kolo – krok 6.
+ * Drží POSLEDNÍ známé součty (pro přepočet rozdílu při dalším importu) a historii dávek.
+ * Body se zároveň zapisují jako běžné příspěvky (contributions) od uživatele `ext.<zdroj>`.
+ */
+export const ExternalBatchLogSchema = z.object({
+  batchId: z.string(),
+  at: IsoDateSchema,
+  mode: z.enum(["cumulative", "delta"]),
+  provider: z.string().describe("webhook-file | manual | …"),
+  pointsDelta: z.number(),
+  votesDelta: z.number().int(),
+  note: z.string(),
+});
+
+export const ExternalSourceTallySchema = z.object({
+  source: z.string(),
+  label: z.string(),
+  votes: z.record(OptionIdSchema, z.number().int().min(0)).describe("Hlasy podle možností (součty)"),
+  interactions: z.record(z.string(), z.number().int().min(0)).describe("like, comment, share, follow… (součty)"),
+  voteWeight: z.number().min(0).describe("Váha jednoho externího hlasu v hlasování"),
+  points: z.number().describe("Body připsané do kasy z tohoto zdroje v kole"),
+  batches: z.array(ExternalBatchLogSchema),
+  updatedAt: IsoDateSchema,
+});
+
 export const RoundStatusSchema = z.enum(["open", "closed"]);
 
 export const VotingRoundSchema = z
@@ -112,6 +138,7 @@ export const VotingRoundSchema = z
     closesAt: IsoDateSchema.describe("Čas ukončení hlasování"),
     episodeId: z.string().nullable().describe("Díl, který z kola vznikl"),
     nextRoundId: z.string().nullable(),
+    external: z.array(ExternalSourceTallySchema).optional().describe("Importované interakce ze sítí a webu (krok 6)"),
   })
   .superRefine((round, ctx) => {
     const ids = round.options.map((o) => o.id);
@@ -145,3 +172,5 @@ export type TallyEntry = z.infer<typeof TallyEntrySchema>;
 export type RoundEvaluation = z.infer<typeof RoundEvaluationSchema>;
 export type VotingRound = z.infer<typeof VotingRoundSchema>;
 export type Voter = z.infer<typeof VoterSchema>;
+export type ExternalSourceTally = z.infer<typeof ExternalSourceTallySchema>;
+export type ExternalBatchLog = z.infer<typeof ExternalBatchLogSchema>;

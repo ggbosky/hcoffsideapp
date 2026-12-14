@@ -147,7 +147,8 @@ describe("zvukové studio v mock režimu (generateEpisodeAudio)", () => {
         const lines = sh.dialogue;
         for (const [i, line] of lines.entries()) {
           // délka repliky = změřená délka souboru
-          expect(line.durationSeconds).toBeCloseTo(await duration(line.audioFilePath!), 3);
+          // (časy se ukládají na ms – rozdíl do 1 ms je zaokrouhlení)
+          expect(Math.abs(line.durationSeconds! - (await duration(line.audioFilePath!)))).toBeLessThanOrEqual(0.0011);
           if (i > 0) {
             const prev = lines[i - 1]!;
             expect(line.startTimeSeconds).toBeCloseTo(prev.startTimeSeconds! + prev.durationSeconds! + pause, SUM);

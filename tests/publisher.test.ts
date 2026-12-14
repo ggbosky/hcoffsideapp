@@ -435,8 +435,13 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
 
       // Balíček na disku
       const pub = path.join(dir, "output", "episodes", "ep-002", "publish");
-      for (const f of ["package.json", "title.txt", "description.txt", "tags.txt", "chapters.txt", "social.md", "quality-report.md", "review.md", "thumbnail.png", "clips/clip-01.mp4"]) {
+      for (const f of ["package.json", "title.txt", "description.txt", "tags.txt", "chapters.txt", "social.md", "quality-report.md", "review.md", "thumbnail.png"]) {
         expect(existsSync(path.join(pub, f)), f).toBe(true);
+      }
+      // Krátké klipy (krok 6): episodes/<id>/clips – 16:9, 9:16, titulky a popisek
+      const clipsDir = path.join(dir, "output", "episodes", "ep-002", "clips");
+      for (const f of ["clips.json", "clip-01.mp4", "clip-01.vertical.mp4", "clip-01.srt", "clip-01.vtt", "clip-01.txt"]) {
+        expect(existsSync(path.join(clipsDir, f)), f).toBe(true);
       }
       const pkg = JSON.parse(await readFile(path.join(pub, "package.json"), "utf8")) as PublicationPackage;
       expect(pkg.chapters.chapters[0]!.timestamp).toBe("0:00");

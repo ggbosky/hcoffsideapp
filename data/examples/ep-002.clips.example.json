@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "episodeId": "ep-002",
+  "createdAt": "2026-12-14T10:28:18.678Z",
+  "fingerprint": "098e691ae0bcbd37",
+  "video": "episodes/ep-002/episode.mp4",
+  "rendered": true,
+  "clips": [
+    {
+      "kind": "twist",
+      "title": "Zvrat: Přátelský zápas s hasiči – a komentář, který nikdo nechtěl.",
+      "sceneNumber": 10,
+      "sceneNumbers": [
+        10
+      ],
+      "shotNumbers": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "startTimeSeconds": 280.609,
+      "durationSeconds": 27.012,
+      "endTimeSeconds": 307.621,
+      "score": 4.01,
+      "reasons": [
+        "silná emoce",
+        "jde o peníze / rozhodnutí"
+      ],
+      "quote": {
+        "speaker": "Bohouš",
+        "text": "Nesázej se o kasu! Kasa je posvátná!"
+      },
+      "subtitles": [
+        {
+          "start": 0.5,
+          "end": 5.487,
+          "speaker": "Mirek",
+          "text": "Hasiči útočí! Pokud dají gól, stojí nás to jedno pivo na sázku!"
+        },
+        {
+          "start": 5.787,
+          "end": 8.486,
+          "speaker": "Bohouš",
+          "text": "Nesázej se o kasu! Kasa je posvátná!"
+        },
+        {
+          "start": 9.086,
+          "end": 10.176,
+          "speaker": "Zeď",
+          "text": "Zeď stojí!"
+        },
+        {
+          "start": 10.776,
+          "end": 14.208,
+          "speaker": "Dáša",
+          "text": "Remíza a hasiči chtějí odvetu. Prý nás mají rádi."
+        },
+        {
+          "start": 14.508,
+          "end": 17.275,
+          "speaker": "Bohouš",
+          "text": "Za mě se hrálo bez helmy a s rozumem!"
+        },
+        {
+          "start": 17.875,
+          "end": 22.185,
+          "speaker": "Mirek",
+          "text": "Hasiči nabízejí, že nám po zápase umyjí rolbu. Zdarma!"
+        },
+        {
+          "start": 22.485,
+          "end": 26.012,
+          "speaker": "Zeď",
+          "text": "Hlavně ať ji nehasí. Ona jen tak kouří."
+        }
+      ],
+      "id": "clip-01",
+      "hook": "Tohle nikdo nečekal!",
+      "caption": "Přátelský zápas s hasiči – a komentář, který nikdo nechtěl. „Nesázej se o kasu! Kasa je posvátná!“ – Bohouš. Celý díl: HC Offside – díl 2: Prodat Ivana Zlatému Puku.",
+      "hashtags": [
+        "#HCOffside",
+        "#hokej",
+        "#shorts"
+      ],
+      "file": "episodes/ep-002/clips/clip-01.mp4",
+      "files": {
+        "vertical": "episodes/ep-002/clips/clip-01.vertical.mp4",
+        "srt": "episodes/ep-002/clips/clip-01.srt",
+        "vtt": "episodes/ep-002/clips/clip-01.vtt",
+        "caption": "episodes/ep-002/clips/clip-01.txt"
+      }
+    },
+    {
+      "kind": "humor",
+      "title": "„Další píše, že příště chce hlasovat i o barvě trenérových ponožek.“ – Mirek",
+      "sceneNumber": 11,
+      "sceneNumbers": [
+        11,
+        12
+      ],
+      "shotNumbers": [
+        3,
+        4,
+        5,
+        1,
+        2,
+        3,
+        4
+      ],
+      "startTimeSeconds": 321.061,
+      "durationSeconds": 52.063,
+      "endTimeSeconds": 373.124,
+      "score": 2.47,
+      "reasons": [
+        "humor / pointa",
+        "výměna replik",
+        "vizuální gag",
+        "slapstick"
+      ],
+      "quote": {
+        "speaker": "Mirek",
+        "text": "Další píše, že příště chce hlasovat i o barvě trenérových ponožek."
+      },
+      "subtitles": [
+        {
+          "start": 0.5,
+          "end": 5.712,
+          "speaker": "Mirek",
+          "text": "Další píše, že příště chce hlasovat i o barvě trenérových ponožek."
+        },
+        {
+          "start": 6.313,
+          "end": 9.875,
+          "speaker": "Dáša",
+          "text": "Lidi to baví. Každý hlas, like a sdílení plní kasu."
+        },
+        {
+          "start": 10.174,
+          "end": 14.37,
+          "speaker": "Bohouš",
+          "text": "Tak ať sdílejí. Ponožky si nechám, ty jsou nehlasovatelné."
+        },
+        {
+          "start": 14.97,
+          "end": 19.656,
+          "speaker": "Mirek",
+          "text": "Sdílí nás celá hospoda. Kasa právě cinkla, slyšeli jste to?"
+        },
+        {
+          "start": 19.956,
+          "end": 23.193,
+          "speaker": "Dáša",
+          "text": "To byla sklenice, Mirku. Ale chápu, co myslíš."
+        },
+        {
+          "start": 23.793,
+          "end": 28.193,
+          "speaker": "Bohouš",
+          "text": "Dobrý večer, Rádio Dolní Lhota! Tady trenér, hrdý a nervózní."
+        },
+        {
+          "start": 28.493,
+          "end": 32.704,
+          "speaker": "Dáša",
+          "text": "Řekněte jim o hlasování. A neřvěte, slyší vás i bez telefonu."
+        },
+        {
+          "start": 33.304,
+          "end": 38.656,
+          "speaker": "Bohouš",
+          "text": "O dalším osudu klubu rozhodujete vy. Hlasujte, sdílejte a přiveďte babičku."
+        },
+        {
+          "start": 39.256,
+          "end": 43.792,
+          "speaker": "Mirek",
+          "text": "A řekněte, že přijímáme i puky. Ty nové, ne ty z kbelíku."
+        },
+        {
+          "start": 44.092,
+          "end": 47.063,
+          "speaker": "Bohouš",
+          "text": "A puky! Ty nové. Ty z kbelíku si nechte."
+        },
+        {
+          "start": 51.663,
+          "end": 52.063,
+          "speaker": "Bohouš",
+          "text": "Myslím, že to šlo skvěle. Jen nevím, proč se moderátor tolik smál."
+        }
+      ],
+      "id": "clip-02",
+      "hook": "Další píše, že příště chce hlasovat i o…",
+      "caption": "😂 V hospodě se čtou komentáře fanoušků k poslednímu hlasování. Celý díl: HC Offside – díl 2: Prodat Ivana Zlatému Puku.",
+      "hashtags": [
+        "#HCOffside",
+        "#hokej",
+        "#shorts"
+      ],
+      "file": "episodes/ep-002/clips/clip-02.mp4",
+      "files": {
+        "vertical": "episodes/ep-002/clips/clip-02.vertical.mp4",
+        "srt": "episodes/ep-002/clips/clip-02.srt",
+        "vtt": "episodes/ep-002/clips/clip-02.vtt",
+        "caption": "episodes/ep-002/clips/clip-02.txt"
+      }
+    },
+    {
+      "kind": "vote",
+      "title": "Hlasuj: Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?",
+      "sceneNumber": 14,
+      "sceneNumbers": [
+        14
+      ],
+      "shotNumbers": [
+        1,
+        2,
+        3
+      ],
+      "startTimeSeconds": 415.14,
+      "durationSeconds": 36.914,
+      "endTimeSeconds": 452.054,
+      "score": 13.33,
+      "reasons": [
+        "cliffhanger",
+        "výzva vypravěče k hlasování",
+        "otázka pro komunitu"
+      ],
+      "quote": {
+        "speaker": "Bohouš",
+        "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?"
+      },
+      "subtitles": [
+        {
+          "start": 0.5,
+          "end": 5.648,
+          "speaker": "Bohouš",
+          "text": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně?"
+        },
+        {
+          "start": 5.948,
+          "end": 8.529,
+          "speaker": "Mirek",
+          "text": "Tohle nemůžeme rozhodnout sami."
+        },
+        {
+          "start": 13.129,
+          "end": 15.42,
+          "speaker": "Bohouš",
+          "text": "Možnost A: Koupit novou (použitou) rolbu."
+        },
+        {
+          "start": 15.72,
+          "end": 18.752,
+          "speaker": "Mirek",
+          "text": "Nebo B: Celý tým s hadicí a koštětem."
+        },
+        {
+          "start": 19.051,
+          "end": 22.678,
+          "speaker": "Dáša",
+          "text": "Rozhodnout musí fanoušci. Hlasujte, ať víme, co dál!"
+        },
+        {
+          "start": 23.878,
+          "end": 36.914,
+          "speaker": "Vypravěč",
+          "text": "Jak to bude dál? Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? Rozhodněte v hlasování: Koupit novou (použitou) rolbu, nebo Celý tým…"
+        }
+      ],
+      "id": "clip-03",
+      "hook": "Rozhodni, co bude dál!",
+      "caption": "Rolba Božena definitivně stávkuje. Koupit jinou, nebo upravit led ručně? A) Koupit novou (použitou) rolbu / B) Celý tým s hadicí a koštětem. Hlasuj v komentářích – o dalším dílu rozhoduješ ty! (HC Offside – díl 2…",
+      "hashtags": [
+        "#HCOffside",
+        "#hokej",
+        "#shorts"
+      ],
+      "file": "episodes/ep-002/clips/clip-03.mp4",
+      "files": {
+        "vertical": "episodes/ep-002/clips/clip-03.vertical.mp4",
+        "srt": "episodes/ep-002/clips/clip-03.srt",
+        "vtt": "episodes/ep-002/clips/clip-03.vtt",
+        "caption": "episodes/ep-002/clips/clip-03.txt"
+      }
+    }
+  ],
+  "warnings": []
+}

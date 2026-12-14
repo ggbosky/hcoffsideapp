@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
+import { loadProductionConfig, type ProductionConfig } from "./production-config";
 import { loadPublishConfig, type PublishConfig } from "./publisher/config";
 import { loadVisualConfig, type VisualConfig } from "./visual/config";
 
@@ -64,6 +65,12 @@ export interface AppConfig {
       refreshToken: string | null;
     };
   };
+  /** Ladění produkce (krok 6): tempo a délka, zdroje hlasů, ceník – config/production.json. */
+  production: ProductionConfig;
+  ingest: {
+    /** Sdílený klíč pro POST /api/ingest/webhook (hlavička X-Ingest-Token); null = webhook vypnutý. */
+    webhookToken: string | null;
+  };
   automation: {
     /** Jak často server sám posouvá pipeline (s); 0 = vypnuto. */
     autoRunSec: number;
@@ -103,6 +110,13 @@ function oneOf<T extends string>(env: Env, key: string, allowed: readonly T[], f
 export function loadConfig(env: Env = process.env): AppConfig {
   const dataDir = path.resolve(env.DATA_DIR ?? "./data/runtime");
   const visual = loadVisualConfig(path.resolve(env.VISUAL_CONFIG ?? "./config/visual.json"));
+  // VIDEO_QUALITY=draft: rychlý render v malém rozlišení (CI smoke test, kontrola střihu) – stejná délka a časování.
+  if (oneOf(env, "VIDEO_QUALITY", ["full", "draft"] as const, "full") === "draft") {
+    visual.video = { ...visual.video, width: 640, height: 360, fps: 12, crf: 30, preset: "ultrafast", supersample: 1 };
+  }
+  const production = loadProductionConfig(path.resolve(env.PRODUCTION_CONFIG ?? "./config/production.json"));
+  const enforce = oneOf(env, "PACING_ENFORCE", ["", "warn", "block"] as const, "");
+  if (enforce) production.pacing.enforce = enforce;
   return {
     port: int(env, "PORT", 3000),
     dataDir,
@@ -143,6 +157,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
         refreshToken: env.YOUTUBE_REFRESH_TOKEN?.trim() || null,
       },
     },
+    production,
+    ingest: { webhookToken: env.INGEST_WEBHOOK_TOKEN?.trim() || null },
     automation: {
       autoRunSec: int(env, "PIPELINE_AUTORUN_SEC", 0),
       trigger: env.PIPELINE_TRIGGER?.trim() || (env.GITHUB_ACTIONS === "true" ? "ci" : null),

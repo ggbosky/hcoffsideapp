@@ -22,12 +22,23 @@ export const PublishConfigSchema = z.object({
     maxTitleChars: z.number().int().min(20).max(100),
   }),
   clips: z.object({
-    count: z.number().int().min(0).max(10),
+    count: z.number().int().min(0).max(4).describe("Kolik klipů z dílu (2–4; 0 = žádné)"),
     minSec: z.number().min(3),
     maxSec: z.number().max(180),
     padBeforeSec: z.number().min(0),
     padAfterSec: z.number().min(0),
-    render: z.boolean().describe("Vyříznout klipy jako MP4 (FFmpeg); jinak jen časy"),
+    kinds: z
+      .array(z.enum(["humor", "twist", "vote"]))
+      .min(1)
+      .describe("Pořadí druhů klipů: humor = nejvtipnější repliky, twist = klíčový zvrat, vote = výzva k hlasování na konci dílu"),
+    render: z.boolean().describe("Vyříznout klipy jako MP4 (FFmpeg); jinak jen časy, titulky a popisky"),
+    vertical: z.object({
+      enabled: z.boolean().describe("Navíc svislá verze 9:16 (Shorts, Reels, TikTok) s rozmazaným pozadím a titulkem"),
+      width: z.number().int().min(64).refine((n) => n % 2 === 0, "Rozměr videa musí být sudý"),
+      height: z.number().int().min(64).refine((n) => n % 2 === 0, "Rozměr videa musí být sudý"),
+    }),
+    captionMaxChars: z.number().int().min(60).max(2200).describe("Maximální délka popisku klipu (bez hashtagů)"),
+    hashtags: z.array(z.string().regex(/^#\S+$/)).max(10),
   }),
   thumbnail: z.object({
     width: z.number().int().min(320),

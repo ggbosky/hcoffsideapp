@@ -71,7 +71,7 @@ export async function startServer(app = new SeriesApp()) {
         const match = router.match(req.method ?? "GET", url.pathname);
         if (!match) return sendJson(res, 404, { error: { code: "not_found", message: "Neznámý endpoint." } });
         const body = req.method === "POST" ? await readJsonBody(req) : undefined;
-        const result = await match.handler({ params: match.params, query: url.searchParams, body });
+        const result = await match.handler({ params: match.params, query: url.searchParams, body, headers: req.headers });
         if (result instanceof RawResponse) {
           res.writeHead(200, { "content-type": result.contentType });
           return res.end(result.text);

@@ -267,6 +267,20 @@ export function cleanTextForTts(text: string): string {
     .trim();
 }
 
+/** Texty vypravěče (úvod, výzva k hlasování) – null, když je vypravěč vypnutý. */
+export function narrationTexts(
+  episode: Pick<EpisodeScript, "episodeNumber" | "title" | "logline" | "nextVote">,
+  world: Pick<WorldState, "series">,
+  config: Pick<AudioConfig, "narration">,
+): { intro: string | null; outro: string | null } {
+  const n = config.narration;
+  const options = episode.nextVote.options.map((o) => o.label).join(", nebo ");
+  return {
+    intro: n.intro ? fillTemplate(n.introTemplate, { series: world.series.title, number: episode.episodeNumber, title: episode.title, logline: episode.logline }) : null,
+    outro: n.outro ? fillTemplate(n.outroTemplate, { question: episode.nextVote.question, options }) : null,
+  };
+}
+
 function fillTemplate(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (m, key: string) => (key in vars ? String(vars[key]) : m)).replace(/\s+/g, " ").trim();
 }
@@ -281,14 +295,8 @@ function collectJobs(input: StudioInput, voices: VoiceRegistry, audioDir: string
     request: { text, voice: voices.narrator.voice, speakerId: voices.narrator.speakerId, emotion: "vypravěč", delivery: voices.narrator.voice.deliveryNotes },
   });
 
-  if (config.narration.intro) {
-    jobs.push(
-      narratorJob(
-        "intro",
-        fillTemplate(config.narration.introTemplate, { series: world.series.title, number: episode.episodeNumber, title: episode.title, logline: episode.logline }),
-      ),
-    );
-  }
+  const narration = narrationTexts(episode, world, config);
+  if (narration.intro) jobs.push(narratorJob("intro", narration.intro));
 
   for (const scene of episode.scenes) {
     for (const shot of scene.shots) {
@@ -318,10 +326,7 @@ function collectJobs(input: StudioInput, voices: VoiceRegistry, audioDir: string
     }
   }
 
-  if (config.narration.outro) {
-    const options = episode.nextVote.options.map((o) => o.label).join(", nebo ");
-    jobs.push(narratorJob("outro", fillTemplate(config.narration.outroTemplate, { question: episode.nextVote.question, options })));
-  }
+  if (narration.outro) jobs.push(narratorJob("outro", narration.outro));
   return jobs;
 }
 

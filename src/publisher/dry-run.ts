@@ -46,7 +46,7 @@ export class DryRunPublisher implements EpisodePublisher {
       title: pkg.metadata.title,
       privacyStatus: this.settings.youtube.privacyStatus,
       quality: { status: pkg.quality.status, liveReady: pkg.quality.liveReady },
-      clips: pkg.clips.map((c) => ({ id: c.id, startTimeSeconds: c.startTimeSeconds, durationSeconds: c.durationSeconds, file: c.file })),
+      clips: pkg.clips.map((c) => ({ id: c.id, kind: c.kind, startTimeSeconds: c.startTimeSeconds, durationSeconds: c.durationSeconds, file: c.file, vertical: c.files.vertical, caption: c.caption })),
       /** Co by živá publikace (YouTube Data API v3) odeslala, v tomto pořadí. */
       wouldSend: youtubeRequestPlan(pkg, this.settings.youtube, files),
       warnings,

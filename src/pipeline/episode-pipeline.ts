@@ -3,6 +3,7 @@ import { conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 import { generateEpisodeScript, type ScriptGenerator } from "../script-generator";
 import { closeVotingRound, type CloseVotingRoundResult } from "../voting";
+import { prepareScriptPacing } from "./pacing-pipeline";
 
 /** Výsledek uzavření kola v pipeline – na rozdíl od closeVotingRound vždy s novým dílem. */
 export type EpisodeCloseResult = CloseVotingRoundResult & { episode: EpisodeScript };
@@ -26,10 +27,12 @@ export async function closeRoundAndGenerateEpisode(
   const roundId = opts.roundId ?? (await activeRoundId(ctx));
   const result = await closeVotingRound(ctx, roundId, {
     planNext: async ({ evaluation, round, world, characters, episodeNumber }) => {
-      const episode = await generateEpisodeScript(
+      const generated = await generateEpisodeScript(
         { episodeNumber, world, characters, round, evaluation },
         { generator: deps.generator, fallback: deps.fallback, now: nowIso(ctx) },
       );
+      // Krok 6: dlouhé repliky/záběry se rozdělí hned ve scénáři a díl dostane souhrn kontroly tempa.
+      const episode = prepareScriptPacing(ctx, generated, characters, world);
       return {
         episode,
         proposal: { question: episode.nextVote.question, context: episode.nextVote.context, options: episode.nextVote.options },

@@ -232,6 +232,7 @@ function renderRound() {
     </div>
     <div class="row interactions"><span class="muted small">Podpoř kasu:</span> ${interactions}</div>
     ${previewBox}
+    ${renderIngestBox(round)}
     <p class="muted small">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)}</p>
     <div class="row">
       <button class="ghost" id="btn-simulate">🎲 Simulovat 10 hlasů</button>
@@ -264,9 +265,77 @@ function renderRound() {
       );
     };
   });
+  bindIngestBox(el, round);
   $("#btn-simulate").onclick = () =>
     action(() => api(`/api/rounds/${round.id}/simulate`, { method: "POST", body: { count: 10 } }), "Přidáno 10 hlasů.");
   $("#btn-close").onclick = closeAndGenerate;
+}
+
+// ── Hlasy a interakce z reálného světa (krok 6) ──
+const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+let ingestSource = null;
+let ingestOpen = null; // null = výchozí (otevřeno, když už jsou data)
+
+function renderIngestBox(round) {
+  const sources = state.ingestion.sources;
+  if (!sources.length) return "";
+  ingestSource = sources.find((s) => s.id === ingestSource)?.id ?? sources.find((s) => s.kind === "social")?.id ?? sources[0].id;
+  const ext = round.external ?? [];
+  const current = ext.find((e) => e.source === ingestSource);
+  const rule = sources.find((s) => s.id === ingestSource);
+  const types = state.interactions.filter((i) => i.type !== "vote");
+  const rows = ext
+    .map(
+      (e) => `<tr><td>${esc(e.label)}</td><td>${sum(e.votes)}${Object.keys(e.votes).length ? ` <span class="muted small">(${Object.entries(e.votes).map(([k, n]) => `${esc(k)} ${n}`).join(", ")})</span>` : ""}</td>
+        <td>${Object.entries(e.interactions).map(([k, n]) => `${INTERACTION_ICON[k] ?? esc(k)} ${n}`).join(" · ") || "–"}</td><td><b>${e.points}</b></td><td>${e.batches.length}</td>
+        <td class="muted small">${new Date(e.updatedAt).toLocaleString("cs-CZ")}</td></tr>`,
+    )
+    .join("");
+  const extVotes = ext.reduce((s, e) => s + sum(e.votes), 0);
+  return `<details class="plan ingest" id="ingest-box" ${(ingestOpen ?? ext.length > 0) ? "open" : ""}>
+    <summary>🌐 Hlasy a interakce ze sítí a webu${ext.length ? ` · ${ext.length} zdrojů, ${extVotes} hlasů, ${Math.round(ext.reduce((s, e) => s + e.points, 0) * 100) / 100} b.` : ""}</summary>
+    ${rows ? `<table class="ingest-table"><thead><tr><th>Zdroj</th><th>Hlasy</th><th>Interakce</th><th>Body</th><th>Dávky</th><th>Aktualizace</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted small">Zatím žádný import. Data přijdou přes webhook, import souboru/API (CLI <code>ingest</code>) nebo je zadej ručně níže.</p>'}
+    <div class="ingest-form">
+      <label>Zdroj <select id="ingest-source">${sources.map((s) => `<option value="${esc(s.id)}" ${s.id === ingestSource ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>
+      ${round.options.map((o) => `<label title="${esc(o.label)}">Hlasy ${esc(o.id)} <input type="number" min="0" data-ingest-vote="${esc(o.id)}" value="${current?.votes[o.id] ?? 0}" /></label>`).join("")}
+      ${types.map((t) => `<label>${INTERACTION_ICON[t.type] ?? ""} ${esc(t.label)} <input type="number" min="0" data-ingest-int="${esc(t.type)}" value="${current?.interactions[t.type] ?? 0}" /></label>`).join("")}
+      <label class="check"><input type="checkbox" id="ingest-delta" /> jen přírůstek</label>
+      <button class="small" id="btn-ingest">Zapsat</button>
+    </div>
+    <p class="muted small">Zadávají se <b>součty za kolo</b> (oprava = nové součty, započte se jen rozdíl). ${rule ? `${esc(rule.label)}: body × ${rule.multiplier}, hlas váží ${rule.voteWeight}${rule.maxPointsPerRound !== null ? `, strop ${rule.maxPointsPerRound} b./kolo` : ""}.` : ""}
+      Webhook <code>POST /api/ingest/webhook</code>: ${state.ingestion.webhook ? "zapnutý" : "vypnutý (INGEST_WEBHOOK_TOKEN)"}.</p>
+  </details>`;
+}
+
+function bindIngestBox(el, round) {
+  const select = el.querySelector("#ingest-source");
+  if (!select) return;
+  el.querySelector("#ingest-box").ontoggle = (e) => (ingestOpen = e.target.open);
+  select.onchange = () => {
+    ingestSource = select.value;
+    renderRound();
+  };
+  el.querySelector("#ingest-delta").onchange = (e) => {
+    const delta = e.target.checked;
+    const cur = (round.external ?? []).find((x) => x.source === ingestSource);
+    el.querySelectorAll("[data-ingest-vote]").forEach((i) => (i.value = delta ? 0 : (cur?.votes[i.dataset.ingestVote] ?? 0)));
+    el.querySelectorAll("[data-ingest-int]").forEach((i) => (i.value = delta ? 0 : (cur?.interactions[i.dataset.ingestInt] ?? 0)));
+  };
+  el.querySelector("#btn-ingest").onclick = () => {
+    const pick = (attr) => Object.fromEntries([...el.querySelectorAll(`[data-${attr}]`)].map((i) => [i.dataset[attr === "ingest-vote" ? "ingestVote" : "ingestInt"], Number(i.value || 0)]));
+    const delta = el.querySelector("#ingest-delta").checked;
+    action(
+      () =>
+        api(`/api/rounds/${round.id}/ingest`, {
+          method: "POST",
+          body: { source: select.value, votes: pick("ingest-vote"), interactions: pick("ingest-int"), mode: delta ? "delta" : "cumulative", by: localStorage.getItem("editor") ?? "redakce" },
+        }),
+      (r) => {
+        const pts = Math.round((r.pointsDelta + r.eventPoints) * 100) / 100;
+        return `🌐 ${r.label}: ${pts > 0 ? "+" : ""}${pts} ${cur()} do kasy (${r.treasuryBalance}).${r.warnings.length ? `\n⚠ ${r.warnings.join("\n⚠ ")}` : ""}${milestoneLines(r.reachedMilestones)}`;
+      },
+    );
+  };
 }
 
 function closeAndGenerate() {
@@ -321,13 +390,16 @@ async function renderEpisode() {
       <span class="badge">~${Math.round(ep.estimatedDurationSec)} s · ${ep.scenes.length} scén</span>
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
       ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
+      ${ep.pacing ? `<span class="badge pacing-${ep.pacing.status}" title="Kontrola tempa a délky">${QUALITY_ICON[ep.pacing.status]} tempo ${ep.pacing.score}/100</span>` : ""}
       <button class="small ghost" id="btn-markdown">📄 Markdown</button>
     </div>
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
+    ${await renderPacingPanel(ep)}
     ${await renderAudioPanel(ep)}
     ${await renderVideoPanel(ep)}
     ${await renderPublishPanel(ep)}
+    ${await renderReportPanel(ep)}
     ${ep.scenes.map(renderScene).join("")}
     <h4>Navazující hlasování</h4>
     <p><b>${esc(ep.nextVote.question)}</b></p>
@@ -340,6 +412,8 @@ async function renderEpisode() {
       .join("")}</ul>` : ""}`;
   $("#btn-markdown").onclick = () => openApi(`/api/episodes/${ep.id}/markdown`);
   bindPublishPanel(el, ep);
+  bindPacingPanel(el, ep);
+  bindReportPanel(el, ep);
   const renderVideo = (preview) => {
     toast(preview ? `⚡ Renderuji rychlý náhled (${state.video.previewSeconds} s)…` : "🎬 Generuji vizuály a renderuji celé video – může to trvat několik minut…");
     action(
@@ -584,9 +658,10 @@ async function renderPublishPanel(ep) {
     const chapters = content.chapters;
     const clipRows = content.clips
       .map(
-        (c) => `<li><button class="small ghost" data-seek-video="${c.startTimeSeconds}">▶ ${tc(c.startTimeSeconds)}</button> <b>${esc(c.title)}</b> · ${c.durationSeconds.toFixed(1)} s · skóre ${c.score.toFixed(2)}
-          ${c.quote && !c.title.includes(c.quote.text) ? `<br /><span class="muted small">„${esc(c.quote.text)}“ – ${esc(c.quote.speaker)}</span>` : ""}${c.reasons.length ? `<br /><span class="muted small">${c.reasons.map(esc).join(" · ")}</span>` : ""}
-          ${c.file ? ` · <a href="${media(c.file)}" target="_blank">MP4</a>` : ""}</li>`,
+        (c) => `<li><span class="badge clip-${esc(c.kind)}">${CLIP_KIND[c.kind] ?? esc(c.kind)}</span> <button class="small ghost" data-seek-video="${c.startTimeSeconds}">▶ ${tc(c.startTimeSeconds)}</button> <b>${esc(c.title)}</b> · ${c.durationSeconds.toFixed(1)} s · skóre ${c.score.toFixed(2)}
+          ${c.file ? ` · <a href="${media(c.file)}" target="_blank">16:9</a>` : ""}${c.files?.vertical ? ` · <a href="${media(c.files.vertical)}" target="_blank">9:16</a>` : ""}${c.files?.srt ? ` · <a href="${media(c.files.srt)}" target="_blank">titulky</a>` : ""}
+          <br /><span class="small">🪝 <b>${esc(c.hook)}</b> — ${esc(c.caption)} <span class="muted">${c.hashtags.map(esc).join(" ")}</span></span>
+          ${c.quote && !c.title.includes(c.quote.text) ? `<br /><span class="muted small">„${esc(c.quote.text)}“ – ${esc(c.quote.speaker)}</span>` : ""}${c.reasons.length ? `<br /><span class="muted small">${c.reasons.map(esc).join(" · ")}</span>` : ""}</li>`,
       )
       .join("");
     const quality = pkg
@@ -605,7 +680,7 @@ async function renderPublishPanel(ep) {
       </div>
       <h5>⏱ Kapitoly${chapters.valid ? "" : ' <span class="warning small">(YouTube je nezobrazí – potřebuje ≥ 3 kapitoly po ≥ 10 s)</span>'}</h5>
       <ol class="chapters">${chapters.chapters.map((c) => `<li><button class="small ghost" data-seek-video="${c.startTimeSeconds}">${esc(c.timestamp)}</button> ${esc(c.title)} <span class="muted small">${c.durationSeconds.toFixed(0)} s</span></li>`).join("")}</ol>
-      <h5>✂ Klipy (Shorts / Reels)</h5>
+      <h5>✂ Klipy (Shorts / Reels / TikTok) ${ep.video?.full ? `<button class="small ghost" id="btn-clips">✂ ${content.clips.some((c) => c.file) ? "Vyříznout znovu" : "Vyříznout klipy"}</button>` : '<span class="muted small">– vyříznou se z celého videa</span>'}</h5>
       <ul class="clips">${clipRows || '<li class="muted">Žádný vhodný úsek.</li>'}</ul>
       ${quality}
       <details class="plan"><summary>📝 Popis videa (${m.description.length}/5000 znaků)</summary><pre class="desc">${esc(m.description)}</pre></details>
@@ -630,6 +705,10 @@ function bindPublishPanel(el, ep) {
     if (b) b.onclick = fn;
   };
   on("#btn-pub-run", () => runPipeline({ episodeId: ep.id }));
+  on("#btn-clips", () => {
+    toast("✂ Stříhám klipy 16:9 a 9:16…");
+    action(() => api(`/api/episodes/${ep.id}/clips`, { method: "POST", body: { force: true } }), (r) => `✂ ${r.clips.length} klipů hotovo${r.warnings.length ? ` (⚠ ${r.warnings.join("; ")})` : ""}.`);
+  });
   on("#btn-pub-package", () => {
     toast("📦 Připravuji balíček: metadata, kapitoly, klipy, náhledový obrázek, kontrola kvality…");
     action(
@@ -670,6 +749,81 @@ function bindPublishPanel(el, ep) {
       video.play().catch(() => {});
     };
   });
+}
+
+const CLIP_KIND = { humor: "😂 humor", twist: "🔄 zvrat", vote: "🗳 výzva" };
+const SEVERITY = { error: "❌", warn: "⚠️", info: "·" };
+
+/** Kontrola tempa a délky: cíl ~8 min, statická místa, dlouhé repliky, monology. */
+async function renderPacingPanel(ep) {
+  const r = await api(`/api/episodes/${ep.id}/pacing?cached=1`).catch(() => null);
+  if (!r) return "";
+  const s = r.stats;
+  const pct = Math.round(s.ratio * 100);
+  const shown = r.issues.filter((i) => i.severity !== "info");
+  const fixable = r.issues.some((i) => i.autoFixable);
+  return `<div class="audio-panel pacing-panel" id="pacing-panel">
+    <div class="audio-head"><h4>⏱ Tempo a délka</h4>
+      <span class="badge pacing-${r.status}">${QUALITY_ICON[r.status]} ${r.status.toUpperCase()} · ${r.score}/100</span>
+      <span class="badge">${r.measured ? "změřeno z audia" : "odhad z textu"}</span>
+      <button class="small ghost" id="btn-pacing-check">🔍 Zkontrolovat</button>
+      ${fixable ? `<button class="small" id="btn-pacing-fix" title="Rozdělí dlouhé repliky a záběry na kratší se změnou výrazu/pozice${ep.audio ? " – zahodí audio a video" : ""}">✂ Rozdělit dlouhé repliky</button>` : ""}
+    </div>
+    <div class="duration-bar ${pct > 100 + r.settings.tolerance * 100 || pct < 100 - r.settings.tolerance * 100 ? "off" : ""}"><span style="width:${Math.min(100, pct)}%"></span></div>
+    <p class="small">${tc(s.totalSec)} / cíl ${tc(s.targetSec)} (${pct} %) · ${s.scenes} scén · ${s.shots} záběrů (Ø ${s.avgShotSec.toFixed(1)} s) · ${s.lines} replik ·
+      ${s.changesPerMinute} změn obrazu/min · nejdelší statické místo ${s.longestStaticSec.toFixed(1)} s · řeč ${Math.round(s.speechShare * 100)} %</p>
+    ${shown.length ? `<details class="plan" ${r.status === "pass" ? "" : "open"}><summary>${shown.length} nálezů</summary><ul class="quality">${shown
+      .map((i) => `<li>${SEVERITY[i.severity]} ${i.at !== null ? `<span class="timecode">${tc(i.at)}</span> ` : ""}${esc(i.message)}<br /><span class="muted small">➜ ${esc(i.suggestion)}${i.autoFixable ? " (opraví „Rozdělit“)" : ""}</span></li>`)
+      .join("")}</ul></details>` : '<p class="muted small">Bez výhrad – díl drží délku i tempo.</p>'}
+  </div>`;
+}
+
+function bindPacingPanel(el, ep) {
+  const check = el.querySelector("#btn-pacing-check");
+  if (check) check.onclick = () => action(() => api(`/api/episodes/${ep.id}/pacing`), (r) => `⏱ Tempo ${r.status.toUpperCase()} · ${r.score}/100 · ${tc(r.stats.totalSec)}`);
+  const fix = el.querySelector("#btn-pacing-fix");
+  if (fix)
+    fix.onclick = () => {
+      if (ep.audio && !confirm("Rozdělení změní záběry – audio a video se zahodí a vytvoří znovu. Pokračovat?")) return;
+      action(() => api(`/api/episodes/${ep.id}/pacing/fix`, { method: "POST" }), (r) => `✂ Tempo ${r.before.score} → ${r.after.score}/100 · ${r.changes.length} úprav${r.resetProduction ? " · audio/video se vytvoří znovu" : ""}`);
+    };
+}
+
+/** Přehled dílu: náklady (odhad × skutečnost), časy kroků, hlasování a milníky. */
+async function renderReportPanel(ep) {
+  const r = await api(`/api/episodes/${ep.id}/report`).catch(() => null);
+  if (!r) return "";
+  const money = (n) => (n === null ? "?" : `${n.toFixed(n !== 0 && Math.abs(n) < 0.1 ? 4 : 2)} ${esc(r.currency)}`);
+  const qty = (a, unit) => (a ? `${a.quantity.toLocaleString("cs-CZ")} ${esc(unit)} · ${money(a.cost)}` : "–");
+  const secs = (x) => (x === null ? "–" : x >= 90 ? `${Math.floor(x / 60)} min ${Math.round(x % 60)} s` : `${x.toFixed(1)} s`);
+  const STEP_STATUS = { done: "hotovo", failed: "selhalo", running: "běží", pending: "čeká" };
+  const STEP = { close_voting: "Uzavření kola", script: "Scénář", audio: "Audio", video: "Video", package: "Balíček", approval: "Schválení", publish: "Publikace" };
+  const votes = r.voting
+    .map(
+      (v) => `<li><b>${v.role === "basis" ? "Kolo dílu" : "Navazující kolo"}</b> <code>${esc(v.id)}</code> · ${v.directVotes} hlasů z aplikace + ${v.externalVotes} ze sítí · ${v.points} b.
+        ${v.result ? ` · vítěz <b>${esc(v.result.winnerOptionId)}</b> (${v.result.outcome === "funded" ? "splněno" : "nouzově"})` : ""}
+        ${v.external.length ? `<br /><span class="muted small">${v.external.map((e) => `${esc(e.label)}: ${e.votes} hlasů, ${e.points} b.`).join(" · ")}</span>` : ""}</li>`,
+    )
+    .join("");
+  return `<details class="plan report-panel" id="report-panel"><summary>📊 Přehled dílu: náklady ${money(r.costs.actualTotal)} (odhad ${money(r.costs.estimatedTotal)}) · práce ${secs(r.timing.workSec)}</summary>
+    <table class="report-table"><thead><tr><th>Položka</th><th>Poskytovatel</th><th>Odhad</th><th>Skutečnost</th></tr></thead><tbody>
+      ${r.costs.lines.map((l) => `<tr title="${esc(l.note)}"><td>${esc(l.label)}</td><td>${esc(l.provider)}</td><td>${qty(l.estimated, l.unit)}</td><td>${qty(l.actual, l.unit)}</td></tr>`).join("")}
+    </tbody></table>
+    <table class="report-table"><thead><tr><th>Krok</th><th>Stav</th><th>Pokusy</th><th>Čas</th></tr></thead><tbody>
+      ${r.steps.map((s) => `<tr><td>${STEP[s.step] ?? esc(s.step)}</td><td>${STEP_ICON[s.status] ?? ""} ${STEP_STATUS[s.status] ?? esc(s.status)}</td><td>${s.attempts}</td><td>${secs(s.totalSec)}</td></tr>`).join("")}
+    </tbody></table>
+    <h5>🗳 Hlasování a milníky</h5><ul>${votes}</ul>
+    <p class="small">Kasa ${r.treasury.balance} ${esc(r.treasury.currency)}${r.treasury.milestonesReached.length ? ` · 🏆 ${r.treasury.milestonesReached.map((m) => esc(m.title)).join(", ")}` : ""}${r.treasury.nextMilestone ? ` · další: ${esc(r.treasury.nextMilestone.title)} (chybí ${r.treasury.nextMilestone.missing})` : ""}</p>
+    ${r.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("")}
+    <div class="row"><button class="small ghost" id="btn-report-md">📄 Report (Markdown)</button><button class="small ghost" id="btn-report-save">💾 Uložit report</button></div>
+  </details>`;
+}
+
+function bindReportPanel(el, ep) {
+  const md = el.querySelector("#btn-report-md");
+  if (md) md.onclick = () => openApi(`/api/episodes/${ep.id}/report?format=md`);
+  const save = el.querySelector("#btn-report-save");
+  if (save) save.onclick = () => action(() => api(`/api/episodes/${ep.id}/report`, { method: "POST" }), () => `💾 Uloženo: episodes/${ep.id}/report.json + report.md`);
 }
 
 function renderScene(scene) {
@@ -734,7 +888,7 @@ $("#btn-reset").onclick = () => {
 setInterval(renderCountdown, 1000);
 // Průběžné výsledky: obnova stavu každých 15 s (když uživatel zrovna nepíše).
 setInterval(() => {
-  if (document.activeElement?.tagName !== "INPUT") refresh().catch(() => {});
+  if (!["INPUT", "SELECT"].includes(document.activeElement?.tagName)) refresh().catch(() => {});
 }, 15000);
 
 refresh().catch((err) => toast(err.message, true));

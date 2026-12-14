@@ -991,6 +991,108 @@
           "type": "null"
         }
       ]
+    },
+    "pacing": {
+      "description": "Kontrola tempa a délky (krok 6)",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "checkedAt": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "warn",
+                "fail"
+              ]
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "measured": {
+              "type": "boolean",
+              "description": "true = změřeno z audia, false = odhad z textu replik"
+            },
+            "estimatedSec": {
+              "type": "number"
+            },
+            "targetSec": {
+              "type": "number"
+            },
+            "issues": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "warn": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "info": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "error",
+                "warn",
+                "info"
+              ]
+            },
+            "autoSplit": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "lines": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Kolik replik bylo rozděleno"
+                    },
+                    "shots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Kolik záběrů přibylo"
+                    }
+                  },
+                  "required": [
+                    "lines",
+                    "shots"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "checkedAt",
+            "status",
+            "score",
+            "measured",
+            "estimatedSec",
+            "targetSec",
+            "issues",
+            "autoSplit"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

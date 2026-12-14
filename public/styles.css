@@ -40,7 +40,7 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid va
 button.gold { background: var(--gold); }
 button.small { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
 button.active { outline: 2px solid var(--accent); }
-input {
+input, select {
   background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
   padding: 0.45rem 0.6rem; font: inherit;
 }
@@ -166,3 +166,23 @@ button.danger { background: var(--danger); color: #fff; }
 pre.desc { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.85rem; max-height: 22rem; overflow: auto; }
 code { background: var(--panel-2); padding: 0 0.3rem; border-radius: 4px; }
 .pub-grid.no-thumb { grid-template-columns: 1fr; }
+
+/* ── krok 6: tempo, klipy, import, report ── */
+.pacing-pass { background: rgba(6, 214, 160, 0.16); color: var(--ok); }
+.pacing-warn { background: rgba(244, 197, 66, 0.16); color: var(--gold); }
+.pacing-fail { background: rgba(239, 71, 111, 0.16); color: var(--danger); }
+.duration-bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+.duration-bar span { display: block; height: 100%; background: var(--ok); }
+.duration-bar.off span { background: var(--gold); }
+.ingest { margin: 10px 0; }
+.ingest summary, .report-panel summary { cursor: pointer; font-weight: 600; }
+.ingest-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0; }
+.ingest-form label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; color: var(--muted); }
+.ingest-form label.check { flex-direction: row; align-items: center; gap: 4px; }
+.ingest-form input[type="number"] { width: 78px; }
+.ingest-table, .report-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.ingest-table th, .ingest-table td, .report-table th, .report-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.ingest-table th, .report-table th { color: var(--muted); font-weight: 500; }
+.clip-humor { background: rgba(76, 201, 240, 0.18); }
+.clip-twist { background: rgba(239, 71, 111, 0.18); }
+.clip-vote { background: rgba(244, 197, 66, 0.2); }

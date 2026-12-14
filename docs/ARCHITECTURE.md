@@ -161,6 +161,39 @@ stav dílu = state.ts › deriveStage(facts)       ← nikdy se neukládá „na
 | `publication` | `{publisher, dryRun, at, packageFingerprint, url, externalId, receiptPath, note}` |
 | `history[]` | události `started/done/failed/approved/rejected/published` s `trigger` (max. 200) |
 
+## Kvalita dílu, klipy, import hlasů a přehled (krok 6)
+
+```
+closeRoundAndGenerate → assembleEpisode → prepareScriptPacing         pipeline/pacing-pipeline.ts
+                                            autoSplitEpisode (pacing/split.ts) – čistá funkce
+                                            analyzePacing → episode.pacing (souhrn) – v téže transakci
+generateEpisodeAudio:  analyzePacing (odhad) → pacing-report.json → enforce=block && fail → 422 pacing_failed
+                       … TTS, časová osa …  → analyzePacing (změřeno) → episode.pacing.measured = true
+preparePublicationPackage → planClips → renderEpisodeClips (episodes/<id>/clips)   clips/select.ts, clips/render.ts
+                          → (app) writeEpisodeReport                                 pipeline/report-pipeline.ts
+VotesIngestionProvider.collect() (mimo zámek) → ingestBatch (pod zámkem)            ingestion/engine.ts
+```
+
+- **Odhad času** (`pacing/estimate.ts › episodeTimeline`): stejná pravidla jako zvukové studio – znaky/s
+  (`charsPerSecond`, mock TTS má stejnou hodnotu), rychlost hlasu postavy, pauzy mezi replikami, náběh a dojezd
+  záběru, minimum záběru, úvod a výzva vypravěče. Má-li díl audio, použijí se změřené časy.
+- **Statické místo** = úsek bez „změny obrazu“: začátek scény, nový záběr s jiným typem nebo obsazením, změna
+  mluvčího, úvodní/závěrečná tabule. `visualChanges()` vrací časy změn, nejdelší mezera = `longestStaticSec`.
+- **Skóre** = 100 − penalizace (chyba 20, varování 6, info 1; jeden typ nálezu max. 30).
+- **Auto-split** dělí text po větách → klauzích → slovech (`splitText`), skupiny replik po ≤ `maxShotSec`
+  a ≤ `maxLinesPerShot`; kusy střídají typ záběru, zrcadlí pořadí postav a posluchači dostanou reakci
+  (`expressionForEmotion` v renderu vybere jiný výraz). Díl s audiem nedělí (`--fix` audio/video zahodí).
+- **Klipy:** skóre záběrů pro humor (pointa, výměna replik, komické postavy, gag) a zvrat (peníze, rozhodnutí,
+  silné emoce, druhá půlka); okno se rozšiřuje o sousední záběry do `minSec`–`maxSec`, bez překryvu, přednostně
+  různé scény. Výzva = konec dílu (od začátku poslední scény, max. `maxSec`). Otisk (`clipsFingerprint`)
+  z videa, výběru a nastavení – stejný otisk a existující soubory = žádný nový střih. 9:16 se dělá z 16:9 klipu.
+- **Import:** `normalizeBatches` převede formáty na `IngestionBatch`; `ingestBatch` (1) události přes
+  `castVote`/`recordInteraction` (idempotence `requestId`), (2) souhrny: rozdíl proti `round.external[zdroj]`
+  × body × `multiplier`, strop `maxPointsPerRound`, záporná oprava ≤ dosud přinesené body (ledger `adjustment`),
+  příspěvky `ext.<zdroj>`, milníky; `tallyVotes` přičte `round.external[].votes × voteWeight`.
+- **Report** (`reporting/episode-report.ts`) je čistá funkce nad dílem, světem, během, koly, manifestem audia,
+  reportem tempa a klipy; `stepTimings` páruje `started → done/failed` z `PipelineRun.history`.
+
 ## Datové modely
 
 Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
@@ -204,6 +237,7 @@ Vypravěč: `world.series.narrator {name, voice}`.
 | `status` | `open` → `closed` (vyhodnoceno, díl vznikl ve stejné transakci) |
 | `result` | `RoundEvaluation`: `{winnerOptionId, method: majority\|tie_break\|quorum_default, tally[], roundPoints, pointsByType, outcome: funded\|fallback, cost, balanceBefore, shortfall, spent, balanceAfter, applied, unlockedMilestoneIds, note}` |
 | `episodeId`, `nextRoundId` | díl, který z kola vznikl, a navazující kolo |
+| `external[]` | krok 6: `{source, label, votes: {A: n}, interactions: {like: n}, voteWeight, points, batches[{batchId, at, mode, provider, pointsDelta, votesDelta, note}], updatedAt}` – poslední součty ze zdroje |
 
 Fanoušci (`voters.json`): `{id, displayName, points, votesCast, joinedAt, followedAt}`.
 
@@ -236,6 +270,8 @@ EpisodeScript
 ├─ qa {warnings[]}                         ← co opravilo assembleEpisode
 ├─ production {status, steps[]}            ← výsledky postprodukčních fází
 ├─ audio {provider, silent, totalDurationSeconds, targetDurationSeconds, lines, narration[], manifestPath, …} | null
+├─ pacing {checkedAt, status: pass|warn|fail, score, measured, estimatedSec, targetSec,
+│          issues {error, warn, info}, autoSplit {lines, shots} | null} | null   ← krok 6
 └─ video {planPath, segments, states, subtitles, boards, assets{library, generated, placeholder},
           subtitlesPath, subtitlesVttPath, storyboard[], warnings[],
           full | preview: {path, renderer, width, height, fps, fromSeconds, durationSeconds, sizeBytes, elapsedSeconds}} | null
@@ -252,6 +288,10 @@ sestaví `assembleEpisode`, která navíc:
 - znormalizuje klíče příznaků (`„Nový Brankář!“` → `novy_brankar`).
 
 ## Jak rozšiřovat
+
+**Nový zdroj hlasů (API sítě):** třída implementující `VotesIngestionProvider` (`src/ingestion/types.ts`) –
+`collect()` vrací `IngestionBatch[]` (např. součty z YouTube Analytics) – plus zdroj v `config/production.json ›
+ingestion.sources` (váhy, strop). Přepočet na body, idempotence a kasa jsou společné (`app.ingest(provider)`).
 
 **Další TTS služba:** třída implementující `TTSProvider` (`src/audio/tts-provider.ts`) – vrací WAV
 pro jednu repliku – a volba v `createTTSProvider` (`src/audio/index.ts`).

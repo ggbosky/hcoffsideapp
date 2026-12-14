@@ -19,11 +19,15 @@
   },
   "clips": {
     "count": 3,
-    "minSec": 8,
-    "maxSec": 45,
+    "minSec": 20,
+    "maxSec": 60,
     "padBeforeSec": 0.3,
     "padAfterSec": 0.6,
-    "render": true
+    "kinds": ["humor", "twist", "vote"],
+    "render": true,
+    "vertical": { "enabled": true, "width": 1080, "height": 1920 },
+    "captionMaxChars": 220,
+    "hashtags": ["#HCOffside", "#hokej", "#shorts"]
   },
   "thumbnail": {
     "width": 1280,

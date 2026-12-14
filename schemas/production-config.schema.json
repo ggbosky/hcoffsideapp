@@ -1,0 +1,357 @@
+{
+  "$id": "production-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "pacing": {
+      "type": "object",
+      "properties": {
+        "targetSec": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Odchylka od cíle, kterou ještě tolerujeme bez varování (0,15 = ±15 %)"
+        },
+        "hardTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5,
+          "description": "Odchylka, nad kterou je to chyba (0,5 = méně než 50 % nebo víc než 150 % cíle)"
+        },
+        "charsPerSecond": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Odhad rychlosti řeči pro díl bez audia (znaky za sekundu)"
+        },
+        "maxLineSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Replika delší než tolik sekund = varování"
+        },
+        "maxLineWords": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Replika s víc slovy = varování"
+        },
+        "maxStaticSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Nejdelší úsek bez změny v obraze (střih, jiný mluvčí, nová scéna)"
+        },
+        "maxShotSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Záběr delší než tolik sekund = tip na rozdělení"
+        },
+        "maxSceneSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Scéna delší než tolik sekund = varování (chybí změna lokace / děje)"
+        },
+        "minScenes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Minimální počet scén plného dílu"
+        },
+        "maxMonologueLines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Kolik replik po sobě smí mít jedna postava"
+        },
+        "minActionChars": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Popis akce kratší než tolik znaků = tip (obraz nemá co ukazovat)"
+        },
+        "enforce": {
+          "type": "string",
+          "enum": [
+            "warn",
+            "block"
+          ],
+          "description": "block = díl s chybou tempa se nenamluví (krok audio selže)"
+        },
+        "autoSplit": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Po vygenerování scénáře automaticky rozdělit dlouhé repliky a záběry"
+            },
+            "maxLineSec": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Delší repliky se rozdělí na kratší (podle vět, čárek, slov)"
+            },
+            "maxShotSec": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Delší záběry s dialogem se rozdělí na víc záběrů se změnou úhlu/výrazu"
+            },
+            "maxLinesPerShot": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Nejvíc replik v jednom záběru"
+            }
+          },
+          "required": [
+            "enabled",
+            "maxLineSec",
+            "maxShotSec",
+            "maxLinesPerShot"
+          ]
+        }
+      },
+      "required": [
+        "targetSec",
+        "tolerance",
+        "hardTolerance",
+        "charsPerSecond",
+        "maxLineSec",
+        "maxLineWords",
+        "maxStaticSec",
+        "maxShotSec",
+        "maxSceneSec",
+        "minScenes",
+        "maxMonologueLines",
+        "minActionChars",
+        "enforce",
+        "autoSplit"
+      ]
+    },
+    "ingestion": {
+      "type": "object",
+      "properties": {
+        "allowUnknownSources": {
+          "type": "boolean",
+          "description": "Přijmout i zdroj, který není v seznamu (s výchozími vahami)"
+        },
+        "defaultSource": {
+          "type": "string",
+          "description": "Zdroj, když ho dávka neuvádí"
+        },
+        "sources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "web",
+                  "social",
+                  "manual"
+                ],
+                "description": "web = vlastní web/API, social = síť (souhrnná čísla), manual = ruční zadání"
+              },
+              "multiplier": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "Násobek bodů z economy.json (0,5 = like ze sítě má poloviční váhu)"
+              },
+              "voteWeight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "Váha jednoho externího hlasu v hlasování (vnitřní hlas má váhu 1 + posílení)"
+              },
+              "maxPointsPerRound": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Strop bodů do kasy z tohoto zdroje za kolo; null = bez stropu"
+              }
+            },
+            "required": [
+              "label",
+              "kind",
+              "multiplier",
+              "voteWeight",
+              "maxPointsPerRound"
+            ]
+          }
+        },
+        "http": {
+          "type": "object",
+          "properties": {
+            "timeoutSec": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 120
+            }
+          },
+          "required": [
+            "timeoutSec"
+          ]
+        }
+      },
+      "required": [
+        "allowUnknownSources",
+        "defaultSource",
+        "sources",
+        "http"
+      ]
+    },
+    "costs": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "claude": {
+          "type": "object",
+          "properties": {
+            "prices": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "inputPerMTok": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "outputPerMTok": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "inputPerMTok",
+                  "outputPerMTok"
+                ]
+              },
+              "description": "Cena za milion tokenů podle modelu"
+            },
+            "estimate": {
+              "type": "object",
+              "properties": {
+                "inputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Odhad vstupních tokenů na díl (prompt: bible, postavy, kronika)"
+                },
+                "outputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Odhad výstupních tokenů na díl (scénář ~8 min)"
+                }
+              },
+              "required": [
+                "inputTokens",
+                "outputTokens"
+              ]
+            }
+          },
+          "required": [
+            "prices",
+            "estimate"
+          ]
+        },
+        "tts": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "perThousandChars": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "perThousandChars"
+            ]
+          },
+          "description": "Cena za 1000 znaků podle TTS poskytovatele (mock = 0)"
+        },
+        "images": {
+          "type": "object",
+          "properties": {
+            "perImage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "perImage"
+          ],
+          "description": "Cena za vygenerovaný obrázek (gpt-image); knihovna a zástupné obrázky = 0"
+        },
+        "render": {
+          "type": "object",
+          "properties": {
+            "perMinute": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Cena minuty renderu (CPU runneru); lokálně 0"
+            },
+            "estimateSecPerVideoSec": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Odhad: kolik sekund renderu na 1 s videa"
+            }
+          },
+          "required": [
+            "perMinute",
+            "estimateSecPerVideoSec"
+          ]
+        }
+      },
+      "required": [
+        "currency",
+        "claude",
+        "tts",
+        "images",
+        "render"
+      ]
+    }
+  },
+  "required": [
+    "pacing",
+    "ingestion",
+    "costs"
+  ]
+}

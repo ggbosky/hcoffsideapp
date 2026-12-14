@@ -147,6 +147,20 @@ export const EpisodeVideoSchema = z.object({
   warnings: z.array(z.string()),
 });
 
+/** Souhrn kontroly tempa a délky (krok 6) – plný report je v episodes/<id>/pacing-report.json. */
+export const PacingSummarySchema = z.object({
+  checkedAt: z.string(),
+  status: z.enum(["pass", "warn", "fail"]),
+  score: z.number().min(0).max(100),
+  measured: z.boolean().describe("true = změřeno z audia, false = odhad z textu replik"),
+  estimatedSec: z.number(),
+  targetSec: z.number(),
+  issues: z.object({ error: z.number().int(), warn: z.number().int(), info: z.number().int() }),
+  autoSplit: z
+    .object({ lines: z.number().int().describe("Kolik replik bylo rozděleno"), shots: z.number().int().describe("Kolik záběrů přibylo") })
+    .nullable(),
+});
+
 export const EpisodeScriptSchema = z.object({
   id: z.string(),
   episodeNumber: z.number().int().min(1),
@@ -179,6 +193,7 @@ export const EpisodeScriptSchema = z.object({
   production: ProductionStateSchema,
   audio: EpisodeAudioSchema.nullable().default(null).describe("Výsledek zvukového studia (null = audio zatím nevzniklo)"),
   video: EpisodeVideoSchema.nullable().default(null).describe("Vizuály a render videa (null = zatím nevzniklo)"),
+  pacing: PacingSummarySchema.nullable().optional().describe("Kontrola tempa a délky (krok 6)"),
 });
 
 export type ShotType = z.infer<typeof ShotTypeSchema>;
@@ -188,6 +203,7 @@ export type Shot = z.infer<typeof ShotSchema>;
 export type Scene = z.infer<typeof SceneSchema>;
 export type GeneratedBy = z.infer<typeof GeneratedBySchema>;
 export type ProductionStep = z.infer<typeof ProductionStepSchema>;
+export type PacingSummary = z.infer<typeof PacingSummarySchema>;
 export type EpisodeScript = z.infer<typeof EpisodeScriptSchema>;
 export type EpisodeAudio = z.infer<typeof EpisodeAudioSchema>;
 export type NarrationSegment = z.infer<typeof NarrationSegmentSchema>;
