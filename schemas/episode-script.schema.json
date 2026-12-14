@@ -532,7 +532,9 @@
                   "audio",
                   "visual",
                   "render",
+                  "qa_video",
                   "package",
+                  "qa_package",
                   "publish"
                 ]
               },
@@ -1087,6 +1089,183 @@
             "targetSec",
             "issues",
             "autoSplit"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "qualityGate": {
+      "description": "Kontrola kvality výstupů před dalším krokem (krok 7)",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "video": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "video",
+                        "package"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pass",
+                        "warn",
+                        "fail"
+                      ]
+                    },
+                    "checkedAt": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "enforce": {
+                      "type": "string",
+                      "enum": [
+                        "off",
+                        "warn",
+                        "block"
+                      ]
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pass",
+                              "warn",
+                              "fail"
+                            ]
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "status",
+                          "detail"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "stage",
+                    "status",
+                    "checkedAt",
+                    "subject",
+                    "enforce",
+                    "checks"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "package": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "video",
+                        "package"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pass",
+                        "warn",
+                        "fail"
+                      ]
+                    },
+                    "checkedAt": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "enforce": {
+                      "type": "string",
+                      "enum": [
+                        "off",
+                        "warn",
+                        "block"
+                      ]
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pass",
+                              "warn",
+                              "fail"
+                            ]
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "status",
+                          "detail"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "stage",
+                    "status",
+                    "checkedAt",
+                    "subject",
+                    "enforce",
+                    "checks"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "video",
+            "package"
           ]
         },
         {

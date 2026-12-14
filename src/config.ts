@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
+import { resolveEnvironment, type ResolvedEnvironment } from "./environment";
+import { loadOperationsConfig, type OperationsConfig } from "./operations-config";
 import { loadProductionConfig, type ProductionConfig } from "./production-config";
 import { loadPublishConfig, type PublishConfig } from "./publisher/config";
 import { loadVisualConfig, type VisualConfig } from "./visual/config";
@@ -13,6 +15,8 @@ export type GeneratorMode = "auto" | "claude" | "template";
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
 export interface AppConfig {
+  /** Prostředí běhu (APP_ENV): dev | test | staging | prod – vlastní data, výstupy a pravidla. */
+  environment: ResolvedEnvironment;
   port: number;
   dataDir: string;
   seedDir: string;
@@ -67,6 +71,8 @@ export interface AppConfig {
   };
   /** Ladění produkce (krok 6): tempo a délka, zdroje hlasů, ceník – config/production.json. */
   production: ProductionConfig;
+  /** Provoz a odolnost (krok 7): rozpočet, zálohy, kontrola kvality – config/operations.json. */
+  operations: OperationsConfig;
   ingest: {
     /** Sdílený klíč pro POST /api/ingest/webhook (hlavička X-Ingest-Token); null = webhook vypnutý. */
     webhookToken: string | null;
@@ -108,7 +114,10 @@ function oneOf<T extends string>(env: Env, key: string, allowed: readonly T[], f
 }
 
 export function loadConfig(env: Env = process.env): AppConfig {
-  const dataDir = path.resolve(env.DATA_DIR ?? "./data/runtime");
+  const operations = loadOperationsConfig(path.resolve(env.OPERATIONS_CONFIG ?? "./config/operations.json"));
+  const environment = resolveEnvironment(env.APP_ENV, operations.environments);
+  applyOperationsOverrides(env, operations, environment.budgetScale);
+  const dataDir = path.resolve(env.DATA_DIR?.trim() || environment.dataDir);
   const visual = loadVisualConfig(path.resolve(env.VISUAL_CONFIG ?? "./config/visual.json"));
   // VIDEO_QUALITY=draft: rychlý render v malém rozlišení (CI smoke test, kontrola střihu) – stejná délka a časování.
   if (oneOf(env, "VIDEO_QUALITY", ["full", "draft"] as const, "full") === "draft") {
@@ -117,12 +126,32 @@ export function loadConfig(env: Env = process.env): AppConfig {
   const production = loadProductionConfig(path.resolve(env.PRODUCTION_CONFIG ?? "./config/production.json"));
   const enforce = oneOf(env, "PACING_ENFORCE", ["", "warn", "block"] as const, "");
   if (enforce) production.pacing.enforce = enforce;
+
+  // Prostředí bez placených API (test): vždy offline režim, i když jsou v .env klíče.
+  let scriptGenerator = oneOf(env, "SCRIPT_GENERATOR", ["auto", "claude", "template"] as const, "auto");
+  let ttsProvider = oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "mock"] as const, "auto");
+  let imageProvider = oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai"] as const, "auto");
+  if (!environment.paidApis) {
+    if (scriptGenerator !== "template") environment.notes.push(`scénář: šablona místo ${scriptGenerator}`);
+    if (ttsProvider !== "mock") environment.notes.push(`hlasy: mock místo ${ttsProvider}`);
+    if (imageProvider !== "local") environment.notes.push(`obrázky: knihovna místo ${imageProvider}`);
+    scriptGenerator = "template";
+    ttsProvider = "mock";
+    imageProvider = "local";
+  }
+  const dryRun = bool(env, "DRY_RUN", true);
+  if (!dryRun && !environment.allowLivePublish) {
+    throw new Error(
+      `Živá publikace (DRY_RUN=false) není v prostředí „${environment.name}“ povolená – jen tam, kde má profil allowLivePublish (výchozí prod: APP_ENV=prod).`,
+    );
+  }
   return {
+    environment,
     port: int(env, "PORT", 3000),
     dataDir,
     seedDir: path.resolve(env.SEED_DIR ?? "./data/seed"),
-    outputDir: path.resolve(env.OUTPUT_DIR ?? path.join(dataDir, "output")),
-    scriptGenerator: oneOf(env, "SCRIPT_GENERATOR", ["auto", "claude", "template"] as const, "auto"),
+    outputDir: path.resolve(env.OUTPUT_DIR?.trim() || path.join(dataDir, "output")),
+    scriptGenerator,
     fallbackOnError: (env.SCRIPT_FALLBACK_ON_ERROR ?? "true").toLowerCase() !== "false",
     claude: {
       model: env.CLAUDE_MODEL?.trim() || "claude-opus-5-5",
@@ -134,12 +163,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     autoCloseCheckSec: int(env, "AUTO_CLOSE_CHECK_SEC", 60),
     audio: loadAudioConfig(path.resolve(env.AUDIO_CONFIG ?? "./config/audio.json")),
     tts: {
-      provider: oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "mock"] as const, "auto"),
+      provider: ttsProvider,
       elevenLabsApiKey: env.ELEVENLABS_API_KEY?.trim() || null,
     },
     visual,
     images: {
-      provider: oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai"] as const, "auto"),
+      provider: imageProvider,
       openAiApiKey: env.OPENAI_API_KEY?.trim() || null,
       assetsDir: path.resolve(env.VISUAL_ASSETS_DIR ?? visual.assets.dir),
     },
@@ -148,7 +177,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
       jobs: env.FFMPEG_JOBS?.trim() ? Math.max(1, Number.parseInt(env.FFMPEG_JOBS, 10) || 1) : null,
     },
     publish: {
-      dryRun: bool(env, "DRY_RUN", true),
+      dryRun,
       target: oneOf(env, "PUBLISHER", ["youtube"] as const, "youtube"),
       settings: loadPublishConfig(path.resolve(env.PUBLISH_CONFIG ?? "./config/publish.json")),
       youtube: {
@@ -158,10 +187,43 @@ export function loadConfig(env: Env = process.env): AppConfig {
       },
     },
     production,
+    operations,
     ingest: { webhookToken: env.INGEST_WEBHOOK_TOKEN?.trim() || null },
     automation: {
       autoRunSec: int(env, "PIPELINE_AUTORUN_SEC", 0),
       trigger: env.PIPELINE_TRIGGER?.trim() || (env.GITHUB_ACTIONS === "true" ? "ci" : null),
     },
   };
+}
+
+/**
+ * Proměnné prostředí nad config/operations.json: BUDGET_MODE, BUDGET_EPISODE_USD, BUDGET_DAILY_USD,
+ * QUALITY_GATE, SNAPSHOTS. Stropy z konfigurace se nejdřív vynásobí `budgetScale` profilu prostředí;
+ * hodnoty z proměnných se už nenásobí (platí přesně, jak jsou zadané).
+ */
+function applyOperationsOverrides(env: Env, ops: OperationsConfig, scale: number): void {
+  const b = ops.budget;
+  if (scale !== 1) {
+    for (const group of [b.perEpisode, b.daily]) {
+      for (const key of Object.keys(group) as (keyof typeof group)[]) {
+        const v = group[key];
+        if (v !== null) group[key] = Math.round(v * scale * 10_000) / 10_000;
+      }
+    }
+  }
+  b.mode = oneOf(env, "BUDGET_MODE", ["off", "fallback", "block"] as const, b.mode);
+  const usd = (key: string): number | null | undefined => {
+    const raw = env[key]?.trim();
+    if (!raw) return undefined;
+    if (["none", "null", "off", "-"].includes(raw.toLowerCase())) return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) throw new Error(`Proměnná ${key} musí být nezáporné číslo nebo „none“ (je "${raw}")`);
+    return n;
+  };
+  const ep = usd("BUDGET_EPISODE_USD");
+  if (ep !== undefined) b.perEpisode.totalUsd = ep;
+  const day = usd("BUDGET_DAILY_USD");
+  if (day !== undefined) b.daily.totalUsd = day;
+  ops.qualityGate.enforce = oneOf(env, "QUALITY_GATE", ["off", "warn", "block"] as const, ops.qualityGate.enforce);
+  ops.snapshots.enabled = bool(env, "SNAPSHOTS", ops.snapshots.enabled);
 }

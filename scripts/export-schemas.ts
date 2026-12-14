@@ -12,6 +12,8 @@ import { VisualConfigSchema } from "../src/visual/config";
 import { PublishConfigSchema } from "../src/publisher/config";
 import { ProductionConfigSchema } from "../src/production-config";
 import { IngestionBatchSchema } from "../src/ingestion/types";
+import { OperationsConfigSchema } from "../src/operations-config";
+import { BudgetLedgerSchema } from "../src/budget/ledger";
 import {
   CharacterListSchema,
   CharacterSchema,
@@ -45,6 +47,9 @@ const schemas: Record<string, z.ZodType> = {
   // krok 6: tempo, zdroje hlasů a ceník; formát dávky pro webhook / import
   "production-config": ProductionConfigSchema,
   "ingestion-batch": IngestionBatchSchema,
+  // krok 7: rozpočet, zálohy, kontrola kvality, prostředí; evidence útraty
+  "operations-config": OperationsConfigSchema,
+  "budget-ledger": BudgetLedgerSchema,
 };
 
 await mkdir(OUT, { recursive: true });

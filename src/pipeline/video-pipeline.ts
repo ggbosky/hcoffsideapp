@@ -9,6 +9,7 @@ import { AppError, conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 import { buildEpisodeVisualPlan, composeLayers, type ComposeResult, type EpisodeVisualPlan, type VisualAssetProvider } from "../visual";
 import { episodeOutputDir } from "./paths";
+import { gateBlocks, gateFailureMessage, gateTargetSec, runVideoGate, writeGateReport } from "../quality-gate";
 
 export interface VideoDeps {
   /** Nový provider pro každý běh (limit generování a upozornění platí na jeden render). */
@@ -169,7 +170,20 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
     const storyboard = composed.storyboard.map((s) => ({ sceneNumber: s.sceneNumber, shotNumber: s.shotNumber, label: s.label, startTimeSeconds: s.startTimeSeconds, path: rel(s.file) }));
     const assetNote = `${counts.library}× knihovna, ${counts.generated}× vygenerováno, ${counts.placeholder}× zástupný obrázek`;
 
-    return await exclusive(async () => {
+    // 6) Kontrola kvality (krok 7) – jen celé video: soubory, délka, titulky, shoda scén s časovou osou.
+    const gateCfg = ctx.config.operations.qualityGate;
+    const gate =
+      mode === "full" && gateCfg.enforce !== "off"
+        ? await runVideoGate({
+            episode: { ...episode, video: { ...summary, storyboard, full: render, preview: episode.video?.preview ?? null } },
+            outputRoot: outRoot,
+            cfg: gateCfg,
+            targetSec: gateTargetSec(gateCfg, ctx.config.production.pacing.targetSec, episode),
+            now: nowIso(ctx),
+          })
+        : null;
+
+    const saved = await exclusive(async () => {
       const fresh = await ctx.repo.getEpisode(episodeId);
       if (!fresh) throw notFound(`Díl ${episodeId}`);
       const prev = fresh.video;
@@ -180,7 +194,7 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
         preview: mode === "preview" ? render : (prev?.preview ?? null),
       };
       const steps: ProductionStep[] = [
-        ...fresh.production.steps.filter((s) => s.stage !== "visual" && (mode === "preview" || s.stage !== "render")),
+        ...fresh.production.steps.filter((s) => s.stage !== "visual" && (mode === "preview" || (s.stage !== "render" && s.stage !== "qa_video" && s.stage !== "qa_package"))),
         { stage: "visual", provider: provider.name, status: "done", outputRef: summary.planPath, note: `${summary.segments} segmentů, ${summary.states} vizuálních stavů, ${summary.boards} tabulí, ${summary.subtitles} titulků; obrázky: ${assetNote}.`, at: nowIso(ctx) },
       ];
       if (mode === "full") {
@@ -193,11 +207,28 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
           at: nowIso(ctx),
         });
       }
+      if (gate) {
+        steps.push({
+          stage: "qa_video",
+          provider: "quality-gate",
+          status: gate.status === "fail" ? "failed" : "done",
+          outputRef: `episodes/${episodeId}/quality-gate.md`,
+          note: `Kontrola videa: ${gate.status.toUpperCase()} (${gate.checks.filter((c) => c.status === "pass").length}/${gate.checks.length} v pořádku, režim ${gate.enforce}).`,
+          at: nowIso(ctx),
+        });
+      }
       const status = mode === "full" ? (fresh.production.status === "published" ? "published" : "produced") : fresh.production.status;
-      const updated: EpisodeScript = { ...fresh, video, production: { status, steps } };
+      // Nové celé video = nová kontrola videa; kontrola balíčku se vztahuje ke starému videu.
+      const qualityGate = mode === "full" ? { video: gate, package: null } : (fresh.qualityGate ?? null);
+      const updated: EpisodeScript = { ...fresh, video, qualityGate, production: { status, steps } };
       await ctx.repo.commit({ episodes: [updated] });
       return updated;
     });
+    if (gate) {
+      await writeGateReport(outRoot, episodeId, { video: gate, package: null });
+      if (gateBlocks(gate)) throw new AppError(gateFailureMessage(gate, episodeId), 422, "quality_gate_failed");
+    }
+    return saved;
   } catch (err) {
     await exclusive(() => saveFailure(ctx, episodeId, deps.renderer.name, (err as Error).message)).catch(() => undefined);
     throw err;

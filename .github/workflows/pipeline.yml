@@ -60,6 +60,9 @@ jobs:
     # Živá publikace běží v chráněném prostředí s YouTube secrets, dry-run bez nich.
     environment: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && 'production' || 'pipeline-dry-run' }}
     env:
+      # Krok 7: ostré prostředí (živá publikace je povolená jen v prod); data zůstávají v data/runtime (cache).
+      APP_ENV: prod
+      DATA_DIR: data/runtime
       DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && 'false' || 'true' }}
       PIPELINE_TRIGGER: ${{ github.event_name == 'schedule' && 'cron' || 'actions-manual' }} # cron = automat (max. pokusů), ruční spuštění = člověk
       SCRIPT_GENERATOR: auto
@@ -137,6 +140,13 @@ jobs:
             echo "Zatím žádný díl."
           fi
 
+      - name: Rozpočet a zálohy → Summary
+        if: always()
+        continue-on-error: true
+        run: |
+          npm run cli -- budget
+          npm run cli -- snapshots
+
       - name: Uložit data pro další běh
         if: always()
         uses: actions/cache/save@v4
@@ -155,6 +165,8 @@ jobs:
             data/runtime/output/episodes/*/clips/
             data/runtime/output/episodes/*/report.*
             data/runtime/output/episodes/*/pacing-report.*
+            data/runtime/output/episodes/*/quality-gate.md
             data/runtime/pipeline-runs.json
+            data/runtime/budget-ledger.json
           if-no-files-found: ignore
           retention-days: 14

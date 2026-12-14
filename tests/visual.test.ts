@@ -379,7 +379,7 @@ describe.skipIf(!ffmpeg)("renderer: MP4 přes FFmpeg (lokální/testovací reži
     const v = app.config.visual.video;
     expect(full).toMatchObject({ path: "episodes/ep-002/episode.mp4", width: v.width, height: v.height, fps: v.fps, fromSeconds: 0 });
     expect(ep.production.status).toBe("produced");
-    expect(ep.production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render"]);
+    expect(ep.production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "qa_video"]);
     expect(new Set(stages).size).toBeGreaterThan(1);
 
     const out = path.join(dir, "output");

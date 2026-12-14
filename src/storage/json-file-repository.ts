@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
+import { copyFile, mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import {
@@ -17,7 +17,7 @@ import {
   type VotingRound,
   type WorldState,
 } from "../domain";
-import type { ChangeSet, Repository } from "./repository";
+import type { ChangeSet, Repository, StateBundle } from "./repository";
 
 const FILES = {
   world: "world.json",
@@ -42,8 +42,15 @@ const JOURNAL = ".transaction.json";
 interface PendingWrite {
   /** Cesta relativně k dataDir. */
   file: string;
-  content: string;
+  /** null = soubor smazat (návrat na zálohu odstraní díly, které v ní nejsou). */
+  content: string | null;
 }
+
+/**
+ * Soubory a složky v DATA_DIR, které reset ze seedu NEMAŽE (krok 7):
+ * značka prostředí, zálohy stavu a evidence útraty (peníze utracené jsou utracené).
+ */
+export const PRESERVED_ON_RESET = [".environment.json", "snapshots", "budget-ledger.json"];
 
 /**
  * Úložiště nad lokálními JSON soubory.
@@ -80,6 +87,10 @@ export class JsonFileRepository implements Repository {
       await rename(this.dataDir, backup);
       console.warn(`[storage] Běhová data mají verzi ${version}, aplikace ${CURRENT_SCHEMA_VERSION}. Záloha: ${backup}`);
       await this.reset();
+      // Značka prostředí a evidence útraty platí dál (zálohy starého formátu zůstanou v záloze složky).
+      for (const keep of [".environment.json", "budget-ledger.json"]) {
+        if (existsSync(path.join(backup, keep))) await copyFile(path.join(backup, keep), path.join(this.dataDir, keep));
+      }
       return { seeded: true };
     }
     await mkdir(this.episodesDir, { recursive: true });
@@ -87,7 +98,11 @@ export class JsonFileRepository implements Repository {
   }
 
   async reset(): Promise<void> {
-    await rm(this.dataDir, { recursive: true, force: true });
+    if (existsSync(this.dataDir)) {
+      for (const entry of await readdir(this.dataDir)) {
+        if (!PRESERVED_ON_RESET.includes(entry)) await rm(path.join(this.dataDir, entry), { recursive: true, force: true });
+      }
+    }
     await mkdir(this.episodesDir, { recursive: true });
     const writes: PendingWrite[] = [];
     for (const key of Object.keys(FILES) as (keyof typeof FILES)[]) {
@@ -166,6 +181,41 @@ export class JsonFileRepository implements Repository {
     if (writes.length) await this.applyAtomically(writes);
   }
 
+  async exportState(): Promise<StateBundle> {
+    const [world, characters, rounds, voters, episodes, runs] = await Promise.all([
+      this.getWorld(),
+      this.getCharacters(),
+      this.listRounds(),
+      this.getVoters(),
+      this.listEpisodes(),
+      this.listRuns(),
+    ]);
+    return { world, characters, rounds, voters, episodes, runs };
+  }
+
+  async restoreState(state: StateBundle): Promise<void> {
+    // Validace všeho předem – nevalidní záloha nezpůsobí žádný zápis.
+    const writes: PendingWrite[] = [
+      { file: FILES.world, content: serialize(WorldStateSchema.parse(state.world)) },
+      { file: FILES.characters, content: serialize(CharacterListSchema.parse(state.characters)) },
+      { file: FILES.rounds, content: serialize(VotingRoundListSchema.parse(state.rounds)) },
+      { file: FILES.voters, content: serialize(VoterListSchema.parse(state.voters)) },
+      { file: RUNS_FILE, content: serialize(PipelineRunListSchema.parse([...state.runs].sort((a, b) => a.episodeNumber - b.episodeNumber))) },
+    ];
+    const keep = new Set<string>();
+    for (const ep of state.episodes) {
+      const valid = EpisodeScriptSchema.parse(ep);
+      keep.add(`${valid.id}.json`);
+      writes.push({ file: path.join("episodes", `${valid.id}.json`), content: serialize(valid) });
+    }
+    if (existsSync(this.episodesDir)) {
+      for (const f of await readdir(this.episodesDir)) {
+        if (f.endsWith(".json") && !keep.has(f)) writes.push({ file: path.join("episodes", f), content: null });
+      }
+    }
+    await this.applyAtomically(writes);
+  }
+
   private async applyAtomically(writes: PendingWrite[]): Promise<void> {
     const journal = path.join(this.dataDir, JOURNAL);
     await writeDurable(journal, JSON.stringify({ createdAt: new Date().toISOString(), writes }));
@@ -176,6 +226,10 @@ export class JsonFileRepository implements Repository {
   private async replay(writes: PendingWrite[]): Promise<void> {
     for (const w of writes) {
       const target = path.join(this.dataDir, w.file);
+      if (w.content === null) {
+        await rm(target, { force: true });
+        continue;
+      }
       await mkdir(path.dirname(target), { recursive: true });
       const tmp = `${target}.${process.pid}.tmp`;
       await writeDurable(tmp, w.content);

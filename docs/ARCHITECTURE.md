@@ -194,6 +194,45 @@ VotesIngestionProvider.collect() (mimo zámek) → ingestBatch (pod zámkem)    
 - **Report** (`reporting/episode-report.ts`) je čistá funkce nad dílem, světem, během, koly, manifestem audia,
   reportem tempa a klipy; `stepTimings` páruje `started → done/failed` z `PipelineRun.history`.
 
+## Provoz: rozpočet, zálohy, kontrola kvality, prostředí (krok 7)
+
+```
+loadConfig ─► resolveEnvironment(APP_ENV) ─► dataDir / outputDir profilu, paidApis=false → šablona+mock+local
+             └► applyOperationsOverrides  ─► stropy × budgetScale, BUDGET_*, QUALITY_GATE, SNAPSHOTS
+SeriesApp.init ─► claimDirectory(dataDir[, outputDir]) ─► .environment.json (jiné prostředí → 409 environment_mismatch)
+
+guardedClose (uzavření kola)
+  ├─ scriptDeps: BudgetKeeper.check("llm", odhad tokenů)      MIMO zámek (Mutex není reentrantní)
+  │     proceed → Claude · fallback → TemplateScriptGenerator (generatedBy.note) · block → 409 budget_exceeded
+  ├─ lock.run: takeSnapshot("before_close") → closeRoundAndGenerateEpisode → commit
+  └─ recordScriptSpend: actualLlm(generatedBy.usage) → budget-ledger.json
+generateEpisodeAudio
+  └─ ttsForBudget: estimateEpisodeSpeech (jen klipy mimo .tts-cache) + scope (scény, repliky, znaky)
+        fallback → MockTTSProvider · po uložení recordTtsSpend (actualTts z audio-manifestu)
+generateEpisodeVideo
+  ├─ assetsForBudget: images (počet chybějících obrázků ≤ maxPerRun) fallback → lokální knihovna
+  ├─ render → runVideoGate (manifest, mix, klipy replik, MP4 stopy a délka, titulky, plán × časová osa)
+  └─ uloží episode.qualityGate.video + krok qa_video → quality-gate.md → block && fail → 422 quality_gate_failed
+prepareEpisodePackage
+  └─ runPackageGate (soubory balíčku, otisk, kapitoly, klipy) → qualityGate.package + krok qa_package
+automation/run-store › facts: videoGateFailed / packageGateFailed (jen enforce=block a stejný subjekt)
+  → fáze zůstane „render“ / „package“, run-pipeline nepokračuje k schválení
+```
+
+- **Účetní kniha** `DATA_DIR/budget-ledger.json` (`BudgetLedgerSchema`): `entries[]` = `{at, day, service,
+  episodeId, amount, currency, detail}`, `decisions[]` = posledních 300 rozhodnutí hlídače mimo `proceed`.
+  Den se počítá v `budget.timezone` (`Intl`, en-CA). Zápis `*.tmp` + `rename`.
+- **Hlídač** (`budget/guard.ts › checkBudget`) je čistá funkce: odhad + útrata dne/dílu proti stropům celkem
+  i po službách a limity rozsahu → `proceed | fallback | block | warn` s důvody a hláškou. Bez levnější náhrady
+  se `fallback` mění na `block`.
+- **Záloha** (`snapshots/store.ts`) = `Repository.exportState()` (svět, postavy, fanoušci, kola, díly)
+  + metadata (`reason`, `trigger`, `note`, souhrn) a sha256 obsahu; ověří se při čtení. `rollbackToSnapshot`
+  odmítne jinou `schemaVersion` a živě publikované díly bez `force`, udělá pojistnou zálohu, prodlouží
+  prošlé otevřené kolo o `reopenGraceMinutes`, zavolá `restoreState()` (jedna transakce journalem; soubory dílů,
+  které v záloze nejsou, se smažou) a výstupy odstraněných dílů přesune do `OUTPUT_DIR/rolled-back/`.
+- `reset` a automatická záloha při změně schématu zachovají `.environment.json`, `snapshots/` a
+  `budget-ledger.json` (`PRESERVED_ON_RESET`).
+
 ## Datové modely
 
 Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
@@ -272,9 +311,10 @@ EpisodeScript
 ├─ audio {provider, silent, totalDurationSeconds, targetDurationSeconds, lines, narration[], manifestPath, …} | null
 ├─ pacing {checkedAt, status: pass|warn|fail, score, measured, estimatedSec, targetSec,
 │          issues {error, warn, info}, autoSplit {lines, shots} | null} | null   ← krok 6
-└─ video {planPath, segments, states, subtitles, boards, assets{library, generated, placeholder},
-          subtitlesPath, subtitlesVttPath, storyboard[], warnings[],
-          full | preview: {path, renderer, width, height, fps, fromSeconds, durationSeconds, sizeBytes, elapsedSeconds}} | null
+├─ video {planPath, segments, states, subtitles, boards, assets{library, generated, placeholder},
+│         subtitlesPath, subtitlesVttPath, storyboard[], warnings[],
+│         full | preview: {path, renderer, width, height, fps, fromSeconds, durationSeconds, sizeBytes, elapsedSeconds}} | null
+└─ qualityGate {video, package: {stage, status, checkedAt, subject, enforce, checks[{id, label, status, detail}]} | null} | null  ← krok 7
 ```
 
 LLM (i šablona) vrací jednodušší **`EpisodeDraft`** (`script-generator/draft-schema.ts`): bez ID,
@@ -309,8 +349,16 @@ poskládané vrstvy (PNG + časy), pohyb kamery, zvukové stopy a titulky – a 
 2. přidat do `createEpisodePublisher` (`src/publisher/index.ts`) a do výčtu `PUBLISHER` v `src/config.ts`,
 3. `DRY_RUN=false PUBLISHER=<nový>`. Dry-run, schvalování, kontrola kvality a záznam běhu fungují beze změny.
 
-**Jiné úložiště:** implementuj `Repository` (`src/storage/repository.ts`) a předej ho do
-`new SeriesApp({ repo })`.
+**Jiné úložiště:** implementuj `Repository` (`src/storage/repository.ts`, včetně `exportState`/`restoreState`
+pro zálohy a návrat) a předej ho do `new SeriesApp({ repo })`.
+
+**Nová placená služba:** ceník do `config/production.json › costs`, odhad a skutečná cena do
+`src/budget/estimate.ts`, služba do `BUDGET_SERVICES` + stropy (`src/budget/config.ts`, `config/operations.json`),
+v `SeriesApp` `budget.check()` před voláním (s levnější náhradou) a `budget.record()` po něm, v profilu `test`
+vypnout (`applyOperationsOverrides`).
+
+**Nová kontrola kvality:** přidej kontrolu s vlastním `id` do `runVideoGate` / `runPackageGate`
+(`src/quality-gate/index.ts`) – `status: pass | warn | fail`, výsledek a report se zapíší samy.
 
 **Jiný model / prompt:** `CLAUDE_MODEL`, `CLAUDE_EFFORT`; text promptu je v
 `src/script-generator/prompt.ts` (stabilní část v system promptu s `cache_control` – při sérii

@@ -16,6 +16,9 @@ export interface EpisodeFacts {
   videoReady: boolean;
   /** Otisk uloženého balíčku (null = balíček není). */
   packageFingerprint: string | null;
+  /** Kontrola kvality (krok 7) blokuje: video neprošlo → není „video hotové“; balíček neprošel → nečeká na schválení. */
+  videoGateFailed?: boolean;
+  packageGateFailed?: boolean;
   /** Otisk, který by měl balíček pro aktuální stav dílu. */
   currentFingerprint: string | null;
   run: PipelineRun | null;
@@ -57,7 +60,7 @@ export function isStepDone(step: PipelineStep, f: EpisodeFacts): boolean {
     case "video":
       return f.videoReady;
     case "package":
-      return f.packageFingerprint !== null && f.packageFingerprint === f.currentFingerprint;
+      return f.packageFingerprint !== null && f.packageFingerprint === f.currentFingerprint && !f.packageGateFailed;
     case "approval":
       if (!isStepDone("package", f)) return false;
       // Živá publikace vyžaduje schválení vždy; v dry-run jen podle nastavení.

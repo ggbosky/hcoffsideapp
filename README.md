@@ -13,7 +13,10 @@ a adaptéry publikace – výchozí **`DryRunPublisher`** (nic nenahraje) a při
 **Ladění kvality** (krok 6): kontrola tempa a délky dílu (cíl ~8 min) s automatickým dělením dlouhých replik
 na záběry se změnou výrazu a pozice, **automatický střih 2–4 krátkých klipů** (humor, zvrat, hlasovací výzva;
 16:9 + 9:16, titulky a popisky), **import hlasů a interakcí z reálného světa** (webhook, export/API, ruční
-formulář) a **přehled dílu** s náklady, časy kroků a historií hlasování.
+formulář) a **přehled dílu** s náklady, časy kroků a historií hlasování. **Provoz** (krok 7): **rozpočtové stropy**
+na díl a den pro Claude/TTS/obrázky (při překročení levnější režim nebo stop), **zálohy stavu světa** před každým
+uzavřením kola s **návratem** (`rollback`), **kontrola kvality** před „video hotové“ / „čeká na schválení“
+a oddělená prostředí **`dev` / `test` / `staging` / `prod`**.
 
 ```
 hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──► splněno / nouzové řešení ──► scénář dílu
@@ -31,6 +34,28 @@ hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──�
 
 > Ukázková data popisují fiktivní amatérský hokejový klub „HC Offside“. Celý svět (postavy, lokace,
 > milníky, první hlasování) je v `data/seed/*.json` – přepiš ho a máš jiný seriál.
+
+## Kompletní tok modulů
+
+Každý díl prochází stejnými kroky. Server, CLI, plánovač i GitHub Actions volají jen fasádu `SeriesApp` (`src/app.ts`),
+ta skládá moduly a hlídá zámek, rozpočet, zálohy a kontrolu kvality:
+
+| # | Krok | Modul (`src/…`) | Vstup → výstup | Placené? | Pojistky (krok 7) |
+|---|---|---|---|---|---|
+| 0 | Prostředí a konfigurace | `config.ts`, `environment.ts`, `operations-config.ts` | `.env` + `config/*.json` → `AppConfig` | – | profil `APP_ENV`, značka `.environment.json` ve složce dat |
+| 1 | Hlasy a interakce | `voting/`, `economy/`, `ingestion/` | hlasy z webu, CLI, webhooku, exportu → kolo + kasa | – | idempotence `requestId`, limity, stropy zdrojů |
+| 2 | Uzavření kola | `voting/evaluation.ts`, `world-state/` | kolo → vítěz → splněno / nouzové řešení | – | **záloha `before_close`** před zápisem |
+| 3 | Scénář dílu | `script-generator/`, `pipeline/episode-pipeline.ts` | výsledek kola + svět → `EpisodeScript` + další kolo | Claude (LLM) | **rozpočet** → při překročení šablonový generátor |
+| 4 | Tempo a délka | `pacing/`, `pipeline/pacing-pipeline.ts` | scénář → report, automatické dělení replik | – | `PACING_ENFORCE=block` |
+| 5 | Zvukové studio | `audio/`, `pipeline/audio-pipeline.ts` | repliky → WAV, stopáž, časová osa, `audio-manifest.json` | ElevenLabs (TTS) | **rozpočet** (odhad jen z neuložených klipů) → mock hlasy |
+| 6 | Vizuály a střižna | `visual/`, `renderer/`, `pipeline/video-pipeline.ts` | plán scén + obrázky → `episode.mp4`, titulky | OpenAI Images | **rozpočet** → lokální knihovna; **kontrola kvality videa** |
+| 7 | Publikační balíček | `publisher/`, `clips/`, `pipeline/publish-pipeline.ts` | video → metadata, kapitoly, klipy, náhled | – | **kontrola kvality balíčku** před „čeká na schválení“ |
+| 8 | Schválení a publikace | `publisher/`, `automation/` | schválený balíček → dry-run účtenka / YouTube | – | živě jen v `prod` s `DRY_RUN=false` |
+| 9 | Přehled dílu | `reporting/` | díl + běh + kola → `report.md` (náklady, časy, hlasování) | – | útrata v `budget-ledger.json` |
+
+Stav každého dílu (fáze, kroky, chyby, schválení) drží `automation/` – fáze se počítá z faktů na disku, takže
+`run-pipeline` po pádu pokračuje tam, kde skončil. Neúspěšná kontrola kvality nebo rozpočet v režimu `block`
+díl zastaví s jasnou hláškou; zbytek zůstane hotový a `retry` zopakuje jen selhaný krok.
 
 ## Živá ukázka
 
@@ -348,6 +373,149 @@ data/runtime/output/episodes/ep-002/clips/
 | `INGEST_URL_TOKEN` | – | Bearer token pro `cli ingest --url` |
 | `VIDEO_QUALITY` | – | `draft` = rychlý render 640×360 (CI, zkoušky) |
 
+### Provoz, náklady, zálohy a prostředí (krok 7)
+
+Vše se nastavuje v **[`config/operations.json`](config/operations.json)** (jiný soubor: `OPERATIONS_CONFIG`),
+jednotlivé hodnoty jde přepsat proměnnými prostředí (tabulka níže).
+
+```bash
+npm run cli -- env                 # aktivní prostředí, složky dat a výstupů, režim API a publikace
+npm run cli -- budget              # útrata dnes a za díly proti stropům, poslední rozhodnutí hlídače (--json)
+npm run cli -- snapshot --note "před experimentem"   # ruční záloha stavu světa
+npm run cli -- snapshots           # seznam záloh (nejnovější nahoře)
+npm run cli -- rollback latest     # NÁHLED: co by se vrátilo (díly, kola, kasa, hlasy)
+npm run cli -- rollback latest --yes   # návrat; předtím se uloží pojistná záloha before_rollback
+npm run cli -- gate ep-002         # kontrola kvality videa a balíčku (exit 1 = neprošlo)
+```
+
+**Rozpočtové stropy (Budget Guard)** – `src/budget/`:
+
+- Stropy **na díl** a **na den** (časové pásmo `budget.timezone`, výchozí Europe/Prague), celkem i zvlášť pro
+  `llm` (Claude), `tts` (ElevenLabs) a `images` (OpenAI Images). Plus **limity rozsahu**: max. scén, replik,
+  znaků k namluvení a generovaných obrázků na díl. `null` = bez stropu.
+- **Před každým placeným krokem** se spočítá odhad podle ceníku z `config/production.json › costs`:
+  scénář = odhad tokenů promptu a odpovědi, TTS = jen znaky klipů, které ještě nejsou v cache, obrázky = počet
+  chybějících obrázků × cena. Odhad + dosavadní útrata > strop →
+  - `mode: "fallback"` (výchozí): krok poběží **levněji** – šablonový generátor / mock hlasy (tiché klipy) /
+    lokální knihovna a zástupné obrázky – a do poznámky dílu i historie běhu se zapíše proč,
+  - `mode: "block"`: krok se zastaví s chybou `budget_exceeded` (HTTP 409) a hláškou, co a o kolik přetéká,
+  - `mode: "off"`: jen evidence a varování.
+- Skutečná útrata (tokeny z odpovědi Claude, znaky nově namluvených klipů, vygenerované obrázky) se zapíše do
+  `DATA_DIR/budget-ledger.json` – z něj se počítají denní i dílové součty (záloha ji nepřepisuje).
+
+**Zálohy a návrat (Snapshots & Rollback)** – `src/snapshots/`:
+
+- Automatická záloha **před uzavřením hlasovacího kola** (= před zápisem nového dílu), před úpravou tempa
+  (`pacing --fix`) a před `reset`. Obsahuje svět a kasu, postavy, fanoušky, všechna kola a díly
+  (`DATA_DIR/snapshots/<id>.json`, kontrolní součet sha256). Drží se posledních `snapshots.keep` automatických
+  záloh, ruční se nemažou.
+- `rollback <ref>` (`latest`, `previous`, id nebo jeho jednoznačný začátek) nejdřív ukáže **rozdíl**
+  (odstraněné/vrácené díly, znovu otevřená kola, kasa, hlasy), s `--yes` stav vrátí. Výstupy odstraněných dílů
+  se nemažou, ale přesunou do `OUTPUT_DIR/rolled-back/`. Kolo, kterému mezitím vypršel termín, dostane
+  `reopenGraceMinutes` navíc. Díl už **živě publikovaný** se vrátit nedá bez `--force`.
+- V dashboardu karta **„Provoz a zálohy“**: rozpočet dne, tlačítko „💾 Záloha teď“ a seznam záloh s ⏪ návratem.
+
+**Kontrola kvality před publikací (Quality Gate)** – `src/quality-gate/`:
+
+- **Po renderu** (před stavem „video hotové“): audio manifest a mix existují a nejsou prázdné, každá replika má
+  klip, MP4 má obraz i zvuk, délka videa odpovídá audiu (± `maxDriftSec`) i cíli dílu, titulky existují a jejich
+  časová osa sedí, vizuální plán má **stejný počet scén jako časová osa** a scény jdou po sobě bez mezer.
+- **Po balíčku** (před „čeká na schválení“): všechny soubory balíčku (metadata, popis, tagy, kapitoly, náhled,
+  video, titulky, klipy) existují a mají minimální velikost, otisk balíčku sedí na aktuální video, kapitoly
+  pokrývají celé video.
+- `enforce: "block"` (výchozí) díl dál nepustí – fáze zůstane stát a chyba `quality_gate_failed` řekne, co
+  chybí; `warn` jen upozorní. Výsledek je v `episode.qualityGate`, v panelu dílu a v
+  `episodes/<id>/quality-gate.md`.
+
+**Oddělená prostředí (`APP_ENV`)** – `src/environment.ts`:
+
+| `APP_ENV` | Data a výstupy | Placená API | Živá publikace | Stropy |
+|---|---|---|---|---|
+| `dev` (výchozí) | `data/runtime` | ano | ne | 50 % |
+| `test` (testy, CI) | `data/test` | **ne** – vždy šablona, mock hlasy, knihovna | ne | 0 (nic placeného) |
+| `staging` | `data/staging` | ano | ne | 100 % |
+| `prod` | `data/prod` | ano | **ano** (jen s `DRY_RUN=false`) | 100 % |
+
+- Každá složka dat (a výstupů mimo ni) dostane značku `.environment.json`. Když ji pak omylem otevře jiné
+  prostředí (např. testy nad ostrými daty), aplikace **odmítne start** (`environment_mismatch`).
+- `DRY_RUN=false` mimo `prod` start odmítne; `reset` v `prod` jen s `--force` (a předtím se zazálohuje).
+- Testy (Vitest) běží v dočasných složkách mimo `data/`; CI smoke test ověřuje profil `test` a odmítnutí cizí složky.
+- Plánovaný workflow `pipeline.yml` běží jako `APP_ENV=prod` nad `data/runtime` (zachovaná cache běhů).
+
+| Proměnná | Výchozí | Popis |
+|---|---|---|
+| `APP_ENV` | `dev` | `dev` / `test` / `staging` / `prod` (aliasy `development`, `production`, `ci`) |
+| `OPERATIONS_CONFIG` | `./config/operations.json` | Rozpočet, zálohy, kontrola kvality, profily prostředí |
+| `BUDGET_MODE` | – (`fallback`) | `fallback` / `block` / `off` |
+| `BUDGET_DAILY_USD`, `BUDGET_EPISODE_USD` | – (config × `budgetScale`) | Přepis celkového denního / dílového stropu; `none` = bez stropu |
+| `QUALITY_GATE` | – (`block`) | `block` / `warn` / `off` |
+| `SNAPSHOTS` | – (`true`) | Automatické zálohy zapnuto / vypnuto |
+
+
+## Proměnné prostředí (přehled)
+
+Úplný a okomentovaný seznam je v [`.env.example`](.env.example) – zkopíruj ho do `.env`. Žádná proměnná není
+povinná: bez klíčů běží vše offline (šablona, mock hlasy, zástupné obrázky, dry-run publikace).
+
+| Oblast | Proměnné |
+|---|---|
+| Prostředí a data | `APP_ENV`, `PORT`, `DATA_DIR`, `SEED_DIR`, `OUTPUT_DIR` |
+| Scénář (Claude) | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `CLAUDE_MAX_TOKENS`, `SCRIPT_GENERATOR`, `SCRIPT_FALLBACK_ON_ERROR` |
+| Ekonomika a kola | `ECONOMY_CONFIG`, `AUTO_CLOSE_CHECK_SEC` |
+| Zvuk | `AUDIO_CONFIG`, `TTS_PROVIDER`, `ELEVENLABS_API_KEY` |
+| Obraz a render | `VISUAL_CONFIG`, `VISUAL_ASSETS_DIR`, `IMAGE_PROVIDER`, `OPENAI_API_KEY`, `FFMPEG_PATH`, `FFMPEG_JOBS`, `VIDEO_QUALITY` |
+| Publikace a automatizace | `PUBLISH_CONFIG`, `DRY_RUN`, `PUBLISHER`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `PIPELINE_AUTORUN_SEC`, `PIPELINE_TRIGGER` |
+| Kvalita a import hlasů | `PRODUCTION_CONFIG`, `PACING_ENFORCE`, `INGEST_WEBHOOK_TOKEN`, `INGEST_URL_TOKEN` |
+| Provoz (krok 7) | `OPERATIONS_CONFIG`, `BUDGET_MODE`, `BUDGET_DAILY_USD`, `BUDGET_EPISODE_USD`, `QUALITY_GATE`, `SNAPSHOTS` |
+
+Klíče (`*_API_KEY`, `YOUTUBE_*`, `INGEST_*_TOKEN`) patří jen do `.env` nebo do GitHub Secrets – nikdy do repozitáře.
+
+## Jak přidat novou postavu
+
+1. **Data:** přidej záznam do [`data/seed/characters.json`](data/seed/characters.json) – `id` (malými písmeny,
+   s pomlčkami), jméno, roli, popis, povahu, hlášky, **omezení** (co postava nikdy neudělá), vztahy, `canSpeak`,
+   `status: "active"`. Validuje se schématem `CharacterSchema` (`src/domain/character.ts`,
+   [`schemas/character.schema.json`](schemas/character.schema.json)).
+2. **Hlas:** `voice` – `voiceId` z ElevenLabs, popis, jazyk, rychlost a styl. Bez klíče stačí cokoli (mock).
+   Chybějící `voiceId` se ohlásí ještě před prvním placeným voláním.
+3. **Vzhled:** `visual` – paleta, popis stylu a cesty k výrazům; obrázky ulož do
+   `assets/characters/<id>/neutral.png` (+ `talking.png`, …). Co chybí, nahradí zástupný obrázek nebo
+   OpenAI Images (viz [`assets/README.md`](assets/README.md)).
+4. **Do běžícího seriálu:** seed se načítá jen do prázdné složky dat. V `dev` stačí `npm run cli -- reset`;
+   v `staging`/`prod` nejdřív `npm run cli -- snapshot`, pak reset s `--force` (nebo postavu doplň do
+   `DATA_DIR/characters.json` ručně) – kdyby něco nesedělo, `rollback latest`.
+5. **Šablonový generátor** (offline režim) má obsazení vedlejších příhod podle rolí v
+   `src/script-generator/template-generator.ts › cast` – chceš-li novou postavu i v nich, přiřaď ji tam.
+   Claude ji dostane automaticky (ID aktivních postav jsou v enumu povoleného obsazení).
+6. **Ověř:** `npm run cli -- characters`, `npm run cli -- close` a `npm run check`.
+
+## Jak přidat nový nástroj (službu, poskytovatele)
+
+Každá postprodukční fáze je rozhraní; nová služba = nová třída + jedna volba ve „továrně“. Pipeline, stav běhu,
+rozpočet, zálohy i kontrola kvality pak fungují beze změny.
+
+| Chci přidat | Rozhraní | Továrna / registrace |
+|---|---|---|
+| jiné LLM / generátor scénáře | `ScriptGenerator` (`src/script-generator/types.ts`) | `createScriptGenerator` (`src/script-generator/index.ts`) + `SCRIPT_GENERATOR` v `src/config.ts` |
+| jinou TTS službu | `TTSProvider` (`src/audio/tts-provider.ts`) | `createTTSProvider` (`src/audio/index.ts`) + `TTS_PROVIDER` |
+| jiný generátor obrázků | `ImageClient` / `VisualAssetProvider` (`src/visual/`) | `createVisualAssetProvider` (`src/visual/index.ts`) |
+| jinou střižnu | `VideoRenderer` (`src/renderer/video-renderer.ts`) | `createVideoRenderer` |
+| novou platformu publikace | `EpisodePublisher` (`src/publisher/types.ts`) | `createEpisodePublisher` + výčet `PUBLISHER` |
+| nový zdroj hlasů ze sítě | `VotesIngestionProvider` (`src/ingestion/types.ts`) | zdroj v `config/production.json › ingestion.sources` |
+| jiné úložiště | `Repository` (`src/storage/repository.ts`, vč. `exportState`/`restoreState` pro zálohy) | `new SeriesApp({ repo })` |
+
+Je-li nová služba **placená**:
+
+1. doplň ceník do `config/production.json › costs` (a do schématu v `src/production-config.ts`),
+2. přiřaď ji ke službě rozpočtu (`llm` / `tts` / `images` v `src/budget/ledger.ts`, nebo přidej novou do
+   `BUDGET_SERVICES` a stropů v `src/budget/config.ts` a `config/operations.json`),
+3. v `src/app.ts` před voláním zavolej `budget.check(…)` s odhadem (`src/budget/estimate.ts`) a určením
+   levnější náhrady, po dokončení `budget.record(…)` se skutečnou cenou,
+4. v profilu `test` ji vypni (`paidApis: false` → `applyOperationsOverrides` v `src/config.ts`),
+5. přidej test s falešným klientem (vzor: `tests/budget.test.ts`) a `npm run check`.
+
+Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ## Struktura repozitáře
 
 ```
@@ -356,13 +524,15 @@ data/runtime/output/episodes/ep-002/clips/
 ├── config/visual.json        # vizuály a střižna: rozlišení, fps, náhled, kamera, titulky, tabule, OpenAI Images
 ├── config/publish.json       # publikace: schvalování, pokusy, metadata, kapitoly, klipy, kvalita, YouTube
 ├── config/production.json    # krok 6: tempo a délka, zdroje hlasů (váhy, stropy), ceník pro report nákladů
+├── config/operations.json    # krok 7: rozpočtové stropy, zálohy, kontrola kvality, profily prostředí
 ├── .github/workflows/        # ci.yml (testy, smoke testy) + pipeline.yml (plánovaný run-pipeline)
 ├── deploy/cron.example       # cron / systemd pro běh na vlastním serveru
 ├── assets/                   # knihovna obrázků pozadí a postav (chybějící → zástupné PNG)
 ├── data/
 │   ├── seed/                 # výchozí svět: world, characters, rounds, voters (verzováno)
 │   ├── examples/             # ukázkový díl (JSON, Markdown, balíček, report, tempo, klipy) + formáty importu hlasů
-│   └── runtime/              # běhová data – vytvoří se samo, je v .gitignore
+│   ├── runtime/              # běhová data prostředí dev – vytvoří se samo, je v .gitignore
+│   └── test/, staging/, prod/ # běhová data ostatních prostředí (APP_ENV); uvnitř snapshots/, budget-ledger.json
 ├── schemas/                  # JSON Schema datových modelů (generuje `npm run schemas`)
 ├── public/                   # dashboard (HTML + CSS + čisté JS, bez buildu)
 ├── web/demo/                 # verze pro GitHub Pages: celá aplikace v prohlížeči (shimy node:*)
@@ -385,12 +555,17 @@ data/runtime/output/episodes/ep-002/clips/
 │   ├── clips/                # výběr klipů (humor/zvrat/výzva), popisky, střih 16:9 + 9:16, titulky
 │   ├── ingestion/            # VotesIngestionProvider: webhook/soubor/URL + ruční zadání → body a hlasy
 │   ├── reporting/            # přehled dílu: náklady, časy kroků, hlasování, milníky
+│   ├── budget/               # krok 7: stropy, odhady nákladů, účetní kniha útraty, hlídač (fallback/block)
+│   ├── snapshots/            # krok 7: zálohy stavu, rozdíl, návrat (rollback)
+│   ├── quality-gate/         # krok 7: kontrola kvality videa a balíčku před dalším stavem
 │   ├── server/               # HTTP API + statický dashboard (node:http, bez frameworku)
 │   ├── cli/                  # příkazová řádka
 │   ├── app.ts                # fasáda / composition root (server i CLI používají jen ji)
+│   ├── environment.ts        # krok 7: profily dev/test/staging/prod, značka .environment.json
+│   ├── operations-config.ts  # krok 7: schéma config/operations.json
 │   └── config.ts             # konfigurace z proměnných prostředí
 ├── tests/                    # Vitest – vyhodnocení, ekonomika, hlasování, úložiště, generátor, audio, video, publikace,
-│                             #          smyčka, tempo, klipy, import hlasů, report
+│                             #          smyčka, tempo, klipy, import hlasů, report, rozpočet, zálohy, kontrola kvality, prostředí
 ├── docs/ARCHITECTURE.md      # datové modely, tok dat, jak rozšiřovat
 └── docs/PUBLISHING.md        # ostré nahrávání na YouTube: co doplnit a jak
 ```
@@ -465,9 +640,15 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | POST | `/api/rounds/:id/ingest` | Ruční zadání `{source, votes?: {A: 30}, interactions?: {like: 120}, mode?: cumulative\|delta, note?, by?}` |
 | POST | `/api/ingest/webhook` | Dávka / události / export (`X-Ingest-Token` nebo `Authorization: Bearer`; `?source=&round=`) |
 | GET | `/api/voters/:id` | Konto fanouška |
-| POST | `/api/reset` | Vývoj: obnoví data ze seedu |
+| GET | `/api/budget` | Rozpočet: útrata dnes a za díly, stropy, poslední rozhodnutí hlídače |
+| GET | `/api/snapshots` | Seznam záloh · POST = ruční záloha `{note?}` |
+| GET | `/api/snapshots/:id/diff` | Co by návrat změnil (díly, kola, kasa, hlasy) |
+| POST | `/api/snapshots/:id/rollback` | Návrat na zálohu `{force?}` (předtím pojistná záloha) |
+| GET | `/api/episodes/:id/quality-gate` | Uložený výsledek kontroly kvality · POST = zkontrolovat znovu |
+| POST | `/api/reset` | Vývoj: obnoví data ze seedu (předtím záloha; v `prod` jen `{force: true}`) |
 
-Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (400/404/409/502/503 – např. `renderer_unavailable`, když chybí FFmpeg).
+Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (400/404/409/422/502/503 – např. `renderer_unavailable`, když chybí FFmpeg, `budget_exceeded`, `quality_gate_failed`,
+`environment_mismatch`).
 
 > MVP nemá autentizaci – `voterId` je jen přezdívka. Před veřejným nasazením je potřeba přihlášení
 > fanoušků, rate-limiting a vypnutí vývojových endpointů (`/simulate`, `/reset`).
@@ -475,15 +656,28 @@ Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (
 ## Vývoj
 
 ```bash
-npm run check       # typecheck + testy
-npm test            # jen testy (Vitest)
-npm run schemas     # přegeneruje JSON Schema v /schemas po změně modelů
+npm run check                         # typecheck (server + web demo) + všechny testy
+npm test                              # jen testy (Vitest, každý test ve vlastní dočasné složce)
+npx vitest run tests/budget.test.ts   # jeden soubor testů
+REQUIRE_FFMPEG=1 npm test             # bez FFmpeg testy renderu selžou místo přeskočení (jako v CI)
+npm run test:watch                    # testy při každé změně
+npm run schemas                       # přegeneruje JSON Schema v /schemas po změně modelů
+npm run build:pages                   # přegeneruje ukázku pro GitHub Pages (CI hlídá, že je aktuální)
+APP_ENV=test npm run cli -- close     # ruční zkouška bez placených API a mimo ostrá data
+APP_ENV=staging npm start             # generálka s ostrými API, ale vlastními daty a bez živé publikace
 ```
+
+CI (`.github/workflows/ci.yml`) spouští typecheck, testy, kontrolu ukázky a smoke testy všech kroků
+(včetně rozpočtu, záloh a návratu, kontroly kvality a oddělení prostředí). Plánovaný běh
+(`pipeline.yml`) jede jako `APP_ENV=prod` a do Summary vypíše stav pipeline, rozpočet a zálohy.
 
 > **Upgrade z kroku 1 nebo 2:** běhová data se starou verzí schématu se při startu automaticky zazálohují do
 > `data/runtime.backup-v<verze>-<čas>/` a naplní znovu ze seedu. Krok 3 zvedl verzi na 3 (hlasové profily, vypravěč),
 > krok 4 na 4 (vizuály lokací, výrazy postav, `episode.video`). Proměnné `STARTING_POINTS`,
 > `PARTICIPATION_REWARD`, `WIN_BONUS` nahradil `config/economy.json`.
+>
+> **Krok 7:** zálohu (`snapshots/`), účetní knihu útraty a značku prostředí automatická záloha při změně schématu
+> ani `reset` nemažou. Výchozí složka dat je teď podle `APP_ENV` (dev = `data/runtime` jako dřív).
 
 ## Další kroky (roadmapa)
 
@@ -491,7 +685,8 @@ npm run schemas     # přegeneruje JSON Schema v /schemas po změně modelů
 2. ~~**Obraz a render**~~ – hotovo v kroku 4; dál: vlastní asset pack (nebo vygenerovat přes OpenAI), pohyb úst podle hlasitosti, animované přechody.
 3. ~~**Publikace a automatizace**~~ – hotovo v kroku 5; dál: TikTok/Instagram adaptér, zveřejnění klipů jako Shorts, plánované zveřejnění (`publishAt`).
 4. ~~**Kvalita, klipy, reálné hlasy**~~ – hotovo v kroku 6; dál: konektory přímo na API sítí (YouTube Analytics, Instagram Graph) jako další `VotesIngestionProvider`, hlasy z komentářů, A/B test hooků klipů.
-5. **Úložiště** – nová implementace `Repository` (SQLite/Postgres) místo JSON souborů.
-6. **Komunita** – přihlášení fanoušků, časově omezená kola (`closesAt` + plánovač), hlasování z komentářů.
+5. ~~**Provoz a odolnost**~~ – hotovo v kroku 7; dál: upozornění (e-mail/Slack) při `budget_exceeded` a `quality_gate_failed`, záloha do úložiště mimo server (S3).
+6. **Úložiště** – nová implementace `Repository` (SQLite/Postgres) místo JSON souborů.
+7. **Komunita** – přihlášení fanoušků, časově omezená kola (`closesAt` + plánovač), hlasování z komentářů.
 
 Podrobnosti o datových modelech a o tom, kam co doplnit: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

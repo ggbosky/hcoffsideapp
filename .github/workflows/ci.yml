@@ -72,3 +72,27 @@ jobs:
           TTS_PROVIDER: mock
           DRY_RUN: "true"
           VIDEO_QUALITY: draft
+      - name: Smoke test kroku 7 (prostředí, rozpočet, zálohy a návrat, kontrola kvality)
+        run: |
+          npm run cli -- env
+          npm run cli -- gate ep-002
+          test -f data/runtime/output/episodes/ep-002/quality-gate.md
+          npm run cli -- budget
+          npm run cli -- snapshot --note "CI smoke"
+          npm run cli -- close
+          npm run cli -- snapshots
+          # návrat na zálohu před uzavřením kola: nejdřív jen náhled, pak --yes
+          npm run cli -- rollback latest
+          npm run cli -- rollback latest --yes
+          npm run cli -- status
+          # Oddělená prostředí: test má vlastní data (data/test), dev data se nezmění
+          APP_ENV=test npm run cli -- status
+          test "$(jq -r .environment data/test/.environment.json)" = test
+          test "$(jq -r .environment data/runtime/.environment.json)" = dev
+          # staging nad daty jiného prostředí odmítne běžet
+          if APP_ENV=staging DATA_DIR=data/runtime npm run cli -- status; then echo "::error::staging nad dev daty mělo selhat" && exit 1; fi
+        env:
+          SCRIPT_GENERATOR: template
+          TTS_PROVIDER: mock
+          DRY_RUN: "true"
+          VIDEO_QUALITY: draft

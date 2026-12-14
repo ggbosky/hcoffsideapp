@@ -47,6 +47,8 @@ const header = (h: RequestContext["headers"], name: string) => {
   return Array.isArray(v) ? v[0] : v;
 };
 const SimulateBodySchema = z.object({ count: z.coerce.number().int().min(1).max(200).default(10) });
+const SnapshotBodySchema = z.object({ note: z.string().max(500).optional() });
+const RollbackBodySchema = z.object({ force: z.boolean().optional() });
 
 export function buildRouter(app: SeriesApp): Router {
   return new Router()
@@ -133,12 +135,24 @@ export function buildRouter(app: SeriesApp): Router {
     // Zkratka z kroku 4: celá produkce jednoho dílu = run-pipeline <id>
     .post("/api/episodes/:id/produce", ({ params }) => app.produceEpisode(params.id!, { trigger: UI }))
 
+    // Provoz (krok 7): rozpočet, zálohy stavu a návrat zpět, kontrola kvality
+    .get("/api/budget", () => app.budgetStatus())
+    .get("/api/snapshots", () => app.listSnapshots())
+    .post("/api/snapshots", ({ body }) => app.createSnapshot({ ...SnapshotBodySchema.parse(body ?? {}), trigger: UI }))
+    .get("/api/snapshots/:id/diff", ({ params }) => app.previewRollback(params.id!))
+    .post("/api/snapshots/:id/rollback", ({ params, body }) => app.rollback(params.id!, { ...RollbackBodySchema.parse(body ?? {}), trigger: UI }))
+    .get("/api/episodes/:id/quality-gate", async ({ params }) => {
+      const ep = await app.getEpisode(params.id!);
+      return ep.qualityGate ?? { video: null, package: null };
+    })
+    .post("/api/episodes/:id/quality-gate", ({ params }) => app.runQualityGate(params.id!))
+
     // Komunita
     .get("/api/voters/:id", ({ params }) => app.getVoter(params.id!))
 
     // Vývoj
     .post("/api/reset", async () => {
-      await app.reset();
+      await app.reset({ trigger: UI });
       return { ok: true };
     });
 }

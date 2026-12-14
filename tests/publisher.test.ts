@@ -477,7 +477,7 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
       expect(run).toMatchObject({ stage: "published", episodeId: "ep-002", roundId: SEED_ROUND });
       expect(run.approval).toMatchObject({ status: "approved", by: "Redakce", packageFingerprint: pkg.fingerprint });
       expect(run.history.map((h) => h.event)).toEqual(expect.arrayContaining(["failed", "approved", "published"]));
-      expect((await app.getEpisode("ep-002")).production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "package", "publish"]);
+      expect((await app.getEpisode("ep-002")).production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "qa_video", "package", "qa_package", "publish"]);
 
       // 6) Naostro (DRY_RUN=false): dry-run publikace neplatí, mock hlasy publikaci zablokují dřív, než se cokoli odešle
       app.config.publish.dryRun = false;

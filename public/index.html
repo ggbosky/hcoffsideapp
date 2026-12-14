@@ -13,9 +13,10 @@
         <p id="series-logline" class="muted"></p>
       </div>
       <div class="topbar-meta">
+        <span class="badge env-badge" id="env-badge"></span>
         <span class="badge" id="generator-badge"></span>
         <span class="badge" id="episode-badge"></span>
-        <button class="ghost" id="btn-reset" title="Obnoví data ze seed souborů">Reset dat</button>
+        <button class="ghost" id="btn-reset" title="Obnoví data ze seed souborů (předtím se uloží záloha)">Reset dat</button>
       </div>
     </header>
 
@@ -26,6 +27,10 @@
           <div class="balance" id="treasury-balance"></div>
           <p class="muted small" id="treasury-totals"></p>
           <ul class="milestones" id="milestones"></ul>
+        </section>
+        <section class="card" id="ops-card">
+          <h2>Provoz a zálohy</h2>
+          <div id="ops"></div>
         </section>
         <section class="card">
           <h2>Pohyby v kase</h2>

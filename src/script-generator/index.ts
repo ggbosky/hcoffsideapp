@@ -23,6 +23,8 @@ export interface GenerateOptions {
   /** Záložní generátor při selhání hlavního (null = chybu propagovat). */
   fallback: ScriptGenerator | null;
   now: string;
+  /** Poznámka k režimu (např. rozhodnutí rozpočtu „šablona místo Claude“) – uloží se do generatedBy.note. */
+  note?: string | null;
 }
 
 /** Vygeneruje koncept dílu (s případným fallbackem) a sestaví z něj finální EpisodeScript. */
@@ -31,7 +33,7 @@ export async function generateEpisodeScript(input: ScriptGenerationInput, opts: 
   let generatedBy: GeneratedBy;
   try {
     generated = await opts.generator.generate(input);
-    generatedBy = { mode: opts.generator.mode, model: generated.model, generatedAt: opts.now, note: null, usage: generated.usage };
+    generatedBy = { mode: opts.generator.mode, model: generated.model, generatedAt: opts.now, note: opts.note ?? null, usage: generated.usage };
   } catch (err) {
     if (!opts.fallback || opts.fallback === opts.generator) throw err;
     console.warn(`[script-generator] ${opts.generator.mode} selhal, použije se ${opts.fallback.mode}: ${(err as Error).message}`);

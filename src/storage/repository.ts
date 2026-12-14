@@ -13,6 +13,16 @@ export interface ChangeSet {
   runs?: PipelineRun[];
 }
 
+/** Celý stav světa v jednom balíku – zálohy (snapshoty) a návrat zpět (krok 7). */
+export interface StateBundle {
+  world: WorldState;
+  characters: Character[];
+  rounds: VotingRound[];
+  voters: Voter[];
+  episodes: EpisodeScript[];
+  runs: PipelineRun[];
+}
+
 /**
  * Rozhraní úložiště. MVP používá JSON soubory (JsonFileRepository), ale služby závisí
  * jen na tomto rozhraní – výměna za SQLite/Postgres znamená napsat novou implementaci,
@@ -36,4 +46,9 @@ export interface Repository {
 
   /** Atomicky uloží všechny změny najednou. Při chybě validace se neuloží nic. */
   commit(changes: ChangeSet): Promise<void>;
+
+  /** Celý stav (svět, postavy, kola, hlasující, díly, běhy) – pro zálohu. */
+  exportState(): Promise<StateBundle>;
+  /** Atomicky nahradí celý stav zálohou (díly, které v záloze nejsou, zmizí). */
+  restoreState(state: StateBundle): Promise<void>;
 }

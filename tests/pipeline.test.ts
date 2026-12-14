@@ -46,7 +46,7 @@ describe("pipeline: uzavření kola → díl → další kolo → postprodukce",
     expect(report.ok).toBe(true);
     expect(report.episodes[0]).toMatchObject({ episodeId: "ep-002", before: "script_ready", after: "awaiting_approval" });
     const produced = await app.getEpisode("ep-002");
-    expect(produced.production.steps.map((st) => st.stage)).toEqual(["audio", "visual", "render", "package"]);
+    expect(produced.production.steps.map((st) => st.stage)).toEqual(["audio", "visual", "render", "qa_video", "package", "qa_package"]);
     expect(produced.audio?.provider).toBe("mock"); // audio i video se vygenerovaly automaticky před balíčkem
     for (const f of ["audio-manifest.json", "visual-plan.json", "subtitles.srt", "episode.mp4", "publish/package.json", "publish/description.txt"]) {
       expect(existsSync(path.join(dir, "output", "episodes", "ep-002", f)), f).toBe(true);

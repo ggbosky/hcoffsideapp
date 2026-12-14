@@ -99,7 +99,15 @@ const currentUser = () => {
 // ── Render ──────────────────────────────────────────────────────────────────
 
 function renderHeader() {
-  const { world, generator } = state;
+  const { world, generator, environment: env } = state;
+  const envBadge = $("#env-badge");
+  envBadge.textContent = `🌍 ${env.label} (${env.name})`;
+  envBadge.className = `badge env-badge env-${env.name}`;
+  envBadge.title = [
+    env.paidApis ? "placená API povolena" : "bez placených API (šablona, mock hlasy, knihovna obrázků)",
+    env.allowLivePublish ? "živá publikace povolena" : "jen dry-run publikace",
+    ...env.notes,
+  ].join(" · ");
   $("#series-title").textContent = world.series.title;
   $("#series-logline").textContent = world.series.logline;
   $("#generator-badge").textContent =
@@ -149,6 +157,76 @@ function renderTreasury() {
   $("#voters").innerHTML = state.topVoters.length
     ? state.topVoters.map((v) => `<li>${esc(v.displayName)} – ${v.points} b. <span class="muted">(${v.votesCast}× hlas)</span></li>`).join("")
     : `<li class="muted">Zatím nikdo.</li>`;
+}
+
+/** Provoz (krok 7): rozpočet dne, režim kontroly kvality, zálohy stavu a návrat zpět. */
+const SNAP_REASON = { manual: "ruční", before_close: "před uzavřením kola", before_fix_pacing: "před úpravou tempa", before_reset: "před resetem", before_rollback: "před návratem" };
+
+async function renderOps() {
+  const el = $("#ops");
+  const b = state.budget;
+  const pct = b.cap ? Math.min(100, Math.round((b.spent / b.cap) * 100)) : 0;
+  const snaps = await api("/api/snapshots").catch(() => []);
+  el.innerHTML = `
+    <div class="row-between"><span>💰 Dnes ${b.spent.toFixed(2)} ${esc(b.currency)}${b.cap !== null ? ` z ${b.cap.toFixed(2)}` : ""}</span><small class="muted">režim ${esc(b.mode)}</small></div>
+    ${b.cap !== null ? `<div class="progress ${pct >= 90 ? "warn" : ""}"><span style="width:${pct}%"></span></div>` : ""}
+    <p class="muted small">Kontrola kvality: <b>${esc(state.qualityGate)}</b> · zálohy: ${state.snapshots.enabled ? "automaticky" : "<b>vypnuté</b>"}</p>
+    <div class="row"><button class="small ghost" id="btn-budget">📒 Rozpočet</button><button class="small" id="btn-snapshot">💾 Záloha teď</button></div>
+    <ol class="snapshots">${
+      snaps.length
+        ? snaps
+            .slice(0, 6)
+            .map(
+              (m) => `<li title="${esc(m.id)}${m.note ? ` – ${esc(m.note)}` : ""}"><div class="row-between"><span>${new Date(m.createdAt).toLocaleString("cs-CZ", { dateStyle: "short", timeStyle: "short" })} · ${esc(SNAP_REASON[m.reason] ?? m.reason)}</span>
+                <button class="small ghost" data-rollback="${esc(m.id)}" title="Vrátit svět, kasu, kola a díly do tohoto stavu">⏪</button></div>
+                <span class="muted small">díly: ${m.summary.episodes} · kasa ${m.summary.treasury} ${esc(m.summary.currency)} · ${esc(m.summary.activeRoundId ?? "bez kola")}</span></li>`,
+            )
+            .join("")
+        : '<li class="muted small">Zatím žádná záloha – vznikne automaticky před uzavřením kola.</li>'
+    }</ol>`;
+  $("#btn-snapshot").onclick = () => {
+    const note = prompt("Poznámka k záloze (nepovinné):", "") ?? null;
+    if (note === null) return;
+    action(() => api("/api/snapshots", { method: "POST", body: { note: note || undefined } }), (m) => `💾 Záloha ${m.id} uložena.`);
+  };
+  $("#btn-budget").onclick = async () => {
+    const s = await api("/api/budget").catch((err) => toast(err.message, true));
+    if (!s) return;
+    const lim = (n) => (n === null ? "∞" : n.toFixed(2));
+    const lines = [
+      `Rozpočet (${s.environment}, režim ${s.mode}) – dnes ${s.today}`,
+      `Utraceno dnes: ${s.spentToday.total.toFixed(2)} / ${lim(s.limits.daily.totalUsd)} ${s.currency}`,
+      `  LLM ${s.spentToday.byService.llm.toFixed(2)} / ${lim(s.limits.daily.llmUsd)} · TTS ${s.spentToday.byService.tts.toFixed(2)} / ${lim(s.limits.daily.ttsUsd)} · obrázky ${s.spentToday.byService.images.toFixed(2)} / ${lim(s.limits.daily.imagesUsd)}`,
+      `Strop na díl: ${lim(s.limits.perEpisode.totalUsd)} ${s.currency}`,
+      ...s.episodes.map((e) => `  ${e.episodeId}: ${e.spent.total.toFixed(2)} ${s.currency}`),
+      ...(s.decisions.length ? ["", "Poslední rozhodnutí:", ...s.decisions.slice(0, 5).map((d) => `• ${d.message}`)] : []),
+    ];
+    alert(lines.join("\n"));
+  };
+  el.querySelectorAll("[data-rollback]").forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.rollback;
+      const p = await api(`/api/snapshots/${encodeURIComponent(id)}/diff`).catch((err) => toast(err.message, true));
+      if (!p) return;
+      const d = p.diff;
+      if (d.identical) return toast("Stav je shodný se zálohou – není co vracet.");
+      const text = [
+        `Vrátit stav na zálohu z ${new Date(p.snapshot.createdAt).toLocaleString("cs-CZ")} (${SNAP_REASON[p.snapshot.reason] ?? p.snapshot.reason})?`,
+        d.episodesRemoved.length ? `• zmizí díly: ${d.episodesRemoved.join(", ")} (výstupy se přesunou do rolled-back/)` : "",
+        d.roundsReopened.length ? `• znovu se otevře kolo: ${d.roundsReopened.join(", ")}` : "",
+        `• kasa ${d.treasury.from} → ${d.treasury.to} ${cur()}, hlasy ${d.votes.from} → ${d.votes.to}`,
+        "Současný stav se předtím uloží jako záloha (jde se vrátit).",
+      ].filter(Boolean);
+      if (!confirm(text.join("\n"))) return;
+      let force = false;
+      if (d.livePublished.length) {
+        if (!confirm(`Pozor: dotkne se naostro zveřejněných dílů (${d.livePublished.join(", ")}). Video na platformě zůstane. Opravdu pokračovat?`)) return;
+        force = true;
+      }
+      selectedEpisodeId = null;
+      action(() => api(`/api/snapshots/${encodeURIComponent(id)}/rollback`, { method: "POST", body: { force } }), (r) => `⏪ Stav vrácen na ${r.snapshot.id}.${r.extendedRound ? ` Kolo prodlouženo do ${new Date(r.extendedRound.closesAt).toLocaleString("cs-CZ")}.` : ""}`);
+    };
+  });
 }
 
 function renderCountdown() {
@@ -391,10 +469,12 @@ async function renderEpisode() {
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
       ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
       ${ep.pacing ? `<span class="badge pacing-${ep.pacing.status}" title="Kontrola tempa a délky">${QUALITY_ICON[ep.pacing.status]} tempo ${ep.pacing.score}/100</span>` : ""}
+      ${gateBadge(ep.qualityGate?.video, "video")}${gateBadge(ep.qualityGate?.package, "balíček")}
       <button class="small ghost" id="btn-markdown">📄 Markdown</button>
     </div>
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
+    ${renderGatePanel(ep)}
     ${await renderPacingPanel(ep)}
     ${await renderAudioPanel(ep)}
     ${await renderVideoPanel(ep)}
@@ -414,6 +494,13 @@ async function renderEpisode() {
   bindPublishPanel(el, ep);
   bindPacingPanel(el, ep);
   bindReportPanel(el, ep);
+  const gateBtn = el.querySelector("#btn-gate");
+  if (gateBtn)
+    gateBtn.onclick = () =>
+      action(
+        () => api(`/api/episodes/${ep.id}/quality-gate`, { method: "POST" }),
+        (r) => `🧪 Kontrola kvality: video ${r.video ? r.video.status.toUpperCase() : "–"}, balíček ${r.package ? r.package.status.toUpperCase() : "–"}`,
+      );
   const renderVideo = (preview) => {
     toast(preview ? `⚡ Renderuji rychlý náhled (${state.video.previewSeconds} s)…` : "🎬 Generuji vizuály a renderuji celé video – může to trvat několik minut…");
     action(
@@ -447,6 +534,22 @@ async function renderEpisode() {
       linePlayer.play().catch((err) => toast(err.message, true));
     };
   });
+}
+
+/** Kontrola kvality (krok 7): odznak a seznam selhaných kontrol. */
+const gateBadge = (g, what) =>
+  g ? `<span class="badge pacing-${g.status}" title="Kontrola kvality (${esc(what)}) ${esc(g.checkedAt)}">🧪 ${esc(what)} ${QUALITY_ICON[g.status]}</span>` : "";
+
+function renderGatePanel(ep) {
+  const gates = [ep.qualityGate?.video, ep.qualityGate?.package].filter(Boolean);
+  if (!ep.video?.full && !gates.length) return "";
+  const bad = gates.flatMap((g) => g.checks.filter((c) => c.status !== "pass").map((c) => ({ ...c, stage: g.stage })));
+  const failed = gates.some((g) => g.status === "fail");
+  return `<details class="plan gate-panel" ${failed ? "open" : ""}><summary>🧪 Kontrola kvality výstupů: ${gates.map((g) => `${g.stage === "video" ? "video" : "balíček"} ${QUALITY_ICON[g.status]} ${g.status.toUpperCase()}`).join(" · ") || "zatím neproběhla"}</summary>
+    ${bad.length ? `<ul class="quality">${bad.map((c) => `<li>${c.status === "fail" ? "❌" : "⚠️"} <b>${esc(c.label)}</b> (${c.stage === "video" ? "video" : "balíček"}) – ${esc(c.detail)}</li>`).join("")}</ul>` : '<p class="muted small">Všechny kontroly prošly: soubory, délka videa, titulky a časová osa scén sedí.</p>'}
+    ${failed && state.qualityGate === "block" ? '<p class="warning small">Díl nepostoupí, dokud kontrola neprojde – oprav příčinu a přerenderuj video / připrav balíček znovu.</p>' : ""}
+    <div class="row"><button class="small ghost" id="btn-gate">🧪 Zkontrolovat znovu</button></div>
+  </details>`;
 }
 
 /** Zvukové studio: stopáž vs. cíl, stav stop, přehrávače. */
@@ -874,13 +977,14 @@ async function refresh() {
   renderCountdown();
   if (typedUser) $("#voter-id") && ($("#voter-id").value = typedUser);
   renderPipeline();
+  await renderOps();
   renderEpisodeTabs();
   renderCharacters();
   await renderEpisode();
 }
 
 $("#btn-reset").onclick = () => {
-  if (!confirm("Opravdu obnovit všechna data ze seed souborů? Vygenerované díly budou smazány.")) return;
+  if (!confirm("Opravdu obnovit všechna data ze seed souborů? Vygenerované díly zmizí – současný stav se předtím uloží jako záloha (jde vrátit v panelu Provoz a zálohy).")) return;
   selectedEpisodeId = null;
   action(() => api("/api/reset", { method: "POST" }), "Data obnovena.");
 };

@@ -186,3 +186,17 @@ code { background: var(--panel-2); padding: 0 0.3rem; border-radius: 4px; }
 .clip-humor { background: rgba(76, 201, 240, 0.18); }
 .clip-twist { background: rgba(239, 71, 111, 0.18); }
 .clip-vote { background: rgba(244, 197, 66, 0.2); }
+
+/* ── Krok 7: prostředí, provoz, zálohy, kontrola kvality ── */
+.env-badge { font-weight: 600; }
+.env-badge.env-dev { border-color: var(--line); }
+.env-badge.env-test { background: rgba(120, 160, 255, 0.15); border-color: rgba(120, 160, 255, 0.5); }
+.env-badge.env-staging { background: rgba(255, 196, 0, 0.15); border-color: var(--gold); color: var(--gold); }
+.env-badge.env-prod { background: rgba(255, 80, 80, 0.15); border-color: var(--danger); color: var(--danger); }
+.progress.warn > span { background: var(--danger); }
+#ops .row { margin: 0.4rem 0; gap: 0.4rem; }
+.snapshots { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.35rem; }
+.snapshots li { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.85rem; }
+.snapshots li button { padding: 0.1rem 0.4rem; }
+.gate-panel summary { cursor: pointer; }
+.gate-panel ul.quality li { margin: 0.2rem 0; }

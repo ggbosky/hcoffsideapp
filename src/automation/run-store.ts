@@ -77,8 +77,13 @@ export class RunStore {
     const a = episode?.audio;
     const audioReady = Boolean(a && exists(a.manifestPath) && (!a.fullMixPath || exists(a.fullMixPath)));
     const full = episode?.video?.full;
-    const videoReady = Boolean(audioReady && full && exists(full.path) && Date.parse(full.renderedAt) >= Date.parse(a!.generatedAt));
+    // Kontrola kvality (krok 7): selhaná kontrola v režimu block díl zastaví (platí jen pro stejné video / balíček).
+    const gates = episode?.qualityGate;
+    const blocking = config.operations.qualityGate.enforce === "block";
+    const videoGateFailed = Boolean(blocking && full && gates?.video && gates.video.subject === full.renderedAt && gates.video.status === "fail");
+    const videoReady = Boolean(audioReady && full && exists(full.path) && Date.parse(full.renderedAt) >= Date.parse(a!.generatedAt) && !videoGateFailed);
     const pkg = episode ? await readPublicationPackage(out, episode.id) : null;
+    const packageGateFailed = Boolean(blocking && pkg && gates?.package && gates.package.subject === pkg.fingerprint && gates.package.status === "fail");
     return {
       episodeNumber,
       round,
@@ -86,6 +91,8 @@ export class RunStore {
       audioReady,
       videoReady,
       packageFingerprint: pkg?.fingerprint ?? null,
+      videoGateFailed,
+      packageGateFailed,
       currentFingerprint: episode ? packageFingerprint(episode, settings) : null,
       run: run === undefined ? await this.get(episodeNumber) : run,
       requireApproval: settings.pipeline.requireApproval,

@@ -1,0 +1,512 @@
+{
+  "$id": "operations-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "fallback",
+            "block"
+          ],
+          "description": "Co udělat při překročení: fallback = levnější režim (šablona, mock hlasy, knihovna obrázků), block = zastavit krok, off = jen evidovat"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Časové pásmo pro denní limit (IANA, např. Europe/Prague)"
+        },
+        "perEpisode": {
+          "type": "object",
+          "properties": {
+            "totalUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Všechny placené služby dohromady"
+            },
+            "llmUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Scénář (Claude)"
+            },
+            "ttsUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hlasy (ElevenLabs)"
+            },
+            "imagesUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Generované obrázky"
+            }
+          },
+          "required": [
+            "totalUsd",
+            "llmUsd",
+            "ttsUsd",
+            "imagesUsd"
+          ],
+          "description": "Strop na jeden díl"
+        },
+        "daily": {
+          "type": "object",
+          "properties": {
+            "totalUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Všechny placené služby dohromady"
+            },
+            "llmUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Scénář (Claude)"
+            },
+            "ttsUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hlasy (ElevenLabs)"
+            },
+            "imagesUsd": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Generované obrázky"
+            }
+          },
+          "required": [
+            "totalUsd",
+            "llmUsd",
+            "ttsUsd",
+            "imagesUsd"
+          ],
+          "description": "Strop na kalendářní den (napříč díly)"
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "maxScenes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxLines": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxChars": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Znaky k namluvení (repliky + vypravěč)"
+            },
+            "maxImages": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Max. nově generovaných obrázků na jeden render"
+            }
+          },
+          "required": [
+            "maxScenes",
+            "maxLines",
+            "maxChars",
+            "maxImages"
+          ],
+          "description": "Limity rozsahu dílu před placeným krokem (TTS, obrázky)"
+        },
+        "ttsCacheAware": {
+          "type": "boolean",
+          "description": "Odhad TTS odečte repliky, které už jsou v cache (namluvené dřív)"
+        }
+      },
+      "required": [
+        "mode",
+        "timezone",
+        "perEpisode",
+        "daily",
+        "limits",
+        "ttsCacheAware"
+      ]
+    },
+    "snapshots": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Automatické zálohy před uzavřením kola, úpravou dílu, resetem a návratem zpět"
+        },
+        "keep": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Kolik automatických záloh ponechat (ruční se nemažou)"
+        },
+        "reopenGraceMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Po návratu zpět: kolo, kterému mezitím vypršel čas, se prodlouží o tolik minut (jinak by ho plánovač hned znovu uzavřel)"
+        }
+      },
+      "required": [
+        "enabled",
+        "keep",
+        "reopenGraceMinutes"
+      ]
+    },
+    "qualityGate": {
+      "type": "object",
+      "properties": {
+        "enforce": {
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "block"
+          ],
+          "description": "block = selhaná kontrola zastaví díl (krok selže), warn = jen zapíše výsledek, off = nekontroluje"
+        },
+        "minBytes": {
+          "type": "object",
+          "properties": {
+            "audio": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Celá zvuková stopa a jednotlivé repliky (WAV)"
+            },
+            "video": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "episode.mp4"
+            },
+            "subtitles": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "metadata": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "JSON/TXT/MD soubory (manifest, plán, balíček, popis…)"
+            },
+            "image": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Náhledový obrázek"
+            }
+          },
+          "required": [
+            "audio",
+            "video",
+            "subtitles",
+            "metadata",
+            "image"
+          ],
+          "description": "Minimální velikost souborů – menší = prázdný/poškozený"
+        },
+        "maxDriftSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Max. rozdíl délky videa a zvukové osy (s)"
+        },
+        "timelineToleranceSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Tolerance časů scén mezi scénářem, vizuálním plánem a audiem (s)"
+        },
+        "duration": {
+          "type": "object",
+          "properties": {
+            "targetSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cílová délka dílu; null = z kontroly tempa / audia (~480 s)"
+            },
+            "warnTolerance": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Odchylka od cíle, od které se varuje (0.15 = ±15 %)"
+            },
+            "failTolerance": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Odchylka od cíle, od které kontrola selže (0.5 = ±50 %)"
+            }
+          },
+          "required": [
+            "targetSec",
+            "warnTolerance",
+            "failTolerance"
+          ],
+          "description": "Celková délka videa"
+        },
+        "requireSubtitles": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enforce",
+        "minBytes",
+        "maxDriftSec",
+        "timelineToleranceSec",
+        "duration",
+        "requireSubtitles"
+      ]
+    },
+    "environments": {
+      "type": "object",
+      "properties": {
+        "dev": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dataDir": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Výchozí DATA_DIR prostředí (proměnná DATA_DIR má přednost)"
+            },
+            "allowLivePublish": {
+              "type": "boolean",
+              "description": "Smí se publikovat naostro (DRY_RUN=false)? Doporučeno jen prod."
+            },
+            "paidApis": {
+              "type": "boolean",
+              "description": "false = vždy šablona, mock hlasy a lokální obrázky (žádné placené API)"
+            },
+            "budgetScale": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Násobek rozpočtových stropů (např. 0.25 pro vývoj)"
+            }
+          },
+          "required": [
+            "label",
+            "dataDir",
+            "allowLivePublish",
+            "paidApis",
+            "budgetScale"
+          ]
+        },
+        "test": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dataDir": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Výchozí DATA_DIR prostředí (proměnná DATA_DIR má přednost)"
+            },
+            "allowLivePublish": {
+              "type": "boolean",
+              "description": "Smí se publikovat naostro (DRY_RUN=false)? Doporučeno jen prod."
+            },
+            "paidApis": {
+              "type": "boolean",
+              "description": "false = vždy šablona, mock hlasy a lokální obrázky (žádné placené API)"
+            },
+            "budgetScale": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Násobek rozpočtových stropů (např. 0.25 pro vývoj)"
+            }
+          },
+          "required": [
+            "label",
+            "dataDir",
+            "allowLivePublish",
+            "paidApis",
+            "budgetScale"
+          ]
+        },
+        "staging": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dataDir": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Výchozí DATA_DIR prostředí (proměnná DATA_DIR má přednost)"
+            },
+            "allowLivePublish": {
+              "type": "boolean",
+              "description": "Smí se publikovat naostro (DRY_RUN=false)? Doporučeno jen prod."
+            },
+            "paidApis": {
+              "type": "boolean",
+              "description": "false = vždy šablona, mock hlasy a lokální obrázky (žádné placené API)"
+            },
+            "budgetScale": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Násobek rozpočtových stropů (např. 0.25 pro vývoj)"
+            }
+          },
+          "required": [
+            "label",
+            "dataDir",
+            "allowLivePublish",
+            "paidApis",
+            "budgetScale"
+          ]
+        },
+        "prod": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dataDir": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Výchozí DATA_DIR prostředí (proměnná DATA_DIR má přednost)"
+            },
+            "allowLivePublish": {
+              "type": "boolean",
+              "description": "Smí se publikovat naostro (DRY_RUN=false)? Doporučeno jen prod."
+            },
+            "paidApis": {
+              "type": "boolean",
+              "description": "false = vždy šablona, mock hlasy a lokální obrázky (žádné placené API)"
+            },
+            "budgetScale": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Násobek rozpočtových stropů (např. 0.25 pro vývoj)"
+            }
+          },
+          "required": [
+            "label",
+            "dataDir",
+            "allowLivePublish",
+            "paidApis",
+            "budgetScale"
+          ]
+        }
+      },
+      "required": [
+        "dev",
+        "test",
+        "staging",
+        "prod"
+      ]
+    }
+  },
+  "required": [
+    "budget",
+    "snapshots",
+    "qualityGate",
+    "environments"
+  ]
+}

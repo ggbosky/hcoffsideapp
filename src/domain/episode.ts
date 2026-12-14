@@ -70,7 +70,7 @@ export const GeneratedBySchema = z.object({
 });
 
 export const ProductionStepSchema = z.object({
-  stage: z.enum(["audio", "visual", "render", "package", "publish"]),
+  stage: z.enum(["audio", "visual", "render", "qa_video", "package", "qa_package", "publish"]),
   provider: z.string(),
   status: z.enum(["done", "skipped", "failed"]),
   outputRef: z.string().nullable().describe("Cesta/URL výstupu"),
@@ -161,6 +161,29 @@ export const PacingSummarySchema = z.object({
     .nullable(),
 });
 
+/** Výsledek kontroly kvality (krok 7) – „video hotové“ a „čeká na schválení“ platí jen s neselhanou kontrolou. */
+export const QualityGateCheckSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  status: z.enum(["pass", "warn", "fail"]),
+  detail: z.string(),
+});
+
+export const QualityGateResultSchema = z.object({
+  stage: z.enum(["video", "package"]),
+  status: z.enum(["pass", "warn", "fail"]),
+  checkedAt: z.string(),
+  /** Co bylo zkontrolováno: renderedAt videa, nebo otisk balíčku – starší výsledek pro nový výstup neplatí. */
+  subject: z.string(),
+  enforce: z.enum(["off", "warn", "block"]),
+  checks: z.array(QualityGateCheckSchema),
+});
+
+export const EpisodeQualityGateSchema = z.object({
+  video: QualityGateResultSchema.nullable(),
+  package: QualityGateResultSchema.nullable(),
+});
+
 export const EpisodeScriptSchema = z.object({
   id: z.string(),
   episodeNumber: z.number().int().min(1),
@@ -194,6 +217,7 @@ export const EpisodeScriptSchema = z.object({
   audio: EpisodeAudioSchema.nullable().default(null).describe("Výsledek zvukového studia (null = audio zatím nevzniklo)"),
   video: EpisodeVideoSchema.nullable().default(null).describe("Vizuály a render videa (null = zatím nevzniklo)"),
   pacing: PacingSummarySchema.nullable().optional().describe("Kontrola tempa a délky (krok 6)"),
+  qualityGate: EpisodeQualityGateSchema.nullable().optional().describe("Kontrola kvality výstupů před dalším krokem (krok 7)"),
 });
 
 export type ShotType = z.infer<typeof ShotTypeSchema>;
@@ -208,4 +232,7 @@ export type EpisodeScript = z.infer<typeof EpisodeScriptSchema>;
 export type EpisodeAudio = z.infer<typeof EpisodeAudioSchema>;
 export type NarrationSegment = z.infer<typeof NarrationSegmentSchema>;
 export type EpisodeVideo = z.infer<typeof EpisodeVideoSchema>;
+export type QualityGateCheck = z.infer<typeof QualityGateCheckSchema>;
+export type QualityGateResult = z.infer<typeof QualityGateResultSchema>;
+export type EpisodeQualityGate = z.infer<typeof EpisodeQualityGateSchema>;
 export type VideoRender = z.infer<typeof VideoRenderSchema>;

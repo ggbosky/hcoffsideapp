@@ -1,4 +1,11 @@
-import { createTTSProvider, type TTSProvider } from "./audio";
+import { createTTSProvider, estimateEpisodeSpeech, MockTTSProvider, type TTSProvider } from "./audio";
+import { AudioManifestSchema } from "./audio/manifest";
+import { actualImages, actualLlm, actualTts, BudgetKeeper, estimateImages, estimateLlm, estimateTts, type BudgetDecision, type BudgetStatus } from "./budget";
+import { claimDirectory } from "./environment";
+import { gateTargetSec, runPackageGate, runVideoGate, writeGateReport } from "./quality-gate";
+import { diffStates, rollbackToSnapshot, SnapshotStore, takeSnapshot, type RollbackResult, type SnapshotDiff, type SnapshotManifest, type SnapshotReason } from "./snapshots";
+import { episodeId as episodeIdFor } from "./script-generator/assemble";
+import type { QualityGateResult } from "./domain";
 import { loadConfig, type AppConfig } from "./config";
 import type { Character, EpisodeScript, RoundEvaluation, Voter, VotingRound, WorldState } from "./domain";
 import { recordInteraction, type InteractionInput } from "./economy";
@@ -33,6 +40,9 @@ import { JsonFileRepository } from "./storage/json-file-repository";
 import type { Repository } from "./storage/repository";
 import { castVote, openRound, previewRound, tallyVotes, type CastVoteInput, type NextRoundProposal } from "./voting";
 import { createVisualAssetProvider, type VisualAssetProvider } from "./visual";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { nextMilestone } from "./world-state";
 
 export interface AppOptions {
@@ -49,6 +59,14 @@ export interface AppOptions {
 }
 
 export interface StateSnapshot {
+  /** Prostředí běhu (krok 7): dev | test | staging | prod. */
+  environment: { name: string; label: string; allowLivePublish: boolean; paidApis: boolean; notes: string[] };
+  /** Rozpočet – útrata dnes vs. denní strop (krok 7). */
+  budget: { mode: string; currency: string; today: string; spent: number; cap: number | null; remaining: number | null };
+  /** Zálohy stavu (krok 7). */
+  snapshots: { enabled: boolean; count: number; latest: SnapshotManifest | null };
+  /** Režim kontroly kvality (krok 7). */
+  qualityGate: string;
   world: WorldState;
   characters: Character[];
   activeRound: (VotingRound & { liveTally: ReturnType<typeof tallyVotes> }) | null;
@@ -59,7 +77,7 @@ export interface StateSnapshot {
   /** Typy interakcí a jejich body (z config/economy.json) – pro UI. */
   interactions: { type: string; label: string; points: number; limit: { scope: string; max: number } }[];
   nextMilestone: WorldState["milestones"][number] | null;
-  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video" | "pacing" | "estimatedDurationSec">[];
+  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video" | "pacing" | "estimatedDurationSec" | "qualityGate">[];
   topVoters: Voter[];
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
   tts: { provider: string; silent: boolean };
@@ -110,6 +128,10 @@ export class SeriesApp {
   private readonly videoJobs = new Set<string>();
   /** Díly, pro které právě běží příprava balíčku nebo publikace. */
   private readonly publishJobs = new Set<string>();
+  /** Rozpočet placených kroků (krok 7). */
+  readonly budget: BudgetKeeper;
+  /** Zálohy stavu světa (krok 7). */
+  readonly snapshots: SnapshotStore;
 
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
@@ -124,9 +146,20 @@ export class SeriesApp {
     this.tts = opts.tts ?? createTTSProvider(this.config);
     this.renderer = opts.renderer ?? createVideoRenderer(this.config);
     this.assets = opts.assets ?? (() => createVisualAssetProvider(this.config));
+    this.budget = new BudgetKeeper(this.ctx, (fn) => this.lock.run(fn));
+    this.snapshots = new SnapshotStore(this.config.dataDir);
   }
 
   async init(): Promise<void> {
+    // Krok 7: datová (a samostatná výstupní) složka patří jednomu prostředí – jinak srozumitelná chyba.
+    const env = this.config.environment.name;
+    const now = this.ctx.clock().toISOString();
+    await claimDirectory(this.config.dataDir, env, now);
+    const rel = path.relative(this.config.dataDir, this.config.outputDir);
+    if (rel.startsWith("..") || path.isAbsolute(rel)) await claimDirectory(this.config.outputDir, env, now);
+    if (this.config.environment.notes.length) {
+      console.warn(`[prostředí ${env}] bez placených API: ${this.config.environment.notes.join(", ")}`);
+    }
     const { seeded } = await this.ctx.repo.init();
     if (seeded) await this.reanchorSeedRound();
   }
@@ -152,7 +185,13 @@ export class SeriesApp {
       this.pipelineStatus(),
     ]);
     const active = world.activeRoundId ? await repo.getRound(world.activeRoundId) : null;
+    const [budget, snaps] = await Promise.all([this.budget.status(), this.snapshots.list()]);
+    const envr = this.config.environment;
     return {
+      environment: { name: envr.name, label: envr.label, allowLivePublish: envr.allowLivePublish, paidApis: envr.paidApis, notes: envr.notes },
+      budget: { mode: budget.mode, currency: budget.currency, today: budget.today, spent: budget.spentToday.total, cap: budget.limits.daily.totalUsd, remaining: budget.remainingToday },
+      snapshots: { enabled: this.config.operations.snapshots.enabled, count: snaps.length, latest: snaps[0] ?? null },
+      qualityGate: this.config.operations.qualityGate.enforce,
       world,
       characters,
       activeRound: active ? { ...active, liveTally: tallyVotes(active) } : null,
@@ -170,7 +209,7 @@ export class SeriesApp {
       },
       interactions: Object.entries(this.config.economy.interactions).map(([type, r]) => ({ type, ...r })),
       nextMilestone: nextMilestone(world),
-      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video, pacing, estimatedDurationSec }) => ({
+      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video, pacing, estimatedDurationSec, qualityGate }) => ({
         id,
         episodeNumber,
         title,
@@ -181,6 +220,7 @@ export class SeriesApp {
         video,
         pacing: pacing ?? null,
         estimatedDurationSec,
+        qualityGate: qualityGate ?? null,
       })),
       topVoters: [...voters].sort((a, b) => b.points - a.points).slice(0, 10),
       generator: {
@@ -243,13 +283,68 @@ export class SeriesApp {
     const round = await this.roundToClose(opts.roundId);
     // Neexistující / už uzavřené kolo: srozumitelná chyba bez zápisu do běhu dílu
     if (!round || round.status !== "open") return this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), opts));
-    return this.trackClose(round.forEpisode, opts.trigger, () => this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), { roundId: round.id })));
+    return this.guardedClose(round.id, round.forEpisode, opts.trigger, (deps) => closeRoundAndGenerateEpisode(this.ctx, deps, { roundId: round.id }));
   }
   /** Uzavře aktivní kolo, pokud mu vypršel čas. Volá ho plánovač serveru / `cli tick` / run-pipeline. */
   async closeExpiredRound(opts: Trigger = {}): Promise<EpisodeCloseResult | null> {
     const round = await this.roundToClose();
     if (!round || round.status !== "open" || this.ctx.clock().toISOString() < round.closesAt) return null;
-    return this.trackClose(round.forEpisode, opts.trigger, () => this.lock.run(() => closeExpiredRound(this.ctx, this.pipelineDeps())));
+    return this.guardedClose(round.id, round.forEpisode, opts.trigger, (deps) => closeExpiredRound(this.ctx, deps));
+  }
+
+  /**
+   * Uzavření kola s provozními pojistkami (krok 7):
+   *  1. rozpočet scénáře (LLM) – v limitu / šablona místo Claude / zastavení,
+   *  2. záloha stavu světa POD zámkem těsně před uzavřením kola a zápisem dílu,
+   *  3. po zápisu dílu evidence skutečné útraty za tokeny.
+   */
+  private async guardedClose<T extends EpisodeCloseResult | null>(
+    roundId: string,
+    episodeNumber: number,
+    trigger: string | undefined,
+    close: (deps: ReturnType<SeriesApp["pipelineDeps"]>) => Promise<T>,
+  ): Promise<T> {
+    const episodeId = episodeIdFor(episodeNumber);
+    const result = await this.trackClose(episodeNumber, trigger, async () => {
+      const deps = await this.scriptDeps(episodeId);
+      return this.lock.run(async () => {
+        const round = await this.ctx.repo.getRound(roundId);
+        if (round?.status === "open") await this.autoSnapshot("before_close", trigger, `Před uzavřením kola ${roundId} (díl ${episodeId})`);
+        return close(deps);
+      });
+    });
+    if (result) await this.recordScriptSpend(result.episode);
+    return result;
+  }
+
+  /** Generátor scénáře podle rozpočtu: v limitu = nastavený, jinak šablona (fallback) nebo chyba (block). */
+  private async scriptDeps(episodeId: string) {
+    const deps = this.pipelineDeps();
+    if (this.generator.mode !== "claude") return deps;
+    const decision = await this.budget.check("llm", episodeId, estimateLlm(this.config.production.costs, this.config.claude.model), { hasFallback: true });
+    this.assertBudget(decision);
+    if (decision.action === "fallback") return { generator: new TemplateScriptGenerator(), fallback: null, note: decision.message };
+    return { ...deps, note: decision.action === "warn" ? decision.message : null };
+  }
+
+  private assertBudget(decision: BudgetDecision): void {
+    if (decision.action === "block") throw new AppError(decision.message, 409, "budget_exceeded");
+  }
+
+  private async recordScriptSpend(episode: EpisodeScript): Promise<void> {
+    const gb = episode.generatedBy;
+    if (gb.mode !== "claude" || !gb.usage) return;
+    await this.budget.record("llm", episode.id, actualLlm(this.config.production.costs, gb.model, gb.usage)).catch((err: Error) => console.warn(`Evidence útraty (LLM): ${err.message}`));
+  }
+
+  /** Automatická záloha (pod zámkem). Vypnuté zálohy = null; selhání zálohy krok zastaví (bez zálohy se nepokračuje). */
+  private async autoSnapshot(reason: SnapshotReason, trigger: string | undefined, note: string): Promise<SnapshotManifest | null> {
+    if (!this.config.operations.snapshots.enabled) return null;
+    try {
+      return await takeSnapshot(this.ctx, reason, { note, trigger: trigger ?? "manual" });
+    } catch (err) {
+      throw new AppError(`Zálohu stavu (${reason}) se nepodařilo uložit, krok se nespustil: ${(err as Error).message}`, 500, "snapshot_failed");
+    }
   }
   private async roundToClose(roundId?: string) {
     const id = roundId ?? (await this.ctx.repo.getWorld()).activeRoundId;
@@ -271,7 +366,7 @@ export class SeriesApp {
     await this.runs.succeeded(n, "script", t, result ? `„${result.episode.title}“ (${result.episode.generatedBy.mode})` : closed);
     return result;
   }
-  private pipelineDeps() {
+  private pipelineDeps(): { generator: ScriptGenerator; fallback: ScriptGenerator | null; note?: string | null } {
     const fallback = this.config.fallbackOnError && this.generator.mode !== "template" ? new TemplateScriptGenerator() : null;
     return { generator: this.generator, fallback };
   }
@@ -311,17 +406,70 @@ export class SeriesApp {
     if (this.audioJobs.has(episodeId)) throw conflict(`Audio pro ${episodeId} se už generuje.`, "audio_in_progress");
     this.audioJobs.add(episodeId);
     try {
+      let budgetNote: string | null = null;
       return await this.track(
         episodeId,
         "audio",
         opts.trigger,
-        () => generateEpisodeAudio(this.ctx, this.tts, episodeId, { onProgress: opts.onProgress, runExclusive: (fn) => this.lock.run(fn) }),
-        (ep) => `${ep.audio?.lines ?? 0} replik, ${formatTime(ep.audio?.totalDurationSeconds ?? 0)} (${ep.audio?.provider ?? "?"})`,
+        async () => {
+          // Krok 7: rozpočet a limity rozsahu dílu před placeným namlouváním.
+          const { provider, note } = await this.ttsForBudget(episodeId);
+          budgetNote = note;
+          const ep = await generateEpisodeAudio(this.ctx, provider, episodeId, { onProgress: opts.onProgress, runExclusive: (fn) => this.lock.run(fn) });
+          if (!provider.silent) await this.recordTtsSpend(ep);
+          return ep;
+        },
+        (ep) => `${ep.audio?.lines ?? 0} replik, ${formatTime(ep.audio?.totalDurationSeconds ?? 0)} (${ep.audio?.provider ?? "?"})${budgetNote ? ` – ${budgetNote}` : ""}`,
       );
     } finally {
       this.audioJobs.delete(episodeId);
     }
   }
+  /** TTS podle rozpočtu: placený poskytovatel v limitu, jinak mock (fallback) nebo chyba (block). */
+  private async ttsForBudget(episodeId: string): Promise<{ provider: TTSProvider; note: string | null }> {
+    if (this.tts.silent) return { provider: this.tts, note: null };
+    const episode = await this.getEpisode(episodeId);
+    const [characters, world] = await Promise.all([this.ctx.repo.getCharacters(), this.ctx.repo.getWorld()]);
+    const speech = estimateEpisodeSpeech({ episode, characters, world, provider: this.tts, config: this.config.audio, outputRoot: this.config.outputDir });
+    const budget = this.config.operations.budget;
+    const decision = await this.budget.check("tts", episodeId, estimateTts(this.config.production.costs, this.tts.name, speech, budget.ttsCacheAware), {
+      scope: {
+        scenes: episode.scenes.length,
+        lines: episode.scenes.reduce((n, s) => n + s.shots.reduce((m, sh) => m + sh.dialogue.length, 0), 0),
+        chars: speech.chars,
+      },
+      hasFallback: true,
+    });
+    this.assertBudget(decision);
+    if (decision.action === "fallback") return { provider: new MockTTSProvider(this.config.audio.tts.mock), note: decision.message };
+    return { provider: this.tts, note: decision.action === "warn" ? decision.message : null };
+  }
+
+  private async recordTtsSpend(ep: EpisodeScript): Promise<void> {
+    try {
+      const file = ep.audio ? path.join(this.config.outputDir, ep.audio.manifestPath) : null;
+      if (!file || !existsSync(file)) return;
+      const manifest = AudioManifestSchema.parse(JSON.parse(await readFile(file, "utf8")));
+      await this.budget.record("tts", ep.id, actualTts(this.config.production.costs, manifest));
+    } catch (err) {
+      console.warn(`Evidence útraty (TTS): ${(err as Error).message}`);
+    }
+  }
+
+  /** Vizuální knihovna podle rozpočtu: generátor obrázků v limitu, jinak lokální knihovna (fallback) nebo chyba. */
+  private async assetsForBudget(episodeId: string): Promise<{ assets: () => VisualAssetProvider; external: boolean; note: string | null }> {
+    const probe = this.assets();
+    if (probe.name === "local") return { assets: this.assets, external: false, note: null };
+    const maxPerRun = this.config.visual.external.maxImagesPerRun;
+    const decision = await this.budget.check("images", episodeId, estimateImages(this.config.production.costs, maxPerRun), { scope: { images: maxPerRun }, hasFallback: true });
+    this.assertBudget(decision);
+    if (decision.action === "fallback") {
+      const local = { ...this.config, images: { ...this.config.images, provider: "local" as const } };
+      return { assets: () => createVisualAssetProvider(local), external: false, note: decision.message };
+    }
+    return { assets: this.assets, external: true, note: decision.action === "warn" ? decision.message : null };
+  }
+
   /** Vizuální plán dílu (co je kdy vidět) – bez renderu. */
   planEpisodeVisuals(episodeId: string) {
     return planEpisodeVisuals(this.ctx, episodeId);
@@ -339,12 +487,22 @@ export class SeriesApp {
     try {
       const episode = await this.getEpisode(episodeId);
       if (!episode.audio) await this.generateEpisodeAudio(episodeId, { trigger: opts.trigger });
-      const render = () =>
-        generateEpisodeVideo(this.ctx, { assets: this.assets, renderer: this.renderer }, episodeId, { ...opts, runExclusive: (fn) => this.lock.run(fn) });
+      let budgetNote: string | null = null;
+      const render = async () => {
+        const chosen = await this.assetsForBudget(episodeId);
+        budgetNote = chosen.note;
+        const ep = await generateEpisodeVideo(this.ctx, { assets: chosen.assets, renderer: this.renderer }, episodeId, { ...opts, runExclusive: (fn) => this.lock.run(fn) });
+        const generated = ep.video?.assets.generated ?? 0;
+        if (chosen.external && generated > 0) {
+          await this.budget.record("images", episodeId, actualImages(this.config.production.costs, generated, "generátor")).catch((err: Error) => console.warn(`Evidence útraty (obrázky): ${err.message}`));
+        }
+        return ep;
+      };
       if (opts.preview) return await render();
       return await this.track(episodeId, "video", opts.trigger, render, (ep) => {
         const v = ep.video?.full;
-        return v ? `${v.width}×${v.height}, ${formatTime(v.durationSeconds)}` : "video hotové";
+        const gate = ep.qualityGate?.video;
+        return `${v ? `${v.width}×${v.height}, ${formatTime(v.durationSeconds)}` : "video hotové"}${gate ? `, kontrola kvality ${gate.status}` : ""}${budgetNote ? ` – ${budgetNote}` : ""}`;
       });
     } finally {
       this.videoJobs.delete(episodeId);
@@ -464,6 +622,7 @@ export class SeriesApp {
     const n = await this.episodeNumberOf(episodeId);
     const run = await this.runs.get(n);
     if (run?.publication && !run.publication.dryRun) throw conflict(`Díl ${episodeId} je už zveřejněný – tempo se nemění.`, "already_published");
+    await this.lock.run(() => this.autoSnapshot("before_fix_pacing", "manual", `Před úpravou tempa dílu ${episodeId}`));
     return fixEpisodePacing(this.ctx, episodeId, (fn) => this.lock.run(fn));
   }
 
@@ -517,6 +676,57 @@ export class SeriesApp {
     } catch (err) {
       console.warn(`Report dílu ${episodeId} se nepodařilo uložit: ${(err as Error).message}`);
     }
+  }
+
+  // ── krok 7: provoz – rozpočet, zálohy, kontrola kvality ──
+
+  budgetStatus(): Promise<BudgetStatus> {
+    return this.budget.status();
+  }
+
+  listSnapshots(): Promise<SnapshotManifest[]> {
+    return this.snapshots.list();
+  }
+  /** Ruční záloha stavu světa (nemaže se automaticky). */
+  createSnapshot(opts: { note?: string } & Trigger = {}): Promise<SnapshotManifest> {
+    return this.lock.run(() => takeSnapshot(this.ctx, "manual", { note: opts.note ?? null, trigger: opts.trigger ?? "manual" }));
+  }
+  /** Co by návrat na zálohu změnil (bez zápisu). */
+  async previewRollback(ref: string): Promise<{ snapshot: SnapshotManifest; diff: SnapshotDiff }> {
+    const manifest = await this.snapshots.resolve(ref);
+    const { state } = await this.snapshots.read(manifest.id);
+    return { snapshot: manifest, diff: diffStates(await this.ctx.repo.exportState(), state) };
+  }
+  /** Návrat stavu světa na zálohu (id, „latest“, „previous“ nebo začátek id). */
+  async rollback(ref: string, opts: { force?: boolean } & Trigger = {}): Promise<RollbackResult> {
+    if (this.audioJobs.size || this.videoJobs.size || this.publishJobs.size) {
+      throw conflict("Právě běží produkce (audio, video nebo publikace) – návrat na zálohu počká, až doběhne.", "production_in_progress");
+    }
+    return this.lock.run(() => rollbackToSnapshot(this.ctx, ref, { force: opts.force, trigger: opts.trigger }));
+  }
+
+  /**
+   * Znovu spustí kontrolu kvality (video i balíček) nad existujícími výstupy – bez renderu.
+   * Hodí se po ruční opravě souboru nebo po změně limitů v config/operations.json.
+   */
+  async runQualityGate(episodeId: string): Promise<{ video: QualityGateResult | null; package: QualityGateResult | null; report: string }> {
+    const episode = await this.getEpisode(episodeId);
+    const cfg = this.config.operations.qualityGate;
+    const now = this.ctx.clock().toISOString();
+    const video = episode.video?.full
+      ? await runVideoGate({ episode, outputRoot: this.config.outputDir, cfg, targetSec: gateTargetSec(cfg, this.config.production.pacing.targetSec, episode), now })
+      : null;
+    const pkg = await readPublicationPackage(this.config.outputDir, episodeId);
+    const pack = pkg
+      ? await runPackageGate({ episode, pkg, currentFingerprint: packageFingerprint(episode, this.config.publish.settings), outputRoot: this.config.outputDir, cfg, now })
+      : null;
+    await this.lock.run(async () => {
+      const fresh = await this.ctx.repo.getEpisode(episodeId);
+      if (!fresh) throw notFound(`Díl ${episodeId}`);
+      await this.ctx.repo.commit({ episodes: [{ ...fresh, qualityGate: { video, package: pack } }] });
+    });
+    const report = await writeGateReport(this.config.outputDir, episodeId, { video, package: pack });
+    return { video, package: pack, report };
   }
 
   // ── automatizace ──
@@ -610,8 +820,13 @@ export class SeriesApp {
   produceEpisode(episodeId: string, opts: Trigger = {}) {
     return this.runPipeline({ episodeId, trigger: opts.trigger ?? "manual" });
   }
-  reset() {
+  /** Reset dat ze seedu (předtím záloha). V ostrém prostředí (prod) jen s `force` – a nikdy z dashboardu. */
+  reset(opts: { force?: boolean } & Trigger = {}) {
+    if (this.config.environment.name === "prod" && !opts.force) {
+      return Promise.reject(new AppError("Reset ostrých dat (APP_ENV=prod) je z bezpečnosti zakázaný. Z CLI: npm run cli -- reset --force (předtím se uloží záloha).", 403, "reset_forbidden"));
+    }
     return this.lock.run(async () => {
+      await this.autoSnapshot("before_reset", opts.trigger, "Před resetem dat ze seedu");
       await this.ctx.repo.reset();
       await this.reanchorSeedRound();
     });

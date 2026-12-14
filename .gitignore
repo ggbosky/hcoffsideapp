@@ -4,6 +4,11 @@ dist/
 .env.local
 # běhová data (kopie seed dat + vygenerované díly a výstupy)
 data/runtime/
+# data dalších prostředí (krok 7: APP_ENV=test | staging | prod)
+data/test/
+data/staging/
+data/prod/
+data/*.backup-*/
 *.tmp
 .DS_Store
 data/runtime.backup-*/

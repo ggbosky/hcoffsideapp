@@ -330,13 +330,46 @@ function collectJobs(input: StudioInput, voices: VoiceRegistry, audioDir: string
   return jobs;
 }
 
-async function synthesizeClip(job: Job, provider: TTSProvider, config: AudioConfig, outputRoot: string): Promise<Clip> {
-  const r = job.request;
+/** Soubor v TTS cache pro daný požadavek (stejný text, hlas a kontext = stejný klip). */
+function cacheFileFor(r: TTSRequest, provider: TTSProvider, outputRoot: string): string {
   const hash = createHash("sha256")
     .update(JSON.stringify([provider.cacheKey, r.voice, r.text, r.previousText ?? "", r.nextText ?? ""]))
     .digest("hex")
     .slice(0, 32);
-  const cacheFile = path.join(outputRoot, ".tts-cache", `${hash}.wav`);
+  return path.join(outputRoot, ".tts-cache", `${hash}.wav`);
+}
+
+export interface SpeechEstimate {
+  clips: number;
+  chars: number;
+  /** Klipy a znaky, které v cache nejsou – ty se skutečně pošlou poskytovateli (a zaplatí). */
+  uncachedClips: number;
+  uncachedChars: number;
+}
+
+/**
+ * Kolik by se namlouvalo – BEZ volání poskytovatele (krok 7: odhad nákladů před TTS).
+ * Používá stejný seznam klipů i klíč cache jako skutečné namlouvání.
+ */
+export function estimateEpisodeSpeech(input: Omit<StudioInput, "now" | "onProgress">): SpeechEstimate {
+  const voices = new VoiceRegistry(input.characters, input.world);
+  const audioDir = path.join(input.outputRoot, "episodes", input.episode.id, "audio");
+  const jobs = collectJobs({ ...input, now: "" }, voices, audioDir, []);
+  const est: SpeechEstimate = { clips: 0, chars: 0, uncachedClips: 0, uncachedChars: 0 };
+  for (const j of jobs) {
+    est.clips++;
+    est.chars += j.request.text.length;
+    if (!(input.config.tts.cache && existsSync(cacheFileFor(j.request, input.provider, input.outputRoot)))) {
+      est.uncachedClips++;
+      est.uncachedChars += j.request.text.length;
+    }
+  }
+  return est;
+}
+
+async function synthesizeClip(job: Job, provider: TTSProvider, config: AudioConfig, outputRoot: string): Promise<Clip> {
+  const r = job.request;
+  const cacheFile = cacheFileFor(r, provider, outputRoot);
 
   let audio: Buffer;
   let cached = false;

@@ -12,6 +12,8 @@ export interface EpisodePipelineDeps {
   generator: ScriptGenerator;
   /** Záložní generátor při selhání hlavního; null = chyba se propaguje (a nic se neuloží). */
   fallback: ScriptGenerator | null;
+  /** Poznámka k režimu generování (rozhodnutí rozpočtu) – uloží se do generatedBy.note. */
+  note?: string | null;
 }
 
 /**
@@ -29,7 +31,7 @@ export async function closeRoundAndGenerateEpisode(
     planNext: async ({ evaluation, round, world, characters, episodeNumber }) => {
       const generated = await generateEpisodeScript(
         { episodeNumber, world, characters, round, evaluation },
-        { generator: deps.generator, fallback: deps.fallback, now: nowIso(ctx) },
+        { generator: deps.generator, fallback: deps.fallback, now: nowIso(ctx), note: deps.note ?? null },
       );
       // Krok 6: dlouhé repliky/záběry se rozdělí hned ve scénáři a díl dostane souhrn kontroly tempa.
       const episode = prepareScriptPacing(ctx, generated, characters, world);

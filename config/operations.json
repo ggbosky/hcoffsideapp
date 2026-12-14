@@ -1,0 +1,30 @@
+{
+  "$schema": "../schemas/operations-config.schema.json",
+  "budget": {
+    "mode": "fallback",
+    "timezone": "Europe/Prague",
+    "perEpisode": { "totalUsd": 3, "llmUsd": 1, "ttsUsd": 2.5, "imagesUsd": 1.5 },
+    "daily": { "totalUsd": 10, "llmUsd": 4, "ttsUsd": 8, "imagesUsd": 4 },
+    "limits": { "maxScenes": 24, "maxLines": 220, "maxChars": 14000, "maxImages": 40 },
+    "ttsCacheAware": true
+  },
+  "snapshots": {
+    "enabled": true,
+    "keep": 30,
+    "reopenGraceMinutes": 60
+  },
+  "qualityGate": {
+    "enforce": "block",
+    "minBytes": { "audio": 1024, "video": 10240, "subtitles": 16, "metadata": 16, "image": 512 },
+    "maxDriftSec": 0.5,
+    "timelineToleranceSec": 0.15,
+    "duration": { "targetSec": null, "warnTolerance": 0.2, "failTolerance": 0.6 },
+    "requireSubtitles": true
+  },
+  "environments": {
+    "dev":     { "label": "Vývoj",    "dataDir": "./data/runtime", "allowLivePublish": false, "paidApis": true,  "budgetScale": 0.5 },
+    "test":    { "label": "Testy",    "dataDir": "./data/test",    "allowLivePublish": false, "paidApis": false, "budgetScale": 0 },
+    "staging": { "label": "Staging",  "dataDir": "./data/staging", "allowLivePublish": false, "paidApis": true,  "budgetScale": 1 },
+    "prod":    { "label": "Produkce", "dataDir": "./data/prod",    "allowLivePublish": true,  "paidApis": true,  "budgetScale": 1 }
+  }
+}

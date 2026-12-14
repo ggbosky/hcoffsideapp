@@ -1,5 +1,6 @@
 import type { EpisodeScript, ProductionStep, Publication } from "../domain";
-import { preparePublicationPackage, readPublicationPackage, type EpisodePublisher, type PublicationPackage, type PublishOutcome } from "../publisher";
+import { packageFingerprint, preparePublicationPackage, readPublicationPackage, type EpisodePublisher, type PublicationPackage, type PublishOutcome } from "../publisher";
+import { gateBlocks, gateFailureMessage, runPackageGate, writeGateReport } from "../quality-gate";
 import { AppError, conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 import { clipTimingFor } from "./clips-pipeline";
@@ -32,16 +33,58 @@ export async function prepareEpisodePackage(
     clipTiming: clipTimingFor(ctx.config),
   });
   const q = pkg.quality;
-  await exclusive(() =>
-    saveStep(ctx, episodeId, {
-      stage: "package",
-      provider: "publisher",
-      status: "done",
-      outputRef: pkg.files.review,
-      note: `Balíček ${pkg.fingerprint}: ${pkg.chapters.chapters.length} kapitol, ${pkg.clips.length} klipů, ${pkg.metadata.tags.length} tagů; kvalita ${q.status}${q.liveReady ? "" : " (naostro zatím ne)"}.`,
-      at: nowIso(ctx),
-    }),
+  // Kontrola kvality před „čeká na schválení“ (krok 7): kompletní soubory, metadata, kapitoly, klipy.
+  const gateCfg = ctx.config.operations.qualityGate;
+  const gate =
+    gateCfg.enforce === "off"
+      ? null
+      : await runPackageGate({
+          episode,
+          pkg,
+          currentFingerprint: packageFingerprint(episode, ctx.config.publish.settings),
+          outputRoot: ctx.config.outputDir,
+          cfg: gateCfg,
+          now: nowIso(ctx),
+        });
+  const saved = await exclusive(() =>
+    saveStep(
+      ctx,
+      episodeId,
+      {
+        stage: "package",
+        provider: "publisher",
+        status: "done",
+        outputRef: pkg.files.review,
+        note: `Balíček ${pkg.fingerprint}: ${pkg.chapters.chapters.length} kapitol, ${pkg.clips.length} klipů, ${pkg.metadata.tags.length} tagů; kvalita ${q.status}${q.liveReady ? "" : " (naostro zatím ne)"}.`,
+        at: nowIso(ctx),
+      },
+      undefined,
+      gate
+        ? (ep) => ({
+            ...ep,
+            qualityGate: { video: ep.qualityGate?.video ?? null, package: gate },
+            production: {
+              ...ep.production,
+              steps: [
+                ...ep.production.steps.filter((s) => s.stage !== "qa_package"),
+                {
+                  stage: "qa_package",
+                  provider: "quality-gate",
+                  status: gate.status === "fail" ? "failed" : "done",
+                  outputRef: `episodes/${episodeId}/quality-gate.md`,
+                  note: `Kontrola balíčku: ${gate.status.toUpperCase()} (${gate.checks.filter((c) => c.status === "pass").length}/${gate.checks.length} v pořádku, režim ${gate.enforce}).`,
+                  at: nowIso(ctx),
+                },
+              ],
+            },
+          })
+        : undefined,
+    ),
   );
+  if (gate) {
+    await writeGateReport(ctx.config.outputDir, episodeId, { video: saved.qualityGate?.video ?? null, package: gate });
+    if (gateBlocks(gate)) throw new AppError(gateFailureMessage(gate, episodeId), 422, "quality_gate_failed");
+  }
   return pkg;
 }
 
@@ -107,11 +150,18 @@ export async function publishEpisodePackage(
   }
 }
 
-async function saveStep(ctx: ServiceContext, episodeId: string, step: ProductionStep, status?: EpisodeScript["production"]["status"]): Promise<EpisodeScript> {
+async function saveStep(
+  ctx: ServiceContext,
+  episodeId: string,
+  step: ProductionStep,
+  status?: EpisodeScript["production"]["status"],
+  patch?: (ep: EpisodeScript) => EpisodeScript,
+): Promise<EpisodeScript> {
   const fresh = await ctx.repo.getEpisode(episodeId);
   if (!fresh) throw notFound(`Díl ${episodeId}`);
   const steps = [...fresh.production.steps.filter((s) => s.stage !== step.stage), step];
-  const updated: EpisodeScript = { ...fresh, production: { status: status ?? fresh.production.status, steps } };
+  let updated: EpisodeScript = { ...fresh, production: { status: status ?? fresh.production.status, steps } };
+  if (patch) updated = patch(updated);
   await ctx.repo.commit({ episodes: [updated] });
   return updated;
 }

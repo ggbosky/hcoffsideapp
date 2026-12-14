@@ -8,6 +8,9 @@ import type { EpisodeClip } from "../clips";
 import { parseManualArgs, WebhookOrFileProvider, type IngestionResult } from "../ingestion";
 import { formatPacingReport, type PacingReport } from "../pacing";
 import { formatEpisodeReport } from "../reporting";
+import { formatBudgetStatus } from "../budget";
+import { formatGateResults } from "../quality-gate";
+import { formatDiff, formatSnapshotList } from "../snapshots";
 import type { EpisodeVisualPlan } from "../visual";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
@@ -66,7 +69,17 @@ Kvalita, klipy, hlasy z reálného světa a přehled (krok 6)
   sources [roundId]               Externí zdroje a jejich součty v kole
   report [episodeId] [--json]     Přehled dílu: náklady (odhad × skutečnost), časy kroků, hlasování,
                                   milníky, tempo, klipy → OUTPUT_DIR/episodes/<id>/report.md
-  reset                           Obnoví běhová data ze seed dat
+
+Provoz a odolnost (krok 7) – APP_ENV=dev|test|staging|prod, config/operations.json
+  env                             Prostředí běhu: složky dat a výstupů, placená API, živá publikace, pojistky
+  budget [--json]                 Rozpočet: útrata dnes / na díl vs. stropy, poslední rozhodnutí (fallback/stop)
+  snapshot [--note text]          Ruční záloha stavu světa (svět, postavy, kasa, kola, díly, běhy)
+  snapshots                       Seznam záloh (automatické: před uzavřením kola, úpravou tempa, resetem…)
+  rollback <id|latest|previous> [--yes] [--force]
+                                  Návrat na zálohu. Bez --yes jen ukáže, co by se změnilo; před návratem se
+                                  uloží bezpečnostní záloha. --force = i když se dotkne naostro zveřejněného dílu
+  gate [episodeId]                Znovu spustí kontrolu kvality (video + balíček) nad hotovými soubory
+  reset [--force]                 Obnoví běhová data ze seed dat (předtím záloha; v prod jen s --force)
 `;
 
 const bar = (value: number, max: number, width = 24) => {
@@ -439,8 +452,72 @@ async function main(argv: string[]) {
     }
 
     case "reset": {
-      await app.reset();
-      console.log("✔ Data obnovena ze seed dat.");
+      await app.reset({ force: args.includes("--force"), trigger: TRIGGER });
+      console.log("✔ Data obnovena ze seed dat (předchozí stav je v záloze: npm run cli -- snapshots).");
+      return;
+    }
+
+    case "env": {
+      const c = app.config;
+      const e = c.environment;
+      const yes = (b: boolean) => (b ? "ano" : "ne");
+      console.log(`🌍 Prostředí: ${e.name} (${e.label})`);
+      console.log(`   Data:      ${c.dataDir}`);
+      console.log(`   Výstupy:   ${c.outputDir}`);
+      console.log(`   Placená API: ${yes(e.paidApis)}${e.notes.length ? ` – vynuceno offline: ${e.notes.join(", ")}` : ""} · scénář ${app.generator.mode}, hlasy ${app.tts.name}`);
+      console.log(`   Živá publikace: ${yes(e.allowLivePublish)} · teď ${c.publish.dryRun ? "DRY_RUN (nic se nenahrává)" : "NAOSTRO"}`);
+      const b = c.operations.budget;
+      console.log(`   Rozpočet: režim ${b.mode}, denně ${b.daily.totalUsd ?? "∞"} / na díl ${b.perEpisode.totalUsd ?? "∞"} ${c.production.costs.currency} (násobek profilu ${e.budgetScale})`);
+      console.log(`   Zálohy: ${c.operations.snapshots.enabled ? `zapnuté, ponechat ${c.operations.snapshots.keep} automatických` : "VYPNUTÉ"} · kontrola kvality: ${c.operations.qualityGate.enforce}`);
+      return;
+    }
+
+    case "budget": {
+      const status = await app.budgetStatus();
+      if (args.includes("--json")) return console.log(JSON.stringify(status, null, 2));
+      const md = formatBudgetStatus(status);
+      console.log(md);
+      if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${md}\n`).catch(() => undefined);
+      return;
+    }
+
+    case "snapshot": {
+      const m = await app.createSnapshot({ note: flag(args, "--note"), trigger: TRIGGER });
+      console.log(`✔ Záloha ${m.id} – ${m.summary.episodes} dílů, kasa ${m.summary.treasury} ${m.summary.currency}, aktivní kolo ${m.summary.activeRoundId ?? "–"} (${(m.sizeBytes / 1024).toFixed(0)} kB)`);
+      return;
+    }
+
+    case "snapshots": {
+      console.log(formatSnapshotList(await app.listSnapshots()));
+      return;
+    }
+
+    case "rollback": {
+      const ref = positional(args)[0];
+      if (!ref) throw new AppError("Zadej id zálohy, nebo latest / previous (seznam: npm run cli -- snapshots).");
+      const cur = await currency();
+      const { snapshot, diff } = await app.previewRollback(ref);
+      console.log(`⏪ Záloha ${snapshot.id} (${snapshot.label}, ${snapshot.createdAt})${snapshot.note ? ` – ${snapshot.note}` : ""}`);
+      for (const line of formatDiff(diff, cur)) console.log(`   ${line}`);
+      if (diff.identical) return;
+      if (!args.includes("--yes")) {
+        console.log(`\nNic se nezměnilo. Pro návrat spusť: npm run cli -- rollback ${snapshot.id} --yes${diff.livePublished.length ? " --force" : ""}`);
+        return;
+      }
+      const r = await app.rollback(snapshot.id, { force: args.includes("--force"), trigger: TRIGGER });
+      console.log(`✔ Stav vrácen na ${r.snapshot.id}.${r.safety ? ` Předchozí stav uložen jako ${r.safety.id} (zpět: npm run cli -- rollback ${r.safety.id} --yes).` : ""}`);
+      for (const m of r.movedOutputs) console.log(`   📦 Výstupy ${m.episodeId} přesunuty do ${m.to}`);
+      if (r.extendedRound) console.log(`   🗳  Kolo ${r.extendedRound.id} mělo prošlý termín – nový konec ${r.extendedRound.closesAt}`);
+      return;
+    }
+
+    case "gate": {
+      const id = positional(args)[0] ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím žádný díl.");
+      const r = await app.runQualityGate(id);
+      console.log(formatGateResults(id, r));
+      console.log(`✔ Uloženo: ${r.report}`);
+      if (r.video?.status === "fail" || r.package?.status === "fail") process.exitCode = 1;
       return;
     }
 

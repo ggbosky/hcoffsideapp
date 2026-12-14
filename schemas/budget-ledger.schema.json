@@ -1,0 +1,139 @@
+{
+  "$id": "budget-ledger.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "currency": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "episodeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "tts",
+              "images"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0
+          },
+          "unit": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "day",
+          "environment",
+          "episodeId",
+          "service",
+          "provider",
+          "amount",
+          "quantity",
+          "unit",
+          "note"
+        ]
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "episodeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "tts",
+              "images"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "proceed",
+              "fallback",
+              "block",
+              "warn"
+            ]
+          },
+          "estimate": {
+            "type": "number"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "episodeId",
+          "service",
+          "action",
+          "estimate",
+          "reasons",
+          "message"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "currency",
+    "entries",
+    "decisions"
+  ]
+}
