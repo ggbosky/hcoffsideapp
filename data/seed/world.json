@@ -181,6 +181,166 @@
       "summary": "Trenér Bohouš zachrání klub před zánikem tombolou, Dáša se stane kapitánkou a rival Rudolf Král začne po HC Offside pokukovat. Na konci dílu Král nabídne za brankáře Ivana tučnou sumu."
     }
   ],
+  "community": {
+    "events": [
+      {
+        "description": "Až kasa zaplatí nové dresy, na zádech bude heslo, které vybere komunita.",
+        "status": "open",
+        "source": {
+          "type": "team",
+          "by": "tym",
+          "platform": null
+        },
+        "scriptHint": "",
+        "priority": 2,
+        "targetEpisode": null,
+        "poll": {
+          "question": "Jaké heslo bude na nových dresech?",
+          "field": "text",
+          "options": [
+            {
+              "id": "o1",
+              "label": "Za Boženu!",
+              "value": "Za Boženu!",
+              "suggestedBy": null,
+              "votes": 2
+            },
+            {
+              "id": "o2",
+              "label": "Led je náš",
+              "value": "Led je náš",
+              "suggestedBy": null,
+              "votes": 1
+            },
+            {
+              "id": "o3",
+              "label": "Offside navždy",
+              "value": "Offside navždy",
+              "suggestedBy": null,
+              "votes": 0
+            },
+            {
+              "id": "o4",
+              "label": "Puk a pivo",
+              "value": "Puk a pivo",
+              "suggestedBy": "pivni_obrance",
+              "votes": 0
+            }
+          ],
+          "votes": [
+            {
+              "voterId": "hokejova_mama",
+              "optionId": "o1",
+              "at": "2026-12-01T11:00:00.000Z"
+            },
+            {
+              "voterId": "puk_lovec",
+              "optionId": "o2",
+              "at": "2026-12-01T11:20:00.000Z"
+            },
+            {
+              "voterId": "lednice",
+              "optionId": "o1",
+              "at": "2026-12-01T12:05:00.000Z"
+            }
+          ],
+          "closesAt": "2026-12-04T10:00:00.000Z",
+          "allowSuggestions": true,
+          "minVotes": 3
+        },
+        "challenge": null,
+        "trigger": null,
+        "result": null,
+        "usedInEpisode": null,
+        "moderation": null,
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z",
+        "id": "ce-1-napis-na-nove-dresy",
+        "kind": "detail_vote",
+        "title": "Nápis na nové dresy"
+      },
+      {
+        "description": "Když video se zápasem proti Zlatému Puku nasdílíte 50×, trenér Bohouš splní slib.",
+        "status": "open",
+        "source": {
+          "type": "team",
+          "by": "tym",
+          "platform": null
+        },
+        "scriptHint": "",
+        "priority": 2,
+        "targetEpisode": null,
+        "poll": null,
+        "challenge": {
+          "metric": "share",
+          "target": 50,
+          "startedAt": "2026-12-01T10:00:00.000Z",
+          "endsAt": "2026-12-08T10:00:00.000Z",
+          "progress": 0,
+          "reward": "Trenér Bohouš si před celou kabinou oholí knír."
+        },
+        "trigger": null,
+        "result": null,
+        "usedInEpisode": null,
+        "moderation": null,
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z",
+        "id": "ce-2-sdilejte-zapas-s-kralem",
+        "kind": "challenge",
+        "title": "Sdílejte zápas s Králem"
+      },
+      {
+        "description": "Jakmile kasa dosáhne na nové dresy, tým je slavnostně pokřtí přímo na ledě.",
+        "status": "open",
+        "source": {
+          "type": "team",
+          "by": "tym",
+          "platform": null
+        },
+        "scriptHint": "Krátká slavnostní scéna na ledě, Mirek drží účtenku jako diplom.",
+        "priority": 3,
+        "targetEpisode": null,
+        "poll": null,
+        "challenge": null,
+        "trigger": {
+          "milestoneId": "nove-dresy",
+          "treasuryTotal": null
+        },
+        "result": null,
+        "usedInEpisode": null,
+        "moderation": null,
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z",
+        "id": "ce-3-krest-novych-dresu",
+        "kind": "milestone",
+        "title": "Křest nových dresů"
+      },
+      {
+        "description": "Maskot Offík se bojí rolby a pokaždé, když vyjede, schová se do šatny.",
+        "status": "proposed",
+        "source": {
+          "type": "viewer",
+          "by": "zuzka_z_tribuny",
+          "platform": "instagram"
+        },
+        "scriptHint": "",
+        "priority": 2,
+        "targetEpisode": null,
+        "poll": null,
+        "challenge": null,
+        "trigger": null,
+        "result": null,
+        "usedInEpisode": null,
+        "moderation": null,
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z",
+        "id": "ce-4-offik-ma-strach-z-rolby",
+        "kind": "idea",
+        "title": "Offík má strach z rolby"
+      }
+    ],
+    "libraryUsage": []
+  },
   "activeRoundId": "round-ep002-seed",
   "updatedAt": "2026-12-01T10:00:00.000Z"
 }

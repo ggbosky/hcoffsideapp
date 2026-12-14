@@ -96,3 +96,28 @@ jobs:
           TTS_PROVIDER: mock
           DRY_RUN: "true"
           VIDEO_QUALITY: draft
+      - name: Smoke test kroku 8 (komunitní události, katalog nápadů, analytika)
+        run: |
+          npm run cli -- community
+          # hlasování o nápisu (seed má 4 ukázkové události → nová je ce-5)
+          npm run cli -- community poll "Nápis na transparent" "Za Boženu!" "Led je náš" --min-votes 2 --priority 3
+          npm run cli -- community vote 5 ci-a 1
+          npm run cli -- community vote 5 ci-b 1
+          if npm run cli -- community vote 5 ci-a 2; then echo "::error::druhý hlas téhož fanouška měl selhat" && exit 1; fi
+          npm run cli -- community close 5
+          npm run cli -- community idea "Offík jde na rande" --by ci-divak
+          npm run cli -- community approve 6
+          npm run cli -- library
+          npm run cli -- close
+          # výsledek hlasování je ve scénáři nového dílu a událost je označená jako použitá
+          npm run cli -- show | tee /tmp/episode.md
+          grep -q "Za Boženu!" /tmp/episode.md
+          test "$(jq -r '.community.events[] | select(.id | startswith("ce-5-")) | .status' data/runtime/world.json)" = used
+          npm run cli -- analytics --save
+          test -f data/runtime/output/analytics.md
+          test "$(jq '.episodes | length' data/runtime/analytics.json)" -ge 1
+        env:
+          SCRIPT_GENERATOR: template
+          TTS_PROVIDER: mock
+          DRY_RUN: "true"
+          VIDEO_QUALITY: draft

@@ -16,7 +16,11 @@ na záběry se změnou výrazu a pozice, **automatický střih 2–4 krátkých 
 formulář) a **přehled dílu** s náklady, časy kroků a historií hlasování. **Provoz** (krok 7): **rozpočtové stropy**
 na díl a den pro Claude/TTS/obrázky (při překročení levnější režim nebo stop), **zálohy stavu světa** před každým
 uzavřením kola s **návratem** (`rollback`), **kontrola kvality** před „video hotové“ / „čeká na schválení“
-a oddělená prostředí **`dev` / `test` / `staging` / `prod`**.
+a oddělená prostředí **`dev` / `test` / `staging` / `prod`**. **Komunitní smyčka** (krok 8): **komunitní výzvy**,
+**hlasování o detailech** (heslo na dresy, výběr postavy, soupeř speciálního zápasu), **milníky kasy** a **nápady
+diváků** se schvalováním – schválené události se samy dostanou do scénáře dalšího dílu; **katalog nápadů**
+(scény, zvraty, dilemata, nouzová řešení) s rotací proti opakování a **analytika** epizod a hlasování
+(zapojení, poměry voleb, splněno vs. nouzově, délka videa, čas pipeline, ruční zásahy).
 
 ```
 hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──► splněno / nouzové řešení ──► scénář dílu
@@ -30,6 +34,10 @@ hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──�
          publikační balíček (metadata, kapitoly, klipy, kvalita) ─► ⏸ schválení ─► publikace (dry-run / YouTube)
 
   web / YouTube / Instagram / TikTok ─► webhook · export · ruční zadání ─► body do kasy + hlasy (váhy zdrojů)
+
+  komunita: výzvy · hlasování o detailech · milníky · nápady ─► schváleno ─► podklady scénáře dalšího dílu
+  katalog nápadů (scény, zvraty, dilemata, nouzová řešení) ─► rotace bez opakování ─► podklady scénáře
+  analytika: zapojení, volby, délky, časy pipeline, ruční zásahy ─► report (CLI, dashboard, Summary)
 ```
 
 > Ukázková data popisují fiktivní amatérský hokejový klub „HC Offside“. Celý svět (postavy, lokace,
@@ -45,13 +53,14 @@ ta skládá moduly a hlídá zámek, rozpočet, zálohy a kontrolu kvality:
 | 0 | Prostředí a konfigurace | `config.ts`, `environment.ts`, `operations-config.ts` | `.env` + `config/*.json` → `AppConfig` | – | profil `APP_ENV`, značka `.environment.json` ve složce dat |
 | 1 | Hlasy a interakce | `voting/`, `economy/`, `ingestion/` | hlasy z webu, CLI, webhooku, exportu → kolo + kasa | – | idempotence `requestId`, limity, stropy zdrojů |
 | 2 | Uzavření kola | `voting/evaluation.ts`, `world-state/` | kolo → vítěz → splněno / nouzové řešení | – | **záloha `before_close`** před zápisem |
-| 3 | Scénář dílu | `script-generator/`, `pipeline/episode-pipeline.ts` | výsledek kola + svět → `EpisodeScript` + další kolo | Claude (LLM) | **rozpočet** → při překročení šablonový generátor |
+| 3 | Scénář dílu | `script-generator/`, `pipeline/episode-pipeline.ts`, `community-events/`, `story-library/` | výsledek kola + svět + **schválené komunitní události** + **nápady z katalogu** → `EpisodeScript` + další kolo | Claude (LLM) | **rozpočet** → při překročení šablonový generátor; QA ověří, že komunitní události v dílu opravdu jsou |
 | 4 | Tempo a délka | `pacing/`, `pipeline/pacing-pipeline.ts` | scénář → report, automatické dělení replik | – | `PACING_ENFORCE=block` |
 | 5 | Zvukové studio | `audio/`, `pipeline/audio-pipeline.ts` | repliky → WAV, stopáž, časová osa, `audio-manifest.json` | ElevenLabs (TTS) | **rozpočet** (odhad jen z neuložených klipů) → mock hlasy |
 | 6 | Vizuály a střižna | `visual/`, `renderer/`, `pipeline/video-pipeline.ts` | plán scén + obrázky → `episode.mp4`, titulky | OpenAI Images | **rozpočet** → lokální knihovna; **kontrola kvality videa** |
 | 7 | Publikační balíček | `publisher/`, `clips/`, `pipeline/publish-pipeline.ts` | video → metadata, kapitoly, klipy, náhled | – | **kontrola kvality balíčku** před „čeká na schválení“ |
 | 8 | Schválení a publikace | `publisher/`, `automation/` | schválený balíček → dry-run účtenka / YouTube | – | živě jen v `prod` s `DRY_RUN=false` |
 | 9 | Přehled dílu | `reporting/` | díl + běh + kola → `report.md` (náklady, časy, hlasování) | – | útrata v `budget-ledger.json` |
+| 10 | Analytika seriálu | `analytics/` | kola + díly + běhy + zásahy → `analytics.json`, `analytics.md` | – | zachová se při resetu i návratu (`removedAt`) |
 
 Stav každého dílu (fáze, kroky, chyby, schválení) drží `automation/` – fáze se počítá z faktů na disku, takže
 `run-pipeline` po pádu pokračuje tam, kde skončil. Neúspěšná kontrola kvality nebo rozpočet v režimu `block`
@@ -452,6 +461,75 @@ npm run cli -- gate ep-002         # kontrola kvality videa a balíčku (exit 1 
 | `SNAPSHOTS` | – (`true`) | Automatické zálohy zapnuto / vypnuto |
 
 
+### Komunita, katalog nápadů a analytika (krok 8)
+
+Nastavení v **[`config/community.json`](config/community.json)** (`COMMUNITY_CONFIG`), katalog v
+**[`config/story-library.json`](config/story-library.json)** (`STORY_LIBRARY`).
+
+```bash
+npm run cli -- community                         # přehled událostí + co půjde do příštího dílu
+npm run cli -- community poll "Nápis na dresy" "Za Boženu!" "Led je náš" [--field text|character|match|location] [--hours 72] [--min-votes 3]
+npm run cli -- community vote 5 pepa 1           # hlas pro 1. možnost (ID události stačí číslem: 5 = ce-5-…)
+npm run cli -- community suggest 5 pepa "Puk a pivo"   # vlastní návrh diváka do hlasování
+npm run cli -- community close 5 [--force]       # uzavře hlasování → výsledek jde do dalšího dílu
+npm run cli -- community challenge "Sdílejte zápas" --metric share --target 50 --reward "Bohouš si oholí knír"
+npm run cli -- community match "Zápas s hasiči" "Exhibice pro charitu" --options "Hasiči" "Policie"
+npm run cli -- community milestone "Křest dresů" --milestone nove-dresy      # nebo --total 500
+npm run cli -- community idea "Offík má strach z rolby" --by zuzka --platform instagram
+npm run cli -- community approve 6 | reject 6     # moderace nápadů diváků
+npm run cli -- library                           # co z katalogu nápadů dostane příští díl (a co je „nedávno použité“)
+npm run cli -- analytics [--json] [--save]       # report zapojení, voleb, délek, pipeline a zásahů (→ output/analytics.md)
+```
+
+**Komunitní události** – `src/community-events/`, uložené ve stavu světa (`world.community`), takže je pokrývají
+zálohy i návrat:
+
+| Typ | Co to je | Kdy je „připraveno do dílu“ | Co udělá scénář |
+|---|---|---|---|
+| `detail_vote` | hlasování o detailu nad rámec A/B: heslo/nápis, výběr postavy, místa, detailu | po uzavření hlasování (ručně, nebo po termínu; min. počet hlasů) | vítězná hodnota se v dílu objeví doslova (transparent, dres, postava dostane hlavní roli) |
+| `special_match` | speciální zápas (soupeř může být hlasováním) | po schválení / uzavření hlasování | scéna zápasu |
+| `challenge` | komunitní výzva: N sdílení / lajků / bodů / hlasů za čas | jakmile se cíl splní (počítá se z kol i importu ze sítí) | splněná odměna (např. oholený knír) |
+| `milestone` | událost navázaná na milník kasy nebo celkovou vybranou částku | jakmile kasa milník dosáhne | slavnostní scéna (křest dresů…) |
+| `idea` | nápad diváka | po schválení editorem (`ideas.requireApproval`) | scéna podle nápadu s poděkováním autorovi |
+
+- Do jednoho dílu jdou nejvýš `events.maxPerEpisode` (výchozí 2) události – podle priority (milníky 3), pak podle stáří;
+  zbytek počká na další díl. Generátor (Claude i šablona) dostane **závaznou instrukci** pro každou událost a po
+  napsání dílu se **zkontroluje**, že v něm opravdu je (`episode.community`, jinak QA varování „Komunita: …“).
+- Zapracované události se v téže transakci jako díl označí `used` (s číslem dílu). Limity: max. otevřených
+  událostí, max. návrhů na diváka, délka textů – vše v `config/community.json`.
+- V dashboardu karta **„Komunita“**: co půjde do příštího dílu, hlasování s průběžnými výsledky, návrhy diváků,
+  postup výzev, schválit/zamítnout, formulář pro novou událost a náhled katalogu nápadů. Seed obsahuje 4 ukázkové
+  události (hlasování o nápisu na dresy, výzvu, milník „Křest nových dresů“ a nápad diváka).
+
+**Katalog nápadů** – `src/story-library/` + `config/story-library.json`: záložní **scény**, **zvraty**, **hlasovací
+dilemata** (s cenou, efekty a nouzovým řešením) a **nouzová řešení**. Před každým dílem se vybere pár nápadů,
+které splňují podmínky světa (`requires`: postavy, lokace, příznaky), **neobjevily se posledních `cooldownEpisodes`
+dílů** a nemají stejné štítky jako nedávné díly. Claude je dostane jako inspiraci (plus seznam „nedávno použité –
+neopakuj“), šablona je použije přímo (scéna, zvrat, dilema pro další hlasování). Použití se zapisuje do
+`world.community.libraryUsage`.
+
+**Analytika** – `src/analytics/`, `DATA_DIR/analytics.json` (zapisuje se po uzavření kola, každém kroku pipeline,
+publikaci a návratu; reset ani návrat ji nemažou – odstraněné díly zůstanou s `removedAt`):
+
+- **Kola:** hlasy z aplikace a ze sítí, různí hlasující, body podle typu a zdroje, interakce, **poměr možností**
+  (podíl na váze), vítěz a náskok, splněno / nouzově a pokrytí ceny kasou.
+- **Díly:** volba a výsledek, **délka videa** (nebo audia / odhadu) proti cíli, skóre tempa, **čas pipeline**
+  (čistá práce i celkový čas, chyby, pokusy), kontrola kvality, náklady, komunitní události (zapracováno / celkem),
+  **odezva** = zapojení v kole, které díl otevřel.
+- **Ruční zásahy:** zapisují se úprava tempa, návrat na zálohu, ruční import hlasů, vynucený přepočet kroku,
+  nová kontrola kvality, reset, moderace komunity; z historie běhů se počítají opakování po chybě (spuštěná
+  člověkem, ne plánovačem) a zamítnutí balíčku.
+- **Report** (`cli analytics`, karta „📈 Analytika epizod“, `GET /api/analytics?format=md`, GitHub Summary):
+  souhrn, srozumitelné závěry („nejvíc zapojení přineslo…“, „nejvíc ručních zásahů vzniká v…“), kola a možnosti
+  podle zapojení, tabulka dílů, zásahy podle oblasti a druhu, komunita (míra zapracování, odezva dílů s komunitní
+  událostí a bez ní).
+
+| Proměnná | Výchozí | Popis |
+|---|---|---|
+| `COMMUNITY_CONFIG` | `./config/community.json` | Limity událostí, hlasování, nápadů a výzev; rotace katalogu |
+| `STORY_LIBRARY` | `community.library.file` (`./config/story-library.json`) | Katalog nápadů pro scénáře |
+
+
 ## Proměnné prostředí (přehled)
 
 Úplný a okomentovaný seznam je v [`.env.example`](.env.example) – zkopíruj ho do `.env`. Žádná proměnná není
@@ -467,6 +545,7 @@ povinná: bez klíčů běží vše offline (šablona, mock hlasy, zástupné ob
 | Publikace a automatizace | `PUBLISH_CONFIG`, `DRY_RUN`, `PUBLISHER`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `PIPELINE_AUTORUN_SEC`, `PIPELINE_TRIGGER` |
 | Kvalita a import hlasů | `PRODUCTION_CONFIG`, `PACING_ENFORCE`, `INGEST_WEBHOOK_TOKEN`, `INGEST_URL_TOKEN` |
 | Provoz (krok 7) | `OPERATIONS_CONFIG`, `BUDGET_MODE`, `BUDGET_DAILY_USD`, `BUDGET_EPISODE_USD`, `QUALITY_GATE`, `SNAPSHOTS` |
+| Komunita a katalog (krok 8) | `COMMUNITY_CONFIG`, `STORY_LIBRARY` |
 
 Klíče (`*_API_KEY`, `YOUTUBE_*`, `INGEST_*_TOKEN`) patří jen do `.env` nebo do GitHub Secrets – nikdy do repozitáře.
 
@@ -525,6 +604,8 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 ├── config/publish.json       # publikace: schvalování, pokusy, metadata, kapitoly, klipy, kvalita, YouTube
 ├── config/production.json    # krok 6: tempo a délka, zdroje hlasů (váhy, stropy), ceník pro report nákladů
 ├── config/operations.json    # krok 7: rozpočtové stropy, zálohy, kontrola kvality, profily prostředí
+├── config/community.json     # krok 8: limity komunitních událostí, hlasování o detailech, nápadů a výzev
+├── config/story-library.json # krok 8: katalog nápadů – scény, zvraty, dilemata, nouzová řešení
 ├── .github/workflows/        # ci.yml (testy, smoke testy) + pipeline.yml (plánovaný run-pipeline)
 ├── deploy/cron.example       # cron / systemd pro běh na vlastním serveru
 ├── assets/                   # knihovna obrázků pozadí a postav (chybějící → zástupné PNG)
@@ -532,14 +613,14 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 │   ├── seed/                 # výchozí svět: world, characters, rounds, voters (verzováno)
 │   ├── examples/             # ukázkový díl (JSON, Markdown, balíček, report, tempo, klipy) + formáty importu hlasů
 │   ├── runtime/              # běhová data prostředí dev – vytvoří se samo, je v .gitignore
-│   └── test/, staging/, prod/ # běhová data ostatních prostředí (APP_ENV); uvnitř snapshots/, budget-ledger.json
+│   └── test/, staging/, prod/ # běhová data ostatních prostředí (APP_ENV); uvnitř snapshots/, budget-ledger.json, analytics.json
 ├── schemas/                  # JSON Schema datových modelů (generuje `npm run schemas`)
 ├── public/                   # dashboard (HTML + CSS + čisté JS, bez buildu)
 ├── web/demo/                 # verze pro GitHub Pages: celá aplikace v prohlížeči (shimy node:*)
 ├── index.html, site/         # sestavená ukázka (npm run build:pages)
 ├── scripts/                  # export-schemas.ts, build-pages.ts, youtube-auth.ts (OAuth refresh token)
 ├── src/
-│   ├── domain/               # Zod schémata a typy: world, character, voting, episode
+│   ├── domain/               # Zod schémata a typy: world, character, voting, episode, community
 │   ├── audio/                # zvukové studio: TTS adaptéry, měření, časová osa, manifest, WAV
 │   ├── visual/               # vizuální plán, knihovna obrázků (lokální / OpenAI), SVG grafika, skládání vrstev
 │   ├── renderer/             # střižna: rozhraní VideoRenderer, FFmpeg render, titulky, kontrola MP4
@@ -558,6 +639,9 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 │   ├── budget/               # krok 7: stropy, odhady nákladů, účetní kniha útraty, hlídač (fallback/block)
 │   ├── snapshots/            # krok 7: zálohy stavu, rozdíl, návrat (rollback)
 │   ├── quality-gate/         # krok 7: kontrola kvality videa a balíčku před dalším stavem
+│   ├── community-events/     # krok 8: výzvy, hlasování o detailech, milníky, nápady; podklady a kontrola ve scénáři
+│   ├── story-library/        # krok 8: katalog nápadů – načtení, výběr s rotací (cooldown, štítky)
+│   ├── analytics/            # krok 8: metriky kol a dílů, ruční zásahy, report
 │   ├── server/               # HTTP API + statický dashboard (node:http, bez frameworku)
 │   ├── cli/                  # příkazová řádka
 │   ├── app.ts                # fasáda / composition root (server i CLI používají jen ji)
@@ -565,7 +649,8 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 │   ├── operations-config.ts  # krok 7: schéma config/operations.json
 │   └── config.ts             # konfigurace z proměnných prostředí
 ├── tests/                    # Vitest – vyhodnocení, ekonomika, hlasování, úložiště, generátor, audio, video, publikace,
-│                             #          smyčka, tempo, klipy, import hlasů, report, rozpočet, zálohy, kontrola kvality, prostředí
+│                             #          smyčka, tempo, klipy, import hlasů, report, rozpočet, zálohy, kontrola kvality, prostředí,
+│                             #          komunitní události, katalog nápadů, analytika
 ├── docs/ARCHITECTURE.md      # datové modely, tok dat, jak rozšiřovat
 └── docs/PUBLISHING.md        # ostré nahrávání na YouTube: co doplnit a jak
 ```
@@ -645,6 +730,14 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | GET | `/api/snapshots/:id/diff` | Co by návrat změnil (díly, kola, kasa, hlasy) |
 | POST | `/api/snapshots/:id/rollback` | Návrat na zálohu `{force?}` (předtím pojistná záloha) |
 | GET | `/api/episodes/:id/quality-gate` | Uložený výsledek kontroly kvality · POST = zkontrolovat znovu |
+| GET | `/api/community` | Komunitní události + `next` (co půjde do příštího dílu) · POST = nová událost `{kind, title, description?, priority?, source?, poll?, challenge?, trigger?}` |
+| GET | `/api/community/:id` | Událost (ID, číslo `5` nebo jednoznačný začátek) |
+| POST | `/api/community/:id/approve`, `/reject` | Moderace `{by?, note?}` |
+| POST | `/api/community/:id/vote` | Hlas v hlasování o detailu `{voterId, optionId}` (jeden na fanouška) |
+| POST | `/api/community/:id/suggest` | Návrh diváka do hlasování `{by, label}` |
+| POST | `/api/community/:id/close` | Uzavře hlasování `{force?}` |
+| GET | `/api/library` | Náhled výběru z katalogu nápadů pro příští díl |
+| GET | `/api/analytics` | Analytika kol, dílů a zásahů (JSON; `?format=md` Markdown) |
 | POST | `/api/reset` | Vývoj: obnoví data ze seedu (předtím záloha; v `prod` jen `{force: true}`) |
 
 Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (400/404/409/422/502/503 – např. `renderer_unavailable`, když chybí FFmpeg, `budget_exceeded`, `quality_gate_failed`,
@@ -668,7 +761,7 @@ APP_ENV=staging npm start             # generálka s ostrými API, ale vlastním
 ```
 
 CI (`.github/workflows/ci.yml`) spouští typecheck, testy, kontrolu ukázky a smoke testy všech kroků
-(včetně rozpočtu, záloh a návratu, kontroly kvality a oddělení prostředí). Plánovaný běh
+(včetně rozpočtu, záloh a návratu, kontroly kvality, oddělení prostředí a komunitních událostí → scénář). Plánovaný běh
 (`pipeline.yml`) jede jako `APP_ENV=prod` a do Summary vypíše stav pipeline, rozpočet a zálohy.
 
 > **Upgrade z kroku 1 nebo 2:** běhová data se starou verzí schématu se při startu automaticky zazálohují do
@@ -678,6 +771,9 @@ CI (`.github/workflows/ci.yml`) spouští typecheck, testy, kontrolu ukázky a s
 >
 > **Krok 7:** zálohu (`snapshots/`), účetní knihu útraty a značku prostředí automatická záloha při změně schématu
 > ani `reset` nemažou. Výchozí složka dat je teď podle `APP_ENV` (dev = `data/runtime` jako dřív).
+>
+> **Krok 8:** `world.community` má výchozí prázdnou hodnotu – stará běhová data fungují beze změny (ukázkové
+> události ze seedu se objeví po `reset`). `analytics.json` reset ani záloha při změně schématu nemažou.
 
 ## Další kroky (roadmapa)
 
@@ -687,6 +783,7 @@ CI (`.github/workflows/ci.yml`) spouští typecheck, testy, kontrolu ukázky a s
 4. ~~**Kvalita, klipy, reálné hlasy**~~ – hotovo v kroku 6; dál: konektory přímo na API sítí (YouTube Analytics, Instagram Graph) jako další `VotesIngestionProvider`, hlasy z komentářů, A/B test hooků klipů.
 5. ~~**Provoz a odolnost**~~ – hotovo v kroku 7; dál: upozornění (e-mail/Slack) při `budget_exceeded` a `quality_gate_failed`, záloha do úložiště mimo server (S3).
 6. **Úložiště** – nová implementace `Repository` (SQLite/Postgres) místo JSON souborů.
-7. **Komunita** – přihlášení fanoušků, časově omezená kola (`closesAt` + plánovač), hlasování z komentářů.
+7. ~~**Komunitní smyčka a analytika**~~ – hotovo v kroku 8; dál: přihlášení fanoušků, hlasování o detailech přímo
+   z komentářů (import do `poll`), automatický návrh cen voleb podle analytiky, metriky sledovanosti z YouTube Analytics.
 
 Podrobnosti o datových modelech a o tom, kam co doplnit: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

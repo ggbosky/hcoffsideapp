@@ -1,5 +1,6 @@
 import type { AppConfig } from "../config";
 import type { EpisodeScript, GeneratedBy } from "../domain";
+import { checkCommunityIncorporation } from "../community-events/brief";
 import { assembleEpisode } from "./assemble";
 import { ClaudeScriptGenerator } from "./claude-generator";
 import { TemplateScriptGenerator } from "./template-generator";
@@ -47,7 +48,7 @@ export async function generateEpisodeScript(input: ScriptGenerationInput, opts: 
     };
   }
 
-  return assembleEpisode({
+  const episode = assembleEpisode({
     draft: generated.draft,
     episodeNumber: input.episodeNumber,
     round: input.round,
@@ -56,4 +57,10 @@ export async function generateEpisodeScript(input: ScriptGenerationInput, opts: 
     unlockableMilestoneIds: input.world.milestones.filter((m) => !m.reached).map((m) => m.id),
     generatedBy,
   });
+  // Krok 8: ověř, že komunitní události v dílu opravdu jsou; zapiš je i použité nápady z katalogu.
+  const briefs = input.community ?? [];
+  const library = generated.library ?? [];
+  if (briefs.length === 0 && library.length === 0) return episode;
+  const { community, warnings } = checkCommunityIncorporation(episode, briefs, library.map((l) => l.itemId));
+  return { ...episode, community, qa: { warnings: [...episode.qa.warnings, ...warnings] } };
 }

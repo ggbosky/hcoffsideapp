@@ -2,8 +2,10 @@ import type { Character } from "../domain";
 import { createRng } from "../shared/random";
 import { nextMilestone } from "../world-state";
 import type { EpisodeDraft } from "./draft-schema";
+import { orderByFreshness, type LibraryDilemma } from "../story-library";
+import { communityScene, libraryScene, type TemplateCast } from "./template-community";
 import { INTERLUDES, roughSceneSec, type InterludeCast } from "./template-interludes";
-import type { GeneratedDraft, ScriptGenerationInput, ScriptGenerator } from "./types";
+import type { GeneratedDraft, LibraryUse, ScriptGenerationInput, ScriptGenerator } from "./types";
 
 type DraftShot = EpisodeDraft["scenes"][number]["shots"][number];
 type DraftLine = DraftShot["dialogue"][number];
@@ -101,6 +103,20 @@ const DILEMMA_POOL: Dilemma[] = [
   },
 ];
 
+/** Dilema z katalogu nápadů (config/story-library.json) → návrh dalšího hlasování. */
+function dilemmaToVote(d: LibraryDilemma): Dilemma {
+  return {
+    question: d.question,
+    context: d.context,
+    options: d.options.map((o) =>
+      opt(o.label, o.description, o.cost, o.fallbackLabel, o.fallbackDescription, Math.min(o.fallbackCost, o.cost), {
+        treasuryDelta: o.treasuryDelta,
+        unlockMilestoneIds: o.unlockMilestoneIds,
+      }),
+    ),
+  };
+}
+
 const METHOD_REACTION = {
   majority: "Komunita mluvila jasně.",
   tie_break: "Byla to remíza jako hrom, ale rozhodnuto je.",
@@ -169,9 +185,17 @@ export class TemplateScriptGenerator implements ScriptGenerator {
         : `${delta > 0 ? `Do kasy přibylo ${delta} ${cur}.` : "Nestálo nás to ani puk."} V kase je ${balance}.`
       : `Chybělo nám ${ev.shortfall} ${cur}. Musíme improvizovat.`;
 
+    // Krok 8: dilema, zvrat a nouzové řešení z katalogu nápadů (čerstvé, bez opakování motivů).
+    const library: LibraryUse[] = [];
     const used = new Set(world.decisionHistory.map((d) => d.question));
+    const libDilemma = input.inspiration?.dilemmas.find((d) => !used.has(d.question));
     const freshDilemmas = DILEMMA_POOL.filter((d) => !used.has(d.question));
-    const nextVote = pick(freshDilemmas.length ? freshDilemmas : DILEMMA_POOL);
+    const nextVote = libDilemma ? dilemmaToVote(libDilemma) : pick(freshDilemmas.length ? freshDilemmas : DILEMMA_POOL);
+    if (libDilemma) library.push({ itemId: libDilemma.id, kind: "dilemma" });
+    const twist = input.inspiration?.twists[0] ?? null;
+    if (twist) library.push({ itemId: twist.id, kind: "twist" });
+    const improv = !funded ? (input.inspiration?.fallbacks[0] ?? null) : null;
+    if (improv) library.push({ itemId: improv.id, kind: "fallback" });
 
     const scenes: EpisodeDraft["scenes"] = [
       {
@@ -236,7 +260,7 @@ export class TemplateScriptGenerator implements ScriptGenerator {
             charactersInFrame: ids(lead, second, third),
             action: funded
               ? `Tým uvádí rozhodnutí do praxe. ${applied.description}`
-              : `Improvizace v plném proudu: ${applied.label}. ${applied.description}`,
+              : `Improvizace v plném proudu: ${applied.label}. ${applied.description}${improv ? ` Plán nouze ve stylu „${improv.title}“: ${improv.text}` : ""}`,
             dialogue: [],
             soundNotes: "Svižná hudba, ruch lidí, bouchání puků o mantinel.",
             visualNotes: "Celek s pohybem postav napříč záběrem, dynamická kamera.",
@@ -316,6 +340,22 @@ export class TemplateScriptGenerator implements ScriptGenerator {
             soundNotes: "Tichá večerní atmosféra, cinkání lžiček.",
             visualNotes: "Teplé světlo lampy, kompozice u stolu.",
           }),
+          ...(twist
+            ? [
+                shot({
+                  shotType: "medium",
+                  durationSec: 8,
+                  charactersInFrame: ids(third, lead),
+                  action: `Zvrat: ${twist.title}. ${twist.text}`,
+                  dialogue: [
+                    line(third, `${twist.title}? To nám ještě chybělo.`, "překvapení", "nevěřícně"),
+                    line(lead, "Klid. Hlavně klid. Něco vymyslíme.", "odhodlání", "pevně"),
+                  ],
+                  soundNotes: "Hudební zlom, krátké ticho.",
+                  visualNotes: "Polocelek, prudký střih na reakce postav.",
+                }),
+              ]
+            : []),
           ...(antagonist
             ? [
                 shot({
@@ -405,11 +445,35 @@ export class TemplateScriptGenerator implements ScriptGenerator {
     const ictx = { cast, world, winner, evaluation: ev, milestone, place, nm, catchphrase };
     let estimate = NARRATION_SEC + scenes.reduce((s, sc) => s + roughSceneSec(sc), 0);
     const extra: { timeOfDay: keyof typeof TIME_ORDER; scene: EpisodeDraft["scenes"][number] }[] = [];
-    for (const interlude of shuffle(INTERLUDES)) {
-      if (estimate >= target * 0.97) break;
-      const scene = interlude.build(ictx);
-      extra.push({ timeOfDay: interlude.timeOfDay, scene });
+    const add = (timeOfDay: keyof typeof TIME_ORDER, scene: EpisodeDraft["scenes"][number]) => {
+      extra.push({ timeOfDay, scene });
       estimate += roughSceneSec(scene);
+    };
+    // Krok 8: komunitní události mají přednost před vedlejšími příhodami (musí se do dílu vejít).
+    const tcast: TemplateCast = {
+      lead,
+      second,
+      third,
+      all: active,
+      place: (id, i) => (id && world.locations.some((l) => l.id === id) ? id : loc(i)),
+      nm,
+    };
+    for (const brief of input.community ?? []) {
+      const { timeOfDay, scene } = communityScene(brief, tcast);
+      add(timeOfDay, scene);
+    }
+    const sceneIdea = input.inspiration?.scenes[0];
+    if (sceneIdea) {
+      add("day", libraryScene(sceneIdea, tcast, catchphrase));
+      library.push({ itemId: sceneIdea.id, kind: "scene" });
+    }
+    // Vedlejší příhody: nejdřív ty, které se v posledních dílech neobjevily (střídání místo opakování).
+    const usage = world.community?.libraryUsage ?? [];
+    const interludes = orderByFreshness(INTERLUDES.map((i) => ({ id: `interlude:${i.id}`, interlude: i })), usage, rng);
+    for (const { id, interlude } of interludes) {
+      if (estimate >= target * 0.97) break;
+      add(interlude.timeOfDay, interlude.build(ictx));
+      library.push({ itemId: id, kind: "interlude" });
     }
     // Řazení podle denní doby: ráno/den po úvodních scénách, večer po poradě, noc před cliffhangerem.
     const ordered = extra.sort((a, b) => TIME_ORDER[a.timeOfDay] - TIME_ORDER[b.timeOfDay]);
@@ -431,6 +495,6 @@ export class TemplateScriptGenerator implements ScriptGenerator {
       nextVote,
     };
 
-    return { draft, model: null, usage: null };
+    return { draft, model: null, usage: null, library };
   }
 }

@@ -470,8 +470,10 @@ async function renderEpisode() {
       ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
       ${ep.pacing ? `<span class="badge pacing-${ep.pacing.status}" title="Kontrola tempa a délky">${QUALITY_ICON[ep.pacing.status]} tempo ${ep.pacing.score}/100</span>` : ""}
       ${gateBadge(ep.qualityGate?.video, "video")}${gateBadge(ep.qualityGate?.package, "balíček")}
+      ${ep.community?.events.length ? `<span class="badge" title="Komunitní události zapracované v dílu">🤝 komunita ${ep.community.events.filter((c) => c.incorporated).length}/${ep.community.events.length}</span>` : ""}
       <button class="small ghost" id="btn-markdown">📄 Markdown</button>
     </div>
+    ${ep.community?.events.length ? `<p class="small">🤝 Od komunity: ${ep.community.events.map((c) => `${c.incorporated ? "✅" : "⚠️"} ${esc(c.title)}${c.value && c.value !== c.title ? ` („${esc(c.value)}“)` : ""}`).join(" · ")}</p>` : ""}
     ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
     <p>${esc(ep.synopsis)}</p>
     ${renderGatePanel(ep)}
@@ -967,6 +969,315 @@ function renderCharacters() {
     .join("");
 }
 
+// ── Komunita (krok 8): výzvy, hlasování o detailech, speciální zápasy, milníky, nápady diváků ──
+const CE_KIND = { challenge: "🎯 Výzva", detail_vote: "🗳 Hlasování o detailu", special_match: "🏒 Speciální zápas", milestone: "🏆 Milník kasy", idea: "💡 Nápad diváka" };
+const CE_STATUS = { proposed: "čeká na schválení", open: "probíhá", approved: "připraveno do dílu", used: "použito v dílu", rejected: "zamítnuto", expired: "vypršelo" };
+const CE_FIELD = { text: "heslo / nápis", character: "postava", match: "soupeř / zápas", location: "místo", custom: "detail" };
+const CE_METRIC = { points: "bodů", votes: "hlasů", interactions: "interakcí", like: "lajků", comment: "komentářů", share: "sdílení", follow: "sledujících" };
+let communityShowAll = false;
+let communityMax = 2;
+let communityFormOpen = false;
+/** Rozepsaný formulář přežije automatické obnovení stránky (každých 15 s). */
+let communityDraft = null;
+
+const fmtDate = (iso) => new Date(iso).toLocaleString("cs-CZ", { dateStyle: "short", timeStyle: "short" });
+const communityUser = () => {
+  const typed = $("#voter-id")?.value.trim() || localStorage.getItem("voterId");
+  const id = typed || prompt("Tvoje přezdívka:", "")?.trim();
+  if (!id) throw new Error("Vyplň přezdívku.");
+  localStorage.setItem("voterId", id);
+  return id;
+};
+
+function renderCommunityEvent(e) {
+  const p = e.poll;
+  const total = p ? p.votes.length : 0;
+  const pollOpen = e.status === "open" && p;
+  const pollHtml = p
+    ? `<p class="small"><b>${esc(p.question)}</b> <span class="muted">· ${esc(CE_FIELD[p.field] ?? p.field)} · ${total} hlasů (min. ${p.minVotes})${pollOpen ? ` · do ${fmtDate(p.closesAt)}` : ""}</span></p>
+       <ul class="ce-poll">${p.options
+         .map((o) => {
+           const pct = total ? Math.round((o.votes / total) * 100) : 0;
+           const won = e.result && e.result.value === o.value;
+           return `<li class="${won ? "won" : ""}"><span>${won ? "✅ " : ""}${esc(o.label)}${o.suggestedBy ? ` <span class="muted small">(návrh: ${esc(o.suggestedBy)})</span>` : ""}</span>
+             <span class="row"><span class="muted small">${o.votes} · ${pct} %</span>${pollOpen ? `<button class="small" data-ce-vote="${esc(e.id)}" data-opt="${esc(o.id)}">Hlasovat</button>` : ""}</span>
+             <div class="bar"><span style="width:${pct}%"></span></div></li>`;
+         })
+         .join("")}</ul>`
+    : "";
+  const ch = e.challenge;
+  const chPct = ch ? Math.min(100, Math.round((ch.progress / ch.target) * 100)) : 0;
+  const chHtml = ch
+    ? `<p class="small">Cíl: <b>${ch.target} ${esc(CE_METRIC[ch.metric] ?? ch.metric)}</b> do ${fmtDate(ch.endsAt)} · odměna: <i>${esc(ch.reward)}</i></p>
+       <div class="progress"><span style="width:${chPct}%"></span></div><p class="muted small">${ch.progress} / ${ch.target} (${chPct} %)</p>`
+    : "";
+  const tr = e.trigger;
+  const trHtml = tr
+    ? `<p class="small">Spustí se při: ${
+        tr.milestoneId ? `milníku <b>${esc(state.world.milestones.find((m) => m.id === tr.milestoneId)?.title ?? tr.milestoneId)}</b>` : ""
+      }${tr.milestoneId && tr.treasuryTotal !== null ? " nebo " : ""}${tr.treasuryTotal !== null ? `celkem vybráno <b>${tr.treasuryTotal} ${esc(cur())}</b> (teď ${state.world.treasury.totalRaised})` : ""}</p>`
+    : "";
+  const buttons = [
+    e.status === "proposed" ? `<button class="small" data-ce-approve="${esc(e.id)}">✔ Schválit</button>` : "",
+    pollOpen && p.allowSuggestions ? `<button class="small ghost" data-ce-suggest="${esc(e.id)}">➕ Navrhnout možnost</button>` : "",
+    pollOpen ? `<button class="small ghost" data-ce-close="${esc(e.id)}" data-total="${total}" data-min="${p.minVotes}">🔒 Uzavřít hlasování</button>` : "",
+    ["proposed", "open", "approved"].includes(e.status) ? `<button class="small ghost" data-ce-reject="${esc(e.id)}" title="Zamítnout / stáhnout">✖</button>` : "",
+  ].join("");
+  return `<div class="ce st-${e.status}">
+    <div class="ce-head"><span><b>${esc(CE_KIND[e.kind] ?? e.kind)}:</b> ${esc(e.title)}</span>
+      <span class="row"><span class="ce-status ${e.status}">${esc(CE_STATUS[e.status] ?? e.status)}${e.usedInEpisode ? ` ${e.usedInEpisode}` : ""}</span><code class="small muted" title="ID pro CLI">${esc(e.id.split("-").slice(0, 2).join("-"))}</code></span></div>
+    ${e.description ? `<p class="small">${esc(e.description)}</p>` : ""}
+    <p class="muted small">${e.source.type === "viewer" ? `navrhl(a) <b>${esc(e.source.by)}</b>` : e.source.type === "system" ? "systém" : `tým (${esc(e.source.by)})`}${e.source.platform ? ` · ${esc(e.source.platform)}` : ""} · priorita ${e.priority}${e.targetEpisode ? ` · od dílu ${e.targetEpisode}` : ""}</p>
+    ${pollHtml}${chHtml}${trHtml}
+    ${e.result ? `<p class="ce-result">✅ ${esc(e.result.label)}${e.result.label !== e.result.value ? `: <b>${esc(e.result.value)}</b>` : ""} <span class="muted small">(${esc(e.result.detail)})</span></p>` : ""}
+    ${buttons ? `<div class="row">${buttons}</div>` : ""}
+  </div>`;
+}
+
+function communityFormHtml() {
+  const milestones = state.world.milestones.filter((m) => !m.reached);
+  return `<details class="ingest" id="ce-form-box" ${communityFormOpen ? "open" : ""}><summary>➕ Nová komunitní událost / nápad</summary>
+    <form class="ce-form" id="ce-form">
+      <div class="grid2">
+        <label>Typ<select name="kind">${Object.entries(CE_KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+        <label>Název<input name="title" maxlength="120" required placeholder="např. Nápis na nové dresy" /></label>
+      </div>
+      <label>Popis / zadání pro scenáristu<input name="description" maxlength="600" placeholder="Co přesně se má v dílu stát (nepovinné)" /></label>
+      <div class="ce-kind" data-for="detail_vote special_match">
+        <div class="grid2">
+          <label>Otázka<input name="question" maxlength="200" placeholder="Co bude na dresech?" /></label>
+          <label>O čem se hlasuje<select name="field">${Object.entries(CE_FIELD).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+        </div>
+        <label>Možnosti (každá na nový řádek; u postav/míst stačí jméno)<textarea name="options" placeholder="Za Boženu!&#10;Led je náš&#10;Offside navždy"></textarea></label>
+      </div>
+      <div class="ce-kind grid2" data-for="challenge">
+        <label>Metrika<select name="metric">${Object.entries(CE_METRIC).map(([k, v]) => `<option value="${k}" ${k === "share" ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label>Cíl<input name="target" type="number" min="1" value="50" /></label>
+        <label style="grid-column:1/-1">Odměna (co se po splnění stane v dílu)<input name="reward" maxlength="300" placeholder="Trenér Bohouš si oholí knír" /></label>
+      </div>
+      <div class="ce-kind grid2" data-for="milestone">
+        <label>Milník kasy<select name="milestoneId"><option value="">– žádný –</option>${milestones.map((m) => `<option value="${esc(m.id)}">${esc(m.title)} (${m.target})</option>`).join("")}</select></label>
+        <label>nebo celkem vybráno<input name="treasuryTotal" type="number" min="1" placeholder="${state.world.treasury.totalRaised + 100}" /></label>
+      </div>
+      <div class="grid2">
+        <label class="row" style="flex-direction:row;align-items:center"><input type="checkbox" name="viewer" /> nápad diváka (projde schválením)</label>
+        <label>Autor / platforma<input name="by" maxlength="64" placeholder="přezdívka · instagram" /></label>
+      </div>
+      <div class="row"><button type="submit">Založit</button><span class="muted small">Schválené události se automaticky zapracují do dalšího dílu (max. ${communityMax} na díl).</span></div>
+    </form></details>`;
+}
+
+function bindCommunityForm(el) {
+  const form = el.querySelector("#ce-form");
+  const box = el.querySelector("#ce-form-box");
+  box.ontoggle = () => (communityFormOpen = box.open);
+  const sync = () => {
+    const kind = form.elements.namedItem("kind").value;
+    form.querySelectorAll(".ce-kind").forEach((d) => (d.style.display = d.dataset.for.split(" ").includes(kind) ? "" : "none"));
+  };
+  // Pozor: form.title / form.target jsou atributy formuláře – pole čteme přes elements.
+  const f = (name) => form.elements.namedItem(name);
+  f("kind").onchange = sync;
+  sync();
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const val = (name) => f(name).value.trim();
+    const kind = val("kind");
+    const [by, platform] = val("by").split("·").map((s) => s.trim());
+    const viewer = f("viewer").checked;
+    const body = { kind, title: val("title"), description: val("description") || undefined };
+    if (viewer || by) body.source = { type: viewer ? "viewer" : "team", by: by || undefined, platform: platform || null };
+    if (kind === "detail_vote" || kind === "special_match") {
+      const options = val("options").split("\n").map((s) => s.trim()).filter(Boolean).map((label) => ({ label }));
+      if (options.length) body.poll = { question: val("question") || body.title, field: kind === "special_match" ? "match" : val("field"), options };
+    }
+    if (kind === "challenge") body.challenge = { metric: val("metric"), target: Number(val("target")), reward: val("reward") };
+    if (kind === "milestone") body.trigger = { milestoneId: val("milestoneId") || null, treasuryTotal: val("treasuryTotal") ? Number(val("treasuryTotal")) : null };
+    communityDraft = null;
+    communityFormOpen = false;
+    action(() => api("/api/community", { method: "POST", body }), (e) => `${CE_KIND[e.kind]} „${e.title}“ – ${CE_STATUS[e.status]}.`);
+  };
+}
+
+async function renderCommunity() {
+  const el = $("#community");
+  const data = await api("/api/community").catch((err) => {
+    el.innerHTML = `<p class="warning">${esc(err.message)}</p>`;
+    return null;
+  });
+  if (!data) return;
+  const oldForm = $("#ce-form");
+  if (oldForm) communityDraft = [...oldForm.elements].filter((x) => x.name).map((x) => [x.name, x.type === "checkbox" ? x.checked : x.value]);
+  communityMax = data.maxPerEpisode ?? 2;
+  const active = data.events.filter((e) => ["proposed", "open", "approved"].includes(e.status));
+  const shown = communityShowAll ? data.events : active;
+  const hidden = data.events.length - active.length;
+  $("#community-head").innerHTML = `<button class="small ghost" id="btn-library" title="Co z katalogu nápadů dostane příští díl">📚 Katalog nápadů</button>${
+    hidden ? `<button class="small ghost" id="btn-ce-all">${communityShowAll ? "Jen aktivní" : `Vše (${data.events.length})`}</button>` : ""
+  }`;
+  el.innerHTML = `
+    <div class="next-up"><b>Do dílu ${data.nextEpisode} půjde:</b>${
+      data.next.length
+        ? `<ul>${data.next.map((b) => `<li>${esc(CE_KIND[b.kind] ?? b.kind)}: <b>${esc(b.title)}</b>${b.value && b.value !== b.title ? ` → „${esc(b.value)}“` : ""}${b.credit ? ` <span class="muted small">· ${esc(b.credit)}</span>` : ""}</li>`).join("")}</ul>`
+        : ' <span class="muted">zatím nic schváleného – díl použije jen nápady z katalogu.</span>'
+    }</div>
+    ${shown.length ? shown.map(renderCommunityEvent).join("") : '<p class="muted">Žádná aktivní událost. Založ výzvu, hlasování o nápisu nebo zapiš nápad diváka.</p>'}
+    ${communityFormHtml()}`;
+  if (communityDraft) {
+    const form = $("#ce-form");
+    for (const [name, v] of communityDraft) {
+      const x = form.elements.namedItem(name);
+      if (x) x.type === "checkbox" ? (x.checked = v) : (x.value = v);
+    }
+  }
+  bindCommunityForm(el);
+  const btnAll = $("#btn-ce-all");
+  if (btnAll) btnAll.onclick = () => ((communityShowAll = !communityShowAll), renderCommunity());
+  $("#btn-library").onclick = async () => {
+    const pick = await api("/api/library").catch((err) => toast(err.message, true));
+    if (!pick) return;
+    const sec = (title, items) => (items.length ? [`${title}:`, ...items.map((i) => `  • ${i.title} – ${i.text ?? i.question ?? ""}`)] : []);
+    alert(
+      [
+        `Katalog nápadů pro další díl (rotace bez opakování):`,
+        ...sec("Scény", pick.scenes),
+        ...sec("Zvraty", pick.twists),
+        ...sec("Dilemata k hlasování", pick.dilemmas),
+        ...sec("Nouzová řešení", pick.fallbacks),
+        ...(pick.avoid.titles.length ? ["", `Nedávno použité (neopakovat): ${pick.avoid.titles.join(", ")}`] : []),
+      ].join("\n"),
+    );
+  };
+  el.querySelectorAll("[data-ce-vote]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        let voterId;
+        try {
+          voterId = communityUser();
+        } catch (err) {
+          return toast(err.message, true);
+        }
+        action(() => api(`/api/community/${encodeURIComponent(b.dataset.ceVote)}/vote`, { method: "POST", body: { voterId, optionId: b.dataset.opt } }), "🗳 Hlas započítán.");
+      }),
+  );
+  el.querySelectorAll("[data-ce-suggest]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const label = prompt("Tvůj návrh (nová možnost):", "")?.trim();
+        if (!label) return;
+        let by;
+        try {
+          by = communityUser();
+        } catch (err) {
+          return toast(err.message, true);
+        }
+        action(() => api(`/api/community/${encodeURIComponent(b.dataset.ceSuggest)}/suggest`, { method: "POST", body: { by, label } }), `➕ Návrh „${label}“ přidán.`);
+      }),
+  );
+  el.querySelectorAll("[data-ce-close]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const total = Number(b.dataset.total);
+        const min = Number(b.dataset.min);
+        const force = total < min;
+        if (force && !confirm(total ? `Hlasování má jen ${total} z ${min} potřebných hlasů. Uzavřít i tak?` : "Hlasování nemá žádný hlas – vyprší bez výsledku. Pokračovat?")) return;
+        action(() => api(`/api/community/${encodeURIComponent(b.dataset.ceClose)}/close`, { method: "POST", body: { force } }), (e) => (e.result ? `🔒 Vyhrálo „${e.result.label}“ – půjde do dílu.` : "Hlasování vypršelo bez výsledku."));
+      }),
+  );
+  el.querySelectorAll("[data-ce-approve]").forEach(
+    (b) => (b.onclick = () => action(() => api(`/api/community/${encodeURIComponent(b.dataset.ceApprove)}/approve`, { method: "POST", body: { by: "ui" } }), (e) => `✔ Schváleno – ${CE_STATUS[e.status]}.`)),
+  );
+  el.querySelectorAll("[data-ce-reject]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const note = prompt("Důvod zamítnutí (nepovinné):", "");
+        if (note === null) return;
+        action(() => api(`/api/community/${encodeURIComponent(b.dataset.ceReject)}/reject`, { method: "POST", body: { by: "ui", note: note || undefined } }), "✖ Zamítnuto.");
+      }),
+  );
+}
+
+// ── Analytika (krok 8): zapojení, volby, délky, pipeline, ruční zásahy ──
+let analyticsOpen = false;
+const pctTxt = (x) => (x === null || x === undefined ? "–" : `${Math.round(x * 100)} %`);
+const mmss = (sec) => (sec === null || sec === undefined ? "–" : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`);
+
+async function renderAnalytics() {
+  const el = $("#analytics");
+  $("#analytics-head").innerHTML = `${analyticsOpen ? '<button class="small ghost" id="btn-an-md">📄 Report (Markdown)</button>' : ""}<button class="small ${analyticsOpen ? "ghost" : ""}" id="btn-an-toggle">${analyticsOpen ? "Skrýt" : "Zobrazit přehled"}</button>`;
+  $("#btn-an-toggle").onclick = () => ((analyticsOpen = !analyticsOpen), renderAnalytics());
+  if (!analyticsOpen) {
+    el.innerHTML = '<p class="muted small">Které volby přinesly nejvíc zapojení, jak dopadají délky a kde vzniká nejvíc ručních zásahů.</p>';
+    return;
+  }
+  $("#btn-an-md").onclick = () => openApi("/api/analytics?format=md");
+  const r = await api("/api/analytics").catch((err) => {
+    el.innerHTML = `<p class="warning">${esc(err.message)}</p>`;
+    return null;
+  });
+  if (!r) return;
+  const t = r.totals;
+  const kpi = (v, label) => `<div class="kpi"><b>${v}</b><span>${label}</span></div>`;
+  const maxArea = Math.max(1, ...r.interventionsByArea.map((a) => a.count));
+  const eps = r.episodes.filter((e) => !e.removed);
+  el.innerHTML = `
+    <div class="kpis">
+      ${kpi(t.episodes, "dílů")}
+      ${kpi(t.roundsClosed, "uzavřených kol")}
+      ${kpi(t.votes, "hlasů celkem")}
+      ${kpi(t.avgActionsPerRound ?? "–", "Ø zapojení / uzavřené kolo")}
+      ${kpi(pctTxt(t.fundedRate), "voleb splněno")}
+      ${kpi(mmss(t.avgDurationSec), "Ø délka videa / audia")}
+      ${kpi(t.avgPipelineWorkSec === null ? "–" : t.avgPipelineWorkSec < 1 ? "< 1 s" : `${Math.round(t.avgPipelineWorkSec)} s`, "práce pipeline / díl")}
+      ${kpi(t.interventions, "ručních zásahů")}
+      ${kpi(t.communityUsed, "komunitních událostí v dílech")}
+    </div>
+    ${r.insights.length ? `<ul class="insights">${r.insights.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+    <h4>Kola podle zapojení</h4>
+    ${
+      r.topRounds.length
+        ? `<table class="an-table"><tr><th>Otázka</th><th class="num">Zapojení</th><th class="num">Hlasy</th><th>Vítěz</th><th>Výsledek</th></tr>${r.topRounds
+            .slice(0, 6)
+            .map(
+              (x) =>
+                `<tr><td>${esc(x.question)}</td><td class="num">${x.actions}</td><td class="num">${x.votes}</td><td>${esc(x.winner ?? "–")}${x.winnerShare !== null ? ` <span class="muted">(${pctTxt(x.winnerShare)})</span>` : ""}</td><td>${x.outcome === "funded" ? "✅ splněno" : x.outcome === "fallback" ? "🛠 nouzově" : '<span class="muted">běží</span>'}</td></tr>`,
+            )
+            .join("")}</table>`
+        : '<p class="muted small">Zatím žádné kolo.</p>'
+    }
+    <h4>Nejsilnější možnosti</h4>
+    ${
+      r.topOptions.length
+        ? `<table class="an-table"><tr><th>Možnost</th><th class="num">Hlasy</th><th class="num">Váha</th><th class="num">Cena</th><th>Vyhrála</th></tr>${r.topOptions
+            .slice(0, 6)
+            .map((o) => `<tr><td>${esc(o.label)}</td><td class="num">${o.votes}</td><td class="num">${pctTxt(o.share)}</td><td class="num">${o.cost}</td><td>${o.won ? "✅" : "–"}</td></tr>`)
+            .join("")}</table>`
+        : ""
+    }
+    <h4>Díly</h4>
+    ${
+      eps.length
+        ? `<table class="an-table"><tr><th>Díl</th><th>Volba</th><th class="num">Délka / cíl</th><th class="num">Pipeline</th><th class="num">Zásahy</th><th class="num">Komunita</th><th class="num">Odezva</th></tr>${eps
+            .map(
+              (e) =>
+                `<tr><td>${esc(e.episodeId)}</td><td>${e.outcome === "funded" ? "✅" : "🛠"} ${esc(e.winnerLabel)}</td><td class="num">${mmss(e.durationSec)} / ${mmss(e.targetSec)}${e.lengthDeviationPct !== null ? ` <span class="muted">(${e.lengthDeviationPct > 0 ? "+" : ""}${Math.round(e.lengthDeviationPct)} %)</span>` : ""}</td><td class="num">${e.pipeline.workSec ? (e.pipeline.workSec < 1 ? "< 1 s" : `${Math.round(e.pipeline.workSec)} s`) : "–"}${e.pipeline.failures ? ` <span class="warning">${e.pipeline.failures}×❌</span>` : ""}</td><td class="num">${e.interventions.total}</td><td class="num">${e.community.incorporated}/${e.community.events}</td><td class="num">${e.response.actions ?? "–"}</td></tr>`,
+            )
+            .join("")}</table>`
+        : '<p class="muted small">Zatím žádný vygenerovaný díl.</p>'
+    }
+    <h4>Kde vzniká nejvíc ručních zásahů</h4>
+    ${
+      r.interventionsByArea.length
+        ? r.interventionsByArea
+            .map(
+              (a) =>
+                `<div class="hbar" title="${esc(Object.entries(a.kinds).map(([k, n]) => `${k}: ${n}`).join(", "))}"><span>${esc(a.label)}</span><div class="bar"><span style="width:${Math.round((a.count / maxArea) * 100)}%"></span></div><b>${a.count}</b></div>`,
+            )
+            .join("")
+        : '<p class="muted small">Zatím bez ručních zásahů. 👍</p>'
+    }`;
+}
+
 async function refresh() {
   // Zachovat rozepsanou přezdívku/posílení přes překreslení.
   const typedUser = $("#voter-id")?.value;
@@ -978,6 +1289,8 @@ async function refresh() {
   if (typedUser) $("#voter-id") && ($("#voter-id").value = typedUser);
   renderPipeline();
   await renderOps();
+  await renderCommunity();
+  await renderAnalytics();
   renderEpisodeTabs();
   renderCharacters();
   await renderEpisode();
@@ -992,7 +1305,7 @@ $("#btn-reset").onclick = () => {
 setInterval(renderCountdown, 1000);
 // Průběžné výsledky: obnova stavu každých 15 s (když uživatel zrovna nepíše).
 setInterval(() => {
-  if (!["INPUT", "SELECT"].includes(document.activeElement?.tagName)) refresh().catch(() => {});
+  if (!["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) refresh().catch(() => {});
 }, 15000);
 
 refresh().catch((err) => toast(err.message, true));

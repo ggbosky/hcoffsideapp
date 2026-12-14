@@ -1,0 +1,293 @@
+{
+  "$schema": "../schemas/story-library.schema.json",
+  "version": 1,
+  "scenes": [
+    {
+      "id": "scena-trenink-ve-tme",
+      "title": "Trénink při výpadku proudu",
+      "text": "Uprostřed tréninku vypadne proud. Tým trénuje při čelovkách a světlech mobilů, Haluška hledá pojistky a Offík svítí baterkou na špatnou stranu.",
+      "tags": ["trénink", "technika", "slapstick"],
+      "requires": { "characters": ["spravce-haluska"], "locations": ["zimni-stadion"] }
+    },
+    {
+      "id": "scena-babicky-na-tribune",
+      "title": "Babičky fandí",
+      "text": "Na tribunu dorazí klub důchodkyň s transparenty a vlastním pokřikem. Jsou hlasitější než celý zbytek stadionu a mají jasný názor na sestavu.",
+      "tags": ["fanoušci", "humor", "tribuna"]
+    },
+    {
+      "id": "scena-pracka-dresu",
+      "title": "Praní dresů v hospodě",
+      "text": "Pračka v kontejneru klubu nefunguje, a tak se dresy perou v hospodě Modrá čára. Štamgasti radí s aviváží a Mirek počítá, kolik stojí prášek.",
+      "tags": ["peníze", "hospoda", "každodennost"],
+      "requires": { "locations": ["hospoda-modra-cara"] }
+    },
+    {
+      "id": "scena-skolni-exkurze",
+      "title": "Školní exkurze na zimáku",
+      "text": "Třída ze základky přijde na exkurzi. Děti se ptají na nepříjemné otázky (Proč máte díru v síti?) a jedno z nich bruslí líp než půlka týmu.",
+      "tags": ["děti", "humor", "budoucnost"]
+    },
+    {
+      "id": "scena-nocni-led",
+      "title": "Noční úprava ledu",
+      "text": "Kapitánka a brankář v noci tajně upravují led, aby ráno byl trénink. Mluví o tom, proč to vlastně dělají, a poprvé si řeknou něco osobního.",
+      "tags": ["emoce", "noc", "vztahy"],
+      "requires": { "characters": ["kapitanka-dasa", "brankar-ivan"] }
+    },
+    {
+      "id": "scena-radnice",
+      "title": "Návštěva na radnici",
+      "text": "Trenér jde na radnici prosit o dotaci. Úředník chce formulář, který neexistuje, a trenér ho nakonec vyplní na ubrousek.",
+      "tags": ["byrokracie", "peníze", "satira"],
+      "requires": { "characters": ["trener-bohous"] }
+    },
+    {
+      "id": "scena-rivalova-nabidka",
+      "title": "Kávička s rivalem",
+      "text": "Rival pozve jednoho z hráčů na kávu do své luxusní arény. Nabízí mu lepší výstroj i plat; hráč se vrací zmatený a mlčí.",
+      "tags": ["rival", "pokušení", "intriky"],
+      "requires": { "characters": ["rival-kral"], "locations": ["stadion-zlaty-puk"] }
+    },
+    {
+      "id": "scena-fotka-do-kalendare",
+      "title": "Focení klubového kalendáře",
+      "text": "Klub fotí charitativní kalendář. Každý chce být na prosincové stránce, maskot trvá na tom, že bude na všech dvanácti.",
+      "tags": ["fanoušci", "humor", "peníze"]
+    },
+    {
+      "id": "scena-mikrofon-v-satne",
+      "title": "Zapomenutý mikrofon",
+      "text": "Po rozhovoru pro rádio zůstal v šatně zapnutý mikrofon a celé město slyší, co si tým opravdu myslí o novém plánu.",
+      "tags": ["média", "trapas", "vztahy"],
+      "requires": { "locations": ["satna"] }
+    },
+    {
+      "id": "scena-souboj-generaci",
+      "title": "Veteráni proti dorostu",
+      "text": "Přátelák veteránů proti dorostencům. Veteráni prohrávají, ale vytáhnou trik z roku 1985, který nikdo nečekal.",
+      "tags": ["zápas", "generace", "nostalgie"]
+    }
+  ],
+  "twists": [
+    {
+      "id": "zvrat-dopis-z-federace",
+      "title": "Dopis ze svazu",
+      "text": "Přijde doporučený dopis ze svazu: klub má nezaplacený poplatek z roku 2009. Úroky jsou směšné, ale termín je zítra.",
+      "tags": ["peníze", "byrokracie"]
+    },
+    {
+      "id": "zvrat-maskot-zmizel",
+      "title": "Maskot zmizel",
+      "text": "Kostým maskota je pryč a na jeho místě leží jen vzkaz s otazníkem. Stopy vedou ke konkurenci… nebo k pračce.",
+      "tags": ["záhada", "maskot"],
+      "requires": { "characters": ["maskot-offik"] }
+    },
+    {
+      "id": "zvrat-skaut-na-tribune",
+      "title": "Skaut na tribuně",
+      "text": "Na tribuně sedí skaut z krajského klubu a dělá si poznámky. Všichni začnou hrát přehnaně a nikdo neví, koho sleduje.",
+      "tags": ["kariéra", "tlak"]
+    },
+    {
+      "id": "zvrat-stara-smlouva",
+      "title": "Stará smlouva o pozemku",
+      "text": "Pokladník najde smlouvu, podle které stadion patří klubu jen do konce sezóny. Podpis pod ní je podezřele podobný rivalovu.",
+      "tags": ["intriky", "rival", "peníze"],
+      "requires": { "characters": ["pokladnik-mirek"] }
+    },
+    {
+      "id": "zvrat-viralni-video",
+      "title": "Virální video",
+      "text": "Video, jak brankář chytá puk čepicí, má milion zhlédnutí. Klub je slavný – jenže z úplně špatného důvodu.",
+      "tags": ["média", "sláva"]
+    },
+    {
+      "id": "zvrat-trener-nemocny",
+      "title": "Trenér s chřipkou",
+      "text": "Trenér onemocní den před zápasem a tým musí vést přes videohovor. Spojení vypadává v nejhorších chvílích.",
+      "tags": ["krize", "technika", "humor"],
+      "requires": { "characters": ["trener-bohous"] }
+    },
+    {
+      "id": "zvrat-dedictvi",
+      "title": "Nečekané dědictví",
+      "text": "Zemřelý fanoušek odkázal klubu celou svou sbírku – tři sta zarámovaných fotek rolby. A taky malou obálku, kterou nikdo nesmí otevřít před zápasem.",
+      "tags": ["záhada", "emoce", "peníze"]
+    },
+    {
+      "id": "zvrat-led-taje",
+      "title": "Led taje",
+      "text": "Chlazení stadionu se porouchá a led začne tát. Do zápasu zbývá den a mráz je v předpovědi až za týden.",
+      "tags": ["technika", "krize"],
+      "requires": { "locations": ["zimni-stadion"] }
+    },
+    {
+      "id": "zvrat-rival-prosi",
+      "title": "Rival prosí o pomoc",
+      "text": "Rival přijde poprvé v životě poprosit o pomoc – jeho aréna vyhořela a jeho tým nemá kde trénovat.",
+      "tags": ["rival", "emoce", "dilema"],
+      "requires": { "characters": ["rival-kral"] }
+    },
+    {
+      "id": "zvrat-falesny-sponzor",
+      "title": "Falešný sponzor",
+      "text": "Velkorysý sponzor, který slíbil nové dresy, se ukáže jako podvodník. Dresy už jsou ale objednané na dobírku.",
+      "tags": ["peníze", "podvod"]
+    }
+  ],
+  "dilemmas": [
+    {
+      "id": "dilema-televizni-prenos",
+      "title": "Televizní přenos",
+      "text": "Regionální televize chce přenos – ale jen když se zápas posune na pondělí ráno.",
+      "tags": ["média", "peníze"],
+      "question": "Televize chce náš zápas vysílat, ale v pondělí v osm ráno. Bereme?",
+      "context": "Regionální stanice nabízí přenos a honorář. Jenže půlka týmu chodí v pondělí do práce.",
+      "options": [
+        { "label": "Bereme, sláva je sláva", "description": "Klub bude v televizi, hráči si berou dovolenou.", "cost": 40, "treasuryDelta": 90, "fallbackLabel": "Hrát v neúplné sestavě", "fallbackDescription": "Polovina týmu nedorazí, chytá i trenér.", "fallbackCost": 0 },
+        { "label": "Odmítnout a streamovat sami", "description": "Vlastní přenos z mobilu na tribuně.", "cost": 25, "fallbackLabel": "Přenos z telefonu Haluškovy vnučky", "fallbackDescription": "Svislé video, komentář babičky a výpadky.", "fallbackCost": 0 }
+      ]
+    },
+    {
+      "id": "dilema-hrac-odchazi",
+      "title": "Hráč dostal nabídku",
+      "text": "Nejlepší hráč dostal nabídku z krajského klubu.",
+      "tags": ["kariéra", "loajalita", "emoce"],
+      "question": "Brankář dostal nabídku z krajské ligy. Bojovat o něj, nebo ho pustit?",
+      "context": "Krajský klub nabízí smlouvu a profesionální trénink. U nás má rozbitou masku a věrné fanoušky.",
+      "options": [
+        { "label": "Přeplatit nabídku", "description": "Kasa půjde na dřeň, ale Zeď zůstane.", "cost": 220, "unlockMilestoneIds": ["brankar-na-plny-uvazek"], "fallbackLabel": "Přemluvit ho buchtami", "fallbackDescription": "Fanynky pečou, brankář váhá.", "fallbackCost": 10 },
+        { "label": "Pustit ho se ctí", "description": "Rozlučka na ledě a hledání nového brankáře.", "cost": 30, "fallbackLabel": "Rozlučka v kontejneru", "fallbackDescription": "Skromná, ale od srdce.", "fallbackCost": 0 }
+      ],
+      "requires": { "characters": ["brankar-ivan"] }
+    },
+    {
+      "id": "dilema-zimak-pro-krasobrusleni",
+      "title": "Krasobruslařky chtějí led",
+      "text": "Místní oddíl krasobruslení chce ledový čas.",
+      "tags": ["sousedé", "kompromis"],
+      "question": "Krasobruslařky chtějí naše tréninkové hodiny. Pronajmout jim led?",
+      "context": "Za pronájem nabízejí peníze i pomoc s akcemi. Hokejisté by trénovali v šest ráno.",
+      "options": [
+        { "label": "Pronajmout a vstávat v pět", "description": "Peníze do kasy, kruhy pod očima.", "cost": 0, "treasuryDelta": 80, "fallbackLabel": "Pronajmout", "fallbackDescription": "", "fallbackCost": 0 },
+        { "label": "Společný trénink", "description": "Hokejisté se naučí piruety, krasobruslařky bodyček.", "cost": 35, "fallbackLabel": "Společný trénink bez trenérky", "fallbackDescription": "Chaos, pády a nečekaná přátelství.", "fallbackCost": 0 }
+      ]
+    },
+    {
+      "id": "dilema-nove-logo",
+      "title": "Hlasování o logu",
+      "text": "Klub potřebuje nové logo pro dresy a merch.",
+      "tags": ["identita", "fanoušci"],
+      "question": "Nové logo: objednat od grafika, nebo vyhlásit soutěž pro děti?",
+      "context": "Staré logo je rozmazané a nikdo neví, jestli je na něm bobr, nebo puk.",
+      "options": [
+        { "label": "Profesionální grafik", "description": "Čisté a moderní logo, drahé.", "cost": 140, "fallbackLabel": "Grafik ze sousedství", "fallbackDescription": "Logo připomíná spíš uzeninu.", "fallbackCost": 15 },
+        { "label": "Soutěž pro děti", "description": "Levné, dojemné a nepředvídatelné.", "cost": 20, "fallbackLabel": "Soutěž bez cen", "fallbackDescription": "Vítěz dostane jen pochvalu od maskota.", "fallbackCost": 0 }
+      ]
+    },
+    {
+      "id": "dilema-autobus",
+      "title": "Klubový autobus",
+      "text": "Starý autobus klubu dosloužil.",
+      "tags": ["technika", "cestování", "peníze"],
+      "question": "Klubový autobus dosloužil. Koupit ojetý, nebo jezdit vlakem?",
+      "context": "Na venkovní zápasy je to daleko a výstroj se do vlaku vejde jen těžko.",
+      "options": [
+        { "label": "Ojetý autobus", "description": "Vlastní doprava a nápis klubu na boku.", "cost": 260, "fallbackLabel": "Zapůjčený školní autobus", "fallbackDescription": "Je žlutý a má omezovač na 60 km/h.", "fallbackCost": 20 },
+        { "label": "Vlakem s taškami", "description": "Levné, ale výprava připomíná stěhování.", "cost": 30, "fallbackLabel": "Stopem", "fallbackDescription": "Tým dorazí po skupinkách a s historkami.", "fallbackCost": 0 }
+      ]
+    },
+    {
+      "id": "dilema-charitativni-draz",
+      "title": "Dražba pro nemocnici",
+      "text": "Nemocnice prosí o pomoc s dražbou.",
+      "tags": ["charita", "emoce", "pověst"],
+      "question": "Vydražit na pomoc nemocnici Bohoušovu legendární hokejku?",
+      "context": "Hokejka z roku 1985 je jediný klubový poklad. Dražba by pomohla dětskému oddělení.",
+      "options": [
+        { "label": "Vydražit hokejku", "description": "Velké gesto, trenér pláče.", "cost": 0, "treasuryDelta": 0, "fallbackLabel": "Vydražit", "fallbackDescription": "", "fallbackCost": 0 },
+        { "label": "Uspořádat benefiční zápas", "description": "Víc práce, hokejka zůstane.", "cost": 60, "treasuryDelta": 40, "fallbackLabel": "Benefiční trénink", "fallbackDescription": "Místo zápasu jen otevřený trénink s kasičkou.", "fallbackCost": 0 }
+      ],
+      "requires": { "characters": ["trener-bohous"] }
+    },
+    {
+      "id": "dilema-ledova-revue",
+      "title": "Lední revue",
+      "text": "Cirkus na ledě chce stadion na celý víkend.",
+      "tags": ["peníze", "show", "sousedé"],
+      "question": "Lední revue chce stadion na víkend. Pronajmout, nebo hrát doma?",
+      "context": "Pronájem by vydělal, ale klub by musel odehrát domácí zápas venku.",
+      "options": [
+        { "label": "Pronajmout revue", "description": "Peníze a vstupenky pro fanoušky.", "cost": 0, "treasuryDelta": 110, "fallbackLabel": "Pronajmout", "fallbackDescription": "", "fallbackCost": 0 },
+        { "label": "Hrát doma a revue odmítnout", "description": "Domácí led je posvátný.", "cost": 20, "fallbackLabel": "Hrát doma bez šaten", "fallbackDescription": "Revue už stihla obsadit šatny.", "fallbackCost": 0 }
+      ]
+    },
+    {
+      "id": "dilema-trener-na-zkousku",
+      "title": "Trenér na zkoušku",
+      "text": "Do klubu se hlásí mladý trenér s tabletem a daty.",
+      "tags": ["generace", "kariéra", "vztahy"],
+      "question": "Mladý trenér s tabletem chce pomáhat. Vzít ho jako asistenta?",
+      "context": "Bohouš nevěří na statistiky, hráči jsou zvědaví a fanoušci rozdělení.",
+      "options": [
+        { "label": "Vzít asistenta", "description": "Moderní trénink, napětí na střídačce.", "cost": 90, "fallbackLabel": "Asistent zadarmo na zkoušku", "fallbackDescription": "Přijde jen o víkendech a s nabitým tabletem.", "fallbackCost": 0 },
+        { "label": "Zůstat u osvědčeného", "description": "Bohouš dostane prostor dokázat, že to umí.", "cost": 0, "fallbackLabel": "Zůstat", "fallbackDescription": "", "fallbackCost": 0 }
+      ],
+      "requires": { "characters": ["trener-bohous"] }
+    }
+  ],
+  "fallbacks": [
+    {
+      "id": "nouze-bazar",
+      "title": "Bazar ve sklepě",
+      "text": "Klub prodá ve sklepě všechno, co nepotřebuje – včetně věcí, které vlastně potřebuje.",
+      "tags": ["peníze", "improvizace"]
+    },
+    {
+      "id": "nouze-sbirka-v-hospode",
+      "title": "Sbírka v hospodě",
+      "text": "Kasička na baru hospody Modrá čára. Štamgasti přispívají drobnými a radami.",
+      "tags": ["peníze", "hospoda", "fanoušci"],
+      "requires": { "locations": ["hospoda-modra-cara"] }
+    },
+    {
+      "id": "nouze-domaci-vyroba",
+      "title": "Vyrobíme si to sami",
+      "text": "Co nejde koupit, to se slepí lepicí páskou, svaří v garáži a natře klubovou barvou.",
+      "tags": ["improvizace", "technika", "slapstick"]
+    },
+    {
+      "id": "nouze-pujcka-od-babicky",
+      "title": "Půjčka od babičky",
+      "text": "Kapitánčina babička půjčí ze svých úspor. Podmínka: celý tým jí v neděli přijde na oběd.",
+      "tags": ["rodina", "emoce", "humor"],
+      "requires": { "characters": ["kapitanka-dasa"] }
+    },
+    {
+      "id": "nouze-barter",
+      "title": "Výměnný obchod",
+      "text": "Místo peněz klub nabídne služby: hráči budou týden roznášet letáky a dělat brigádu u sponzora.",
+      "tags": ["brigáda", "improvizace"]
+    },
+    {
+      "id": "nouze-maskot-vybira",
+      "title": "Maskot s kasičkou",
+      "text": "Offík obchází město s kasičkou a pantomimou. Vybere víc, než kdokoli čekal, a ztratí při tom ocas.",
+      "tags": ["maskot", "fanoušci", "slapstick"],
+      "requires": { "characters": ["maskot-offik"] }
+    },
+    {
+      "id": "nouze-pujcene-vybaveni",
+      "title": "Vybavení od soupeře",
+      "text": "Klub si půjčí vybavení od soupeře – s jeho logem. Hrát v rivalových barvách bolí víc než prohra.",
+      "tags": ["rival", "ponížení", "humor"]
+    },
+    {
+      "id": "nouze-brusleni-za-korunu",
+      "title": "Bruslení za korunu",
+      "text": "Veřejné bruslení, kde každé kolečko stojí korunu. Tým obsluhuje šatnu, půjčovnu i stánek s čajem.",
+      "tags": ["fanoušci", "peníze", "akce"]
+    }
+  ]
+}

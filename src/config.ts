@@ -3,7 +3,9 @@ import path from "node:path";
 import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
 import { resolveEnvironment, type ResolvedEnvironment } from "./environment";
+import { loadCommunityConfig, type CommunityConfig } from "./community-events/config";
 import { loadOperationsConfig, type OperationsConfig } from "./operations-config";
+import { loadStoryLibrary, type StoryLibrary } from "./story-library/schema";
 import { loadProductionConfig, type ProductionConfig } from "./production-config";
 import { loadPublishConfig, type PublishConfig } from "./publisher/config";
 import { loadVisualConfig, type VisualConfig } from "./visual/config";
@@ -73,6 +75,10 @@ export interface AppConfig {
   production: ProductionConfig;
   /** Provoz a odolnost (krok 7): rozpočet, zálohy, kontrola kvality – config/operations.json. */
   operations: OperationsConfig;
+  /** Komunitní smyčka (krok 8): výzvy, hlasování o detailech, nápady diváků – config/community.json. */
+  community: CommunityConfig;
+  /** Katalog nápadů pro další díly (krok 8) – config/story-library.json. */
+  storyLibrary: StoryLibrary;
   ingest: {
     /** Sdílený klíč pro POST /api/ingest/webhook (hlavička X-Ingest-Token); null = webhook vypnutý. */
     webhookToken: string | null;
@@ -139,6 +145,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
     ttsProvider = "mock";
     imageProvider = "local";
   }
+  const community = loadCommunityConfig(path.resolve(env.COMMUNITY_CONFIG?.trim() || "./config/community.json"));
+  const storyLibrary = loadStoryLibrary(path.resolve(env.STORY_LIBRARY?.trim() || community.library.file));
   const dryRun = bool(env, "DRY_RUN", true);
   if (!dryRun && !environment.allowLivePublish) {
     throw new Error(
@@ -188,6 +196,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     production,
     operations,
+    community,
+    storyLibrary,
     ingest: { webhookToken: env.INGEST_WEBHOOK_TOKEN?.trim() || null },
     automation: {
       autoRunSec: int(env, "PIPELINE_AUTORUN_SEC", 0),

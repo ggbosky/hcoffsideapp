@@ -50,7 +50,7 @@ interface PendingWrite {
  * Soubory a složky v DATA_DIR, které reset ze seedu NEMAŽE (krok 7):
  * značka prostředí, zálohy stavu a evidence útraty (peníze utracené jsou utracené).
  */
-export const PRESERVED_ON_RESET = [".environment.json", "snapshots", "budget-ledger.json"];
+export const PRESERVED_ON_RESET = [".environment.json", "snapshots", "budget-ledger.json", "analytics.json"];
 
 /**
  * Úložiště nad lokálními JSON soubory.
@@ -88,7 +88,7 @@ export class JsonFileRepository implements Repository {
       console.warn(`[storage] Běhová data mají verzi ${version}, aplikace ${CURRENT_SCHEMA_VERSION}. Záloha: ${backup}`);
       await this.reset();
       // Značka prostředí a evidence útraty platí dál (zálohy starého formátu zůstanou v záloze složky).
-      for (const keep of [".environment.json", "budget-ledger.json"]) {
+      for (const keep of [".environment.json", "budget-ledger.json", "analytics.json"]) {
         if (existsSync(path.join(backup, keep))) await copyFile(path.join(backup, keep), path.join(this.dataDir, keep));
       }
       return { seeded: true };

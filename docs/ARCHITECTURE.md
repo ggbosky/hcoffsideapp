@@ -233,6 +233,48 @@ automation/run-store › facts: videoGateFailed / packageGateFailed (jen enforce
 - `reset` a automatická záloha při změně schématu zachovají `.environment.json`, `snapshots/` a
   `budget-ledger.json` (`PRESERVED_ON_RESET`).
 
+## Komunitní smyčka, katalog nápadů a analytika (krok 8)
+
+```
+SeriesApp.createCommunityEvent / vote / suggest / close / moderate   (pod zámkem, mutateCommunity → commit světa)
+  └─ community-events/engine.ts – čisté funkce nad world.community.events
+        proposed ─approve─► open (poll / challenge / trigger) ─► approved ─► used (díl N)
+                    └──────────────── reject ──► rejected        open ─ termín bez hlasů ─► expired
+
+closeVotingRound → NextRoundPlan (pipeline/episode-pipeline.ts › planNext)
+  ├─ refreshCommunity(svět po rozhodnutí, kola vč. uzavřeného) – prošlá hlasování, výzvy, milníky kasy
+  ├─ eventsForEpisode(n, maxPerEpisode) → buildCommunityBriefs → ScriptGenerationInput.community
+  ├─ pickFromLibrary(katalog, svět, n, cooldown, seed = id kola) → ScriptGenerationInput.inspiration
+  ├─ generátor (Claude: povinná sekce promptu „## Komunita“ + „## Katalog nápadů“; šablona: template-community.ts)
+  ├─ generateEpisodeScript › checkCommunityIncorporation → episode.community + QA varování „Komunita: …“
+  └─ updateWorld: markEventsUsed + recordLibraryUsage  ← ve STEJNÉ transakci jako díl a nové kolo
+
+AnalyticsService.refresh()  (vlastní Mutex, best effort – chyba analytiky nezastaví produkci)
+  rounds + episodes + pipeline-runs + budget-ledger → computeRoundMetrics / computeEpisodeMetrics
+  + interventions (zapsané) + deriveInterventions(run) (opakování po chybě, zamítnutí)
+  → DATA_DIR/analytics.json (odstraněné záznamy s removedAt) → buildAnalyticsReport → formatAnalyticsReport
+```
+
+- **Stav komunity** je součást `WorldState` (`community: {events, libraryUsage}`, výchozí prázdné – bez zvýšení
+  `schemaVersion`). Díky tomu ho pokrývají zálohy, návrat i atomická transakce s dílem.
+- **Události** (`src/domain/community.ts › CommunityEventSchema`): `kind`, `status`, `source` (divák / tým / systém),
+  `scriptHint`, `priority` 1–3, `targetEpisode`, volitelně `poll` (otázka, `field` text/character/match/location/custom,
+  možnosti s hlasy, jeden hlas na fanouška, návrhy diváků, `minVotes`, `closesAt`), `challenge` (metrika, cíl, okno,
+  postup, odměna), `trigger` (milník nebo celková vybraná částka), `result`, `usedInEpisode`, `moderation`.
+- **Postup výzvy** se počítá z příspěvků všech kol v okně výzvy (`contributions`); import ze sítí je jeden souhrnný
+  příspěvek `ext.<zdroj>` s počtem v poznámce.
+- **Podklady pro scénář** (`brief.ts › CommunityBrief`): instrukce podle typu, `mustMention` (fráze, která musí
+  v dílu zaznít – vítězné heslo, název), postava/lokace z hlasování, poděkování autorovi. Kontrola hledá frázi
+  v replikách, akcích, poznámkách a shrnutí (bez diakritiky; při přeformulování stačí 60 % významových slov).
+- **Katalog** (`src/story-library/`): `pickFromLibrary` je deterministický (seed = id kola). Filtruje podle
+  `requires` (postavy aktivní, lokace, příznaky / jejich absence) a `cooldownEpisodes`, penalizuje štítky z
+  posledních `tagCooldownEpisodes` dílů (`0.35^shoda`) a zvýhodní nikdy nepoužité (×1,5). `how: used` = šablona
+  nápad opravdu použila, `offered` = nabídnuto Claude (taky se neopakuje).
+- **Ruční zásahy** (`InterventionSchema`): explicitně se zapisují `pacing_fix`, `rollback`, `manual_ingest`, `reset`,
+  `force_rerun`, `gate_recheck`, `community_moderation`; `retry` a `rejection` se odvozují z `PipelineRun.history`
+  (spouštěč `cron`/`ci`/`scheduler`/`auto` = automatika, nezapočítá se).
+- `analytics.json` je v `PRESERVED_ON_RESET` a kopíruje se i do zálohy při změně schématu.
+
 ## Datové modely
 
 Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
@@ -363,5 +405,18 @@ vypnout (`applyOperationsOverrides`).
 **Jiný model / prompt:** `CLAUDE_MODEL`, `CLAUDE_EFFORT`; text promptu je v
 `src/script-generator/prompt.ts` (stabilní část v system promptu s `cache_control` – při sérii
 generování se cachuje).
+
+**Nový nápad do katalogu:** přidej položku do `config/story-library.json` (sekce `scenes`, `twists`, `dilemmas`,
+`fallbacks`) – unikátní `id` (malá písmena, číslice, pomlčky), `title`, `text`, `tags` a volitelně `requires`
+(postavy, lokace, příznaky, které musí / nesmí platit) a `weight`. Dilema navíc `question`, `context` a 2–4
+`options` (cena, `treasuryDelta`, odemčené milníky, nouzové řešení). Validace: `npm run check`; náhled výběru:
+`npm run cli -- library`.
+
+**Nový typ komunitní události:** hodnotu do `COMMUNITY_EVENT_KINDS` (`src/domain/community.ts`), pravidla vzniku
+v `createCommunityEvent`, instrukci pro scénáristu v `buildCommunityBriefs` (`brief.ts`), scénu pro šablonu
+v `communityScene` (`template-community.ts`) a popisek v UI (`CE_KIND` v `public/app.js`).
+
+**Nová metrika analytiky:** pole do `RoundMetricsSchema` / `EpisodeMetricsSchema` (`src/analytics/schema.ts`),
+výpočet v `collect.ts`, souhrn a závěr v `report.ts` (`buildAnalyticsReport` + `formatAnalyticsReport`).
 
 **Změna datového modelu:** uprav schéma v `src/domain/`, seed data a spusť `npm run schemas` a `npm run check`.

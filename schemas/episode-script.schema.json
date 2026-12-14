@@ -1272,6 +1272,70 @@
           "type": "null"
         }
       ]
+    },
+    "community": {
+      "description": "Komunitní události a nápady z katalogu zapracované do dílu (krok 8)",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "challenge",
+                      "detail_vote",
+                      "special_match",
+                      "milestone",
+                      "idea"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "incorporated": {
+                    "type": "boolean",
+                    "description": "Kontrola našla událost ve scénáři (text, postava, …)"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "title",
+                  "value",
+                  "incorporated"
+                ]
+              }
+            },
+            "libraryIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "events",
+            "libraryIds"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

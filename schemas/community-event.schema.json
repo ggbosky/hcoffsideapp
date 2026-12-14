@@ -1,0 +1,402 @@
+{
+  "$id": "community-event.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ce-[a-z0-9-]+$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "challenge",
+        "detail_vote",
+        "special_match",
+        "milestone",
+        "idea"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 600
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "open",
+        "approved",
+        "used",
+        "rejected",
+        "expired"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "viewer",
+            "team",
+            "system"
+          ]
+        },
+        "by": {
+          "type": "string"
+        },
+        "platform": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "by",
+        "platform"
+      ]
+    },
+    "scriptHint": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "3 = musí do nejbližšího dílu, 1 = až bude místo"
+    },
+    "targetEpisode": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Nejdřívější díl, do kterého událost patří (null = hned)"
+    },
+    "poll": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "field": {
+              "type": "string",
+              "enum": [
+                "text",
+                "character",
+                "match",
+                "location",
+                "custom"
+              ]
+            },
+            "options": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^o\\d+$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "suggestedBy": {
+                    "description": "Kdo možnost navrhl (null = tým)",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "votes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "value",
+                  "suggestedBy",
+                  "votes"
+                ]
+              }
+            },
+            "votes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "voterId": {
+                    "type": "string"
+                  },
+                  "optionId": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "description": "ISO 8601 datum a čas"
+                  }
+                },
+                "required": [
+                  "voterId",
+                  "optionId",
+                  "at"
+                ]
+              }
+            },
+            "closesAt": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "allowSuggestions": {
+              "type": "boolean",
+              "description": "Mohou diváci přidat vlastní možnost (do limitu maxOptions)?"
+            },
+            "minVotes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Pod tímto počtem hlasů se po termínu nerozhodne (událost vyprší)"
+            }
+          },
+          "required": [
+            "question",
+            "field",
+            "options",
+            "votes",
+            "closesAt",
+            "allowSuggestions",
+            "minVotes"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "challenge": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "metric": {
+              "type": "string",
+              "enum": [
+                "points",
+                "votes",
+                "interactions",
+                "like",
+                "comment",
+                "share",
+                "follow"
+              ],
+              "description": "Co se počítá: body do kasy, hlasy, interakce celkem, nebo jeden typ interakce"
+            },
+            "target": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "startedAt": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "endsAt": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            },
+            "progress": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reward": {
+              "type": "string",
+              "description": "Co komunita splněním výzvy získá (dostane se do scénáře)"
+            }
+          },
+          "required": [
+            "metric",
+            "target",
+            "startedAt",
+            "endsAt",
+            "progress",
+            "reward"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "trigger": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "milestoneId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Událost nastane po dosažení milníku"
+            },
+            "treasuryTotal": {
+              "description": "…nebo když celkem vybrané body (totalRaised) dosáhnou hodnoty",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "milestoneId",
+            "treasuryTotal"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "result": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "decidedAt": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            }
+          },
+          "required": [
+            "value",
+            "label",
+            "detail",
+            "decidedAt"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "usedInEpisode": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "moderation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "rejected"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": "string",
+              "description": "ISO 8601 datum a čas"
+            }
+          },
+          "required": [
+            "status",
+            "by",
+            "note",
+            "at"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO 8601 datum a čas"
+    },
+    "updatedAt": {
+      "type": "string",
+      "description": "ISO 8601 datum a čas"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "title",
+    "description",
+    "status",
+    "source",
+    "scriptHint",
+    "priority",
+    "targetEpisode",
+    "poll",
+    "challenge",
+    "trigger",
+    "result",
+    "usedInEpisode",
+    "moderation",
+    "createdAt",
+    "updatedAt"
+  ]
+}

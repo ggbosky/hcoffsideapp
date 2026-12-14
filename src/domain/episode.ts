@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
+import { EpisodeCommunitySchema } from "./community";
 import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema, VoteOptionSchema } from "./voting";
 
 export const ShotTypeSchema = z.enum([
@@ -218,6 +219,7 @@ export const EpisodeScriptSchema = z.object({
   video: EpisodeVideoSchema.nullable().default(null).describe("Vizuály a render videa (null = zatím nevzniklo)"),
   pacing: PacingSummarySchema.nullable().optional().describe("Kontrola tempa a délky (krok 6)"),
   qualityGate: EpisodeQualityGateSchema.nullable().optional().describe("Kontrola kvality výstupů před dalším krokem (krok 7)"),
+  community: EpisodeCommunitySchema.nullable().optional().describe("Komunitní události a nápady z katalogu zapracované do dílu (krok 8)"),
 });
 
 export type ShotType = z.infer<typeof ShotTypeSchema>;

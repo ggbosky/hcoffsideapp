@@ -1,3 +1,4 @@
+import { pickIds } from "../story-library";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { Effort } from "../config";
@@ -86,6 +87,8 @@ export class ClaudeScriptGenerator implements ScriptGenerator {
       draft: message.parsed_output,
       model: message.model,
       usage: { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens },
+      // Claude dostal výběr z katalogu jako inspiraci – eviduje se jako „nabídnuto“, aby se příště nabídlo jiné.
+      library: input.inspiration ? pickIds(input.inspiration) : [],
     };
   }
 }

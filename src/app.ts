@@ -2,6 +2,23 @@ import { createTTSProvider, estimateEpisodeSpeech, MockTTSProvider, type TTSProv
 import { AudioManifestSchema } from "./audio/manifest";
 import { actualImages, actualLlm, actualTts, BudgetKeeper, estimateImages, estimateLlm, estimateTts, type BudgetDecision, type BudgetStatus } from "./budget";
 import { claimDirectory } from "./environment";
+import { AnalyticsService, formatAnalyticsReport, type AnalyticsReport, type InterventionInput } from "./analytics";
+import {
+  buildCommunityBriefs,
+  closeCommunityPoll,
+  createCommunityEvent,
+  eventsForEpisode,
+  moderateCommunityEvent,
+  refreshCommunity,
+  shiftCommunityTimes,
+  suggestPollOption,
+  voteCommunityPoll,
+  type CommunityBrief,
+  type CommunityCtx,
+  type CreateEventInput,
+} from "./community-events";
+import { pickFromLibrary, type LibraryPick } from "./story-library";
+import type { CommunityEvent, CommunityState } from "./domain";
 import { gateTargetSec, runPackageGate, runVideoGate, writeGateReport } from "./quality-gate";
 import { diffStates, rollbackToSnapshot, SnapshotStore, takeSnapshot, type RollbackResult, type SnapshotDiff, type SnapshotManifest, type SnapshotReason } from "./snapshots";
 import { episodeId as episodeIdFor } from "./script-generator/assemble";
@@ -132,6 +149,8 @@ export class SeriesApp {
   readonly budget: BudgetKeeper;
   /** Zálohy stavu světa (krok 7). */
   readonly snapshots: SnapshotStore;
+  /** Krok 8: metriky epizod a kol, ruční zásahy, přehled úspěšnosti. */
+  readonly analytics: AnalyticsService;
 
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
@@ -148,6 +167,7 @@ export class SeriesApp {
     this.assets = opts.assets ?? (() => createVisualAssetProvider(this.config));
     this.budget = new BudgetKeeper(this.ctx, (fn) => this.lock.run(fn));
     this.snapshots = new SnapshotStore(this.config.dataDir);
+    this.analytics = new AnalyticsService(this.ctx);
   }
 
   async init(): Promise<void> {
@@ -171,7 +191,12 @@ export class SeriesApp {
     if (!round || round.status !== "open") return;
     const now = this.ctx.clock();
     const closesAt = new Date(now.getTime() + this.config.economy.round.durationHours * 3_600_000).toISOString();
-    await this.ctx.repo.commit({ rounds: [{ ...round, openedAt: now.toISOString(), closesAt }] });
+    // Ukázkové komunitní události (hlasování o nápisu, výzva…) se posunou o stejný čas jako kolo.
+    const community = shiftCommunityTimes(world.community, now.getTime() - Date.parse(round.openedAt));
+    await this.ctx.repo.commit({
+      rounds: [{ ...round, openedAt: now.toISOString(), closesAt }],
+      ...(community !== world.community ? { world: { ...world, community } } : {}),
+    });
   }
 
   async snapshot(): Promise<StateSnapshot> {
@@ -313,7 +338,10 @@ export class SeriesApp {
         return close(deps);
       });
     });
-    if (result) await this.recordScriptSpend(result.episode);
+    if (result) {
+      await this.recordScriptSpend(result.episode);
+      await this.recordAnalytics();
+    }
     return result;
   }
 
@@ -384,9 +412,11 @@ export class SeriesApp {
       result = await fn();
     } catch (err) {
       await this.runs.failed(n, step, t, err).catch(() => undefined);
+      await this.recordAnalytics();
       throw err;
     }
     await this.runs.succeeded(n, step, t, note(result));
+    await this.recordAnalytics();
     return result;
   }
 
@@ -582,6 +612,7 @@ export class SeriesApp {
         });
         const view = await this.runs.recordPublication(n, publication, t);
         await this.writeReportQuietly(episodeId);
+        await this.recordAnalytics();
         return { publication, view };
       } catch (err) {
         await this.runs.failed(n, "publish", t, err).catch(() => undefined);
@@ -623,7 +654,9 @@ export class SeriesApp {
     const run = await this.runs.get(n);
     if (run?.publication && !run.publication.dryRun) throw conflict(`Díl ${episodeId} je už zveřejněný – tempo se nemění.`, "already_published");
     await this.lock.run(() => this.autoSnapshot("before_fix_pacing", "manual", `Před úpravou tempa dílu ${episodeId}`));
-    return fixEpisodePacing(this.ctx, episodeId, (fn) => this.lock.run(fn));
+    const result = await fixEpisodePacing(this.ctx, episodeId, (fn) => this.lock.run(fn));
+    await this.intervention({ kind: "pacing_fix", area: "script", episodeId, note: result.changes.slice(0, 3).join("; ") });
+    return result;
   }
 
   /** Výběr krátkých klipů (bez souborů) – funguje i bez videa (odhad časů). */
@@ -659,6 +692,7 @@ export class SeriesApp {
   async ingestManual(entry: ManualEntry): Promise<IngestionResult> {
     const provider = new ManualBatchProvider(() => this.ctx.clock().toISOString()).add(entry);
     const [result] = await this.ingest(provider);
+    await this.intervention({ kind: "manual_ingest", area: "voting", roundId: result!.roundId, by: entry.by ?? null, note: `Ruční zadání: ${entry.source ?? "manual"}` });
     return result!;
   }
 
@@ -702,7 +736,10 @@ export class SeriesApp {
     if (this.audioJobs.size || this.videoJobs.size || this.publishJobs.size) {
       throw conflict("Právě běží produkce (audio, video nebo publikace) – návrat na zálohu počká, až doběhne.", "production_in_progress");
     }
-    return this.lock.run(() => rollbackToSnapshot(this.ctx, ref, { force: opts.force, trigger: opts.trigger }));
+    const result = await this.lock.run(() => rollbackToSnapshot(this.ctx, ref, { force: opts.force, trigger: opts.trigger }));
+    await this.intervention({ kind: "rollback", area: "world", by: opts.trigger ?? "manual", note: `Návrat na ${result.snapshot.id}` });
+    await this.recordAnalytics();
+    return result;
   }
 
   /**
@@ -726,7 +763,116 @@ export class SeriesApp {
       await this.ctx.repo.commit({ episodes: [{ ...fresh, qualityGate: { video, package: pack } }] });
     });
     const report = await writeGateReport(this.config.outputDir, episodeId, { video, package: pack });
+    await this.intervention({ kind: "gate_recheck", area: pack ? "package" : "video", episodeId, note: `video ${video?.status ?? "–"}, balíček ${pack?.status ?? "–"}` });
     return { video, package: pack, report };
+  }
+
+  // ── krok 8: komunita, katalog nápadů, analytika ──
+
+  /** Komunitní události (po posunu v čase: prošlá hlasování uzavřená, výzvy a milníky vyhodnocené). */
+  async listCommunity(): Promise<{ events: CommunityEvent[]; next: CommunityBrief[]; nextEpisode: number; maxPerEpisode: number }> {
+    const state = await this.mutateCommunity((s, c) => refreshCommunity(s, { world: c.world, rounds: c.rounds, now: c.now }).state, { onlyIfChanged: true });
+    const [world, characters] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters()]);
+    const nextEpisode = world.currentEpisode + 1;
+    const next = buildCommunityBriefs(eventsForEpisode(state, nextEpisode, this.config.community.events.maxPerEpisode), { world, characters });
+    return { events: [...state.events].reverse(), next, nextEpisode, maxPerEpisode: this.config.community.events.maxPerEpisode };
+  }
+  async getCommunityEvent(ref: string): Promise<CommunityEvent> {
+    const id = await this.communityId(ref);
+    return (await this.ctx.repo.getWorld()).community.events.find((e) => e.id === id)!;
+  }
+  /** ID události: celé, jednoznačný začátek, nebo jen pořadové číslo („3“ = ce-3-…). */
+  private async communityId(ref: string): Promise<string> {
+    const events = (await this.ctx.repo.getWorld()).community.events;
+    const r = ref.trim();
+    if (events.some((e) => e.id === r)) return r;
+    const prefix = /^\d+$/.test(r) ? `ce-${r}-` : /^ce-\d+$/.test(r) ? `${r}-` : r;
+    const hits = events.filter((e) => e.id.startsWith(prefix));
+    if (hits.length === 1) return hits[0]!.id;
+    if (hits.length > 1) throw new AppError(`„${ref}“ odpovídá víc událostem: ${hits.map((h) => h.id).join(", ")}`, 400, "ambiguous_event");
+    throw notFound(`Komunitní událost ${ref}`);
+  }
+  /** Nová komunitní událost: výzva, hlasování o detailu, speciální zápas, milník kasy nebo nápad diváka. */
+  async createCommunityEvent(input: CreateEventInput): Promise<CommunityEvent> {
+    let created: CommunityEvent | null = null;
+    await this.mutateCommunity((s, c) => {
+      const r = createCommunityEvent(s, input, c);
+      created = r.event;
+      // Milník / výzva může být splněná hned při založení.
+      return refreshCommunity(r.state, { world: c.world, rounds: c.rounds, now: c.now }).state;
+    });
+    return this.getCommunityEvent(created!.id);
+  }
+  /** Schválení / zamítnutí (moderace) – nápady diváků projdou do scénáře až po schválení. */
+  async moderateCommunityEvent(ref: string, decision: { approve: boolean; by?: string; note?: string | null }): Promise<CommunityEvent> {
+    const id = await this.communityId(ref);
+    await this.mutateCommunity((s, c) => moderateCommunityEvent(s, id, decision, c));
+    await this.intervention({ kind: "community_moderation", area: "community", by: decision.by ?? null, note: `${decision.approve ? "Schváleno" : "Zamítnuto"}: ${id}` });
+    return this.getCommunityEvent(id);
+  }
+  async voteCommunityPoll(ref: string, input: { voterId: string; optionId: string }): Promise<CommunityEvent> {
+    const id = await this.communityId(ref);
+    await this.mutateCommunity((s, c) => voteCommunityPoll(s, id, input, c.now));
+    return this.getCommunityEvent(id);
+  }
+  async suggestCommunityOption(ref: string, input: { by: string; label: string; value?: string }): Promise<CommunityEvent> {
+    const id = await this.communityId(ref);
+    await this.mutateCommunity((s, c) => suggestPollOption(s, id, input, c).state);
+    return this.getCommunityEvent(id);
+  }
+  async closeCommunityPoll(ref: string, opts: { force?: boolean } = {}): Promise<CommunityEvent> {
+    const id = await this.communityId(ref);
+    await this.mutateCommunity((s, c) => closeCommunityPoll(s, id, c.now, opts));
+    return this.getCommunityEvent(id);
+  }
+  /** Co z katalogu nápadů by dostal příští díl (náhled, nic se neukládá). */
+  async libraryPreview(): Promise<LibraryPick> {
+    const [world, characters] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters()]);
+    const lib = this.config.community.library;
+    return pickFromLibrary(this.config.storyLibrary, {
+      world,
+      characters,
+      episodeNumber: world.currentEpisode + 1,
+      cooldownEpisodes: lib.cooldownEpisodes,
+      tagCooldownEpisodes: lib.tagCooldownEpisodes,
+      offer: lib.offer,
+      seed: world.activeRoundId ?? "preview",
+    });
+  }
+
+  /** Přehled úspěšnosti epizod a hlasování (přepočítá a uloží metriky). */
+  analyticsReport(): Promise<AnalyticsReport> {
+    return this.analytics.report();
+  }
+  async analyticsMarkdown(): Promise<string> {
+    return formatAnalyticsReport(await this.analyticsReport());
+  }
+  /** Záznam metrik po kroku – best effort (chyba analytiky nikdy nezastaví produkci). */
+  private async recordAnalytics(): Promise<void> {
+    await this.analytics.refresh().then(
+      () => undefined,
+      (err: Error) => console.warn(`Analytika: ${err.message}`),
+    );
+  }
+  private async intervention(input: InterventionInput): Promise<void> {
+    await this.analytics.logIntervention(input).then(
+      () => undefined,
+      (err: Error) => console.warn(`Analytika (zásah): ${err.message}`),
+    );
+  }
+  /** Úprava stavu komunity pod zámkem aplikace a uložení se světem (zálohy a návrat ji pokrývají). */
+  private mutateCommunity(
+    fn: (state: CommunityState, c: CommunityCtx & { rounds: VotingRound[] }) => CommunityState,
+    opts: { onlyIfChanged?: boolean } = {},
+  ): Promise<CommunityState> {
+    return this.lock.run(async () => {
+      const [world, characters, rounds] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters(), this.ctx.repo.listRounds()]);
+      const now = this.ctx.clock().toISOString();
+      const next = fn(world.community, { world, characters, cfg: this.config.community, now, rounds });
+      if (opts.onlyIfChanged && JSON.stringify(next) === JSON.stringify(world.community)) return next;
+      await this.ctx.repo.commit({ world: { ...world, community: next, updatedAt: now } });
+      return next;
+    });
   }
 
   // ── automatizace ──
@@ -756,6 +902,9 @@ export class SeriesApp {
     const trigger = opts.trigger ?? this.config.automation.trigger ?? "manual";
     const settings = this.config.publish.settings.pipeline;
     const lock = await acquireRunLock(this.config.dataDir, { staleMinutes: settings.lockStaleMinutes, trigger });
+    if (opts.force?.length) {
+      await this.intervention({ kind: "force_rerun", area: opts.force[0] as InterventionInput["area"], episodeId: opts.episodeId ?? null, by: trigger, note: `Vynucený přepočet: ${opts.force.join(", ")}` });
+    }
     try {
       return await runPipeline(
         {
@@ -794,6 +943,7 @@ export class SeriesApp {
       );
     } finally {
       await lock.release();
+      await this.recordAnalytics();
     }
   }
 
@@ -829,7 +979,7 @@ export class SeriesApp {
       await this.autoSnapshot("before_reset", opts.trigger, "Před resetem dat ze seedu");
       await this.ctx.repo.reset();
       await this.reanchorSeedRound();
-    });
+    }).then(() => this.intervention({ kind: "reset", area: "world", by: opts.trigger ?? "manual", note: `Reset dat (${this.config.environment.name})` })).then(() => undefined);
   }
 
   /** Vývojový pomocník: odevzdá `count` náhodných hlasů od fiktivních fanoušků. */

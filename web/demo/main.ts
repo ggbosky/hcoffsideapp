@@ -12,6 +12,8 @@ import visual from "../../config/visual.json";
 import publish from "../../config/publish.json";
 import production from "../../config/production.json";
 import operations from "../../config/operations.json";
+import community from "../../config/community.json";
+import storyLibrary from "../../config/story-library.json";
 import seedCharacters from "../../data/seed/characters.json";
 import seedRounds from "../../data/seed/rounds.json";
 import seedVoters from "../../data/seed/voters.json";
@@ -36,6 +38,8 @@ const bundled: Record<string, unknown> = {
   "config/publish.json": publish,
   "config/production.json": production,
   "config/operations.json": operations,
+  "config/community.json": community,
+  "config/story-library.json": storyLibrary,
   "data/seed/world.json": seedWorld,
   "data/seed/characters.json": seedCharacters,
   "data/seed/rounds.json": seedRounds,

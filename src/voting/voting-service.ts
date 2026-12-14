@@ -207,6 +207,8 @@ export interface NextRoundPlan {
   proposal: NextRoundProposal;
   /** Díl vzniklý z výsledku – uloží se ve stejné transakci. */
   episode?: EpisodeScript;
+  /** Úprava světa ve stejné transakci (krok 8: komunitní události „použito“, evidence katalogu nápadů). */
+  updateWorld?: (world: WorldState) => WorldState;
 }
 
 /** Navrhne navazující kolo – typicky zavolá generátor scénáře a vezme jeho cliffhanger. */
@@ -265,6 +267,7 @@ export async function closeVotingRound(ctx: ServiceContext, roundId: string, opt
     closedRound.episodeId = episode.id;
   }
   closedRound.nextRoundId = nextRound.id;
+  if (plan.updateWorld) world = plan.updateWorld(world);
   world = { ...world, activeRoundId: nextRound.id, updatedAt: at };
 
   await ctx.repo.commit({ world, voters, rounds: [closedRound, nextRound], episodes: episode ? [episode] : [] });

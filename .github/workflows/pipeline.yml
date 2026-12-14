@@ -147,6 +147,13 @@ jobs:
           npm run cli -- budget
           npm run cli -- snapshots
 
+      - name: Komunita a analytika epizod → Summary
+        if: always()
+        continue-on-error: true
+        run: |
+          npm run cli -- community
+          npm run cli -- analytics --save
+
       - name: Uložit data pro další běh
         if: always()
         uses: actions/cache/save@v4
@@ -168,5 +175,7 @@ jobs:
             data/runtime/output/episodes/*/quality-gate.md
             data/runtime/pipeline-runs.json
             data/runtime/budget-ledger.json
+            data/runtime/analytics.json
+            data/runtime/output/analytics.md
           if-no-files-found: ignore
           retention-days: 14

@@ -3,7 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import type { SeriesApp } from "../app";
 import { FORCEABLE_STEPS } from "../automation";
-import { PipelineStageSchema } from "../domain";
+import { ChallengeMetricSchema, CommunityEventKindSchema, PipelineStageSchema, PollFieldSchema } from "../domain";
 import { AppError } from "../shared/errors";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { formatEpisodeReport } from "../reporting";
@@ -48,6 +48,39 @@ const header = (h: RequestContext["headers"], name: string) => {
 };
 const SimulateBodySchema = z.object({ count: z.coerce.number().int().min(1).max(200).default(10) });
 const SnapshotBodySchema = z.object({ note: z.string().max(500).optional() });
+
+// Krok 8: komunitní události
+const PollOptionBody = z.object({ label: z.string().max(120).optional(), value: z.string().max(200).optional() });
+const CommunityEventBodySchema = z.object({
+  kind: CommunityEventKindSchema,
+  title: z.string().trim().min(1).max(120),
+  description: z.string().max(600).optional(),
+  scriptHint: z.string().max(400).optional(),
+  priority: z.coerce.number().int().min(1).max(3).optional(),
+  targetEpisode: z.coerce.number().int().min(1).nullable().optional(),
+  source: z
+    .object({ type: z.enum(["viewer", "team"]).optional(), by: z.string().max(64).optional(), platform: z.string().max(32).nullable().optional() })
+    .optional(),
+  poll: z
+    .object({
+      question: z.string().max(200),
+      field: PollFieldSchema.optional(),
+      options: z.array(PollOptionBody).max(12),
+      durationHours: z.coerce.number().positive().max(24 * 30).optional(),
+      allowSuggestions: z.boolean().optional(),
+      minVotes: z.coerce.number().int().min(0).optional(),
+    })
+    .nullable()
+    .optional(),
+  challenge: z
+    .object({ metric: ChallengeMetricSchema, target: z.coerce.number().positive(), durationHours: z.coerce.number().positive().max(24 * 60).optional(), reward: z.string().max(300) })
+    .nullable()
+    .optional(),
+  trigger: z.object({ milestoneId: z.string().nullable().optional(), treasuryTotal: z.coerce.number().nullable().optional() }).nullable().optional(),
+});
+const CommunityVoteBodySchema = z.object({ voterId: z.string().trim().min(1).max(64), optionId: z.string().max(8) });
+const CommunitySuggestBodySchema = z.object({ by: z.string().trim().min(1).max(64), label: z.string().trim().min(1).max(120), value: z.string().max(200).optional() });
+const CommunityCloseBodySchema = z.object({ force: z.boolean().optional() });
 const RollbackBodySchema = z.object({ force: z.boolean().optional() });
 
 export function buildRouter(app: SeriesApp): Router {
@@ -147,8 +180,20 @@ export function buildRouter(app: SeriesApp): Router {
     })
     .post("/api/episodes/:id/quality-gate", ({ params }) => app.runQualityGate(params.id!))
 
-    // Komunita
+    // Komunita (krok 8): výzvy, hlasování o detailech, speciální zápasy, milníky, nápady diváků
     .get("/api/voters/:id", ({ params }) => app.getVoter(params.id!))
+    .get("/api/community", () => app.listCommunity())
+    .post("/api/community", ({ body }) => app.createCommunityEvent(CommunityEventBodySchema.parse(body ?? {})))
+    .get("/api/community/:id", ({ params }) => app.getCommunityEvent(params.id!))
+    .post("/api/community/:id/approve", ({ params, body }) => app.moderateCommunityEvent(params.id!, { approve: true, ...DecisionBodySchema.parse(body ?? {}) }))
+    .post("/api/community/:id/reject", ({ params, body }) => app.moderateCommunityEvent(params.id!, { approve: false, ...DecisionBodySchema.parse(body ?? {}) }))
+    .post("/api/community/:id/vote", ({ params, body }) => app.voteCommunityPoll(params.id!, CommunityVoteBodySchema.parse(body ?? {})))
+    .post("/api/community/:id/suggest", ({ params, body }) => app.suggestCommunityOption(params.id!, CommunitySuggestBodySchema.parse(body ?? {})))
+    .post("/api/community/:id/close", ({ params, body }) => app.closeCommunityPoll(params.id!, CommunityCloseBodySchema.parse(body ?? {})))
+    .get("/api/library", () => app.libraryPreview())
+    .get("/api/analytics", async ({ query }) =>
+      query.get("format") === "md" ? raw("text/markdown; charset=utf-8", await app.analyticsMarkdown()) : app.analyticsReport(),
+    )
 
     // Vývoj
     .post("/api/reset", async () => {

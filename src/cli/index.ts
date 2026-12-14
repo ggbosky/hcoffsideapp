@@ -11,6 +11,10 @@ import { formatEpisodeReport } from "../reporting";
 import { formatBudgetStatus } from "../budget";
 import { formatGateResults } from "../quality-gate";
 import { formatDiff, formatSnapshotList } from "../snapshots";
+import { formatCommunityList, type CreateEventInput } from "../community-events";
+import { CHALLENGE_METRICS, PollFieldSchema, type ChallengeMetric } from "../domain";
+import { writeFile, mkdir } from "node:fs/promises";
+import path from "node:path";
 import type { EpisodeVisualPlan } from "../visual";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
@@ -80,6 +84,29 @@ Provoz a odolnost (krok 7) – APP_ENV=dev|test|staging|prod, config/operations.
                                   uloží bezpečnostní záloha. --force = i když se dotkne naostro zveřejněného dílu
   gate [episodeId]                Znovu spustí kontrolu kvality (video + balíček) nad hotovými soubory
   reset [--force]                 Obnoví běhová data ze seed dat (předtím záloha; v prod jen s --force)
+
+Komunita, katalog nápadů a analytika (krok 8) – config/community.json, config/story-library.json
+  community                       Komunitní události (výzvy, hlasování o detailech, zápasy, milníky, nápady)
+                                  a co z nich půjde do příštího dílu
+  community poll "<název>" "<možnost>" "<možnost>" … [--field text|character|location|match|custom]
+                 [--question text] [--hours N] [--min-votes N] [--no-suggestions] [--priority 1-3]
+                                  Hlasování o detailu (heslo/nápis, výběr postavy, místo, soupeř…)
+  community challenge "<název>" --metric share|like|comment|follow|votes|points|interactions
+                 --target N --reward "co se stane" [--hours N]
+                                  Komunitní výzva (např. 50 sdílení → nové dresy)
+  community match "<název>" ["popis"] [--options "A" "B" …]
+                                  Speciální zápas (volitelně s hlasováním o detailu, např. soupeři)
+  community milestone "<název>" ["popis"] --milestone <id> | --total N
+                                  Speciální událost při dosažení milníku kasy
+  community idea "<nápad>" ["popis"] [--by přezdívka] [--platform youtube]
+                                  Nápad diváka (čeká na schválení)
+  community approve|reject <id> [--by jméno] [--note text]
+  community vote <id> <userId> <možnost|číslo>
+  community suggest <id> <userId> "<návrh>"
+  community close <id> [--force]  Uzavře hlasování o detailu (--force i pod minimem hlasů)
+  library                         Co z katalogu nápadů dostane příští díl (a čemu se vyhnout)
+  analytics [--json] [--save]     Analytika: zapojení podle voleb, splnění vs. nouzová řešení, délky videí,
+                                  časy pipeline, ruční zásahy, komunita (--save → OUTPUT_DIR/analytics.md)
 `;
 
 const bar = (value: number, max: number, width = 24) => {
@@ -521,9 +548,153 @@ async function main(argv: string[]) {
       return;
     }
 
+    case "community":
+      return communityCommand(app, args);
+
+    case "library": {
+      const p = await app.libraryPreview();
+      const list = (title: string, items: { id: string; title: string; text: string; tags: string[] }[]) => {
+        console.log(`${title}:`);
+        for (const i of items) console.log(`  • ${i.title} [${i.tags.join(", ")}] – ${i.text}`);
+        if (items.length === 0) console.log("  (nic)");
+      };
+      list("🎬 Nápady na scény", p.scenes);
+      list("🌀 Zvraty", p.twists);
+      list("🗳  Dilemata", p.dilemmas.map((d) => ({ ...d, text: `${d.question} (${d.options.map((o) => o.label).join(" / ")})` })));
+      list("🛠  Nouzová řešení", p.fallbacks);
+      console.log(`
+Nedávno použité (generátor se jim vyhne): ${[...p.avoid.titles, ...p.avoid.tags.map((t) => `#${t}`)].join(", ") || "nic"}`);
+      return;
+    }
+
+    case "analytics": {
+      if (args.includes("--json")) return console.log(JSON.stringify(await app.analyticsReport(), null, 2));
+      const md = await app.analyticsMarkdown();
+      console.log(md);
+      if (args.includes("--save")) {
+        await mkdir(app.config.outputDir, { recursive: true });
+        const file = path.join(app.config.outputDir, "analytics.md");
+        await writeFile(file, `${md}\n`, "utf8");
+        console.log(`✔ Uloženo: ${file}`);
+      }
+      if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${md}\n`).catch(() => undefined);
+      return;
+    }
+
     default:
       console.log(HELP);
       process.exitCode = 1;
+  }
+}
+
+/** `community …` – správa komunitních událostí z CLI. */
+async function communityCommand(app: SeriesApp, args: string[]) {
+  const [sub, ...rest] = args;
+  const valued = ["--field", "--question", "--hours", "--min-votes", "--priority", "--metric", "--target", "--reward", "--milestone", "--total", "--by", "--platform", "--note", "--desc", "--target-episode"];
+  const pos = positional(rest, valued);
+  const num = (name: string) => {
+    const v = flag(rest, name);
+    if (v === undefined) return undefined;
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new AppError(`${name} musí být číslo.`);
+    return n;
+  };
+  const common = { priority: num("--priority"), targetEpisode: num("--target-episode") ?? null, scriptHint: flag(rest, "--note") };
+  const show = async (id: string) => {
+    const ev = await app.getCommunityEvent(id);
+    const { next, nextEpisode } = await app.listCommunity();
+    console.log(formatCommunityList([ev], next, nextEpisode));
+  };
+  const create = async (input: CreateEventInput) => {
+    const ev = await app.createCommunityEvent(input);
+    console.log(`✔ Založeno: ${ev.id} (${ev.status})`);
+    await show(ev.id);
+  };
+  switch (sub) {
+    case undefined:
+    case "list": {
+      const { events, next, nextEpisode } = await app.listCommunity();
+      return console.log(formatCommunityList(events, next, nextEpisode));
+    }
+    case "poll": {
+      const [title, ...options] = pos;
+      if (!title || options.length < 2) throw new AppError('Použití: community poll "<název>" "<možnost 1>" "<možnost 2>" … [--field text]');
+      const field = PollFieldSchema.parse(flag(rest, "--field") ?? "text");
+      return create({
+        kind: "detail_vote",
+        title,
+        ...common,
+        poll: {
+          question: flag(rest, "--question") ?? title,
+          field,
+          options: options.map((o) => ({ value: o })),
+          durationHours: num("--hours"),
+          minVotes: num("--min-votes"),
+          allowSuggestions: rest.includes("--no-suggestions") ? false : undefined,
+        },
+      });
+    }
+    case "challenge": {
+      const [title] = pos;
+      const metric = flag(rest, "--metric") as ChallengeMetric | undefined;
+      if (!title || !metric || !(CHALLENGE_METRICS as readonly string[]).includes(metric)) {
+        throw new AppError(`Použití: community challenge "<název>" --metric ${CHALLENGE_METRICS.join("|")} --target N --reward "…"`);
+      }
+      return create({ kind: "challenge", title, ...common, challenge: { metric, target: num("--target") ?? 0, reward: flag(rest, "--reward") ?? "", durationHours: num("--hours") } });
+    }
+    case "match": {
+      const oi = rest.indexOf("--options");
+      const [title, description] = positional(oi >= 0 ? rest.slice(0, oi) : rest, valued);
+      if (!title) throw new AppError('Použití: community match "<název>" ["popis"] [--options "A" "B"]');
+      const options = oi >= 0 ? positional(rest.slice(oi + 1), valued) : [];
+      return create({
+        kind: "special_match",
+        title,
+        description,
+        ...common,
+        poll: options.length >= 2 ? { question: flag(rest, "--question") ?? `${title}: co vybereme?`, field: "match", options: options.map((o) => ({ value: o })), durationHours: num("--hours") } : null,
+      });
+    }
+    case "milestone": {
+      const [title, description] = pos;
+      if (!title) throw new AppError('Použití: community milestone "<název>" ["popis"] --milestone <id> | --total N');
+      return create({ kind: "milestone", title, description, ...common, trigger: { milestoneId: flag(rest, "--milestone") ?? null, treasuryTotal: num("--total") ?? null } });
+    }
+    case "idea": {
+      const [title, description] = pos;
+      if (!title) throw new AppError('Použití: community idea "<nápad>" ["popis"] [--by přezdívka] [--platform youtube]');
+      return create({ kind: "idea", title, description: description ?? flag(rest, "--desc"), ...common, source: { type: "viewer", by: flag(rest, "--by") ?? "anonym", platform: flag(rest, "--platform") ?? null } });
+    }
+    case "approve":
+    case "reject": {
+      const id = pos[0];
+      if (!id) throw new AppError(`Použití: community ${sub} <id>`);
+      const ev = await app.moderateCommunityEvent(id, { approve: sub === "approve", by: flag(rest, "--by"), note: flag(rest, "--note") });
+      return console.log(`✔ ${ev.id}: ${ev.status}`);
+    }
+    case "vote": {
+      const [id, voterId, choice] = pos;
+      if (!id || !voterId || !choice) throw new AppError("Použití: community vote <id> <userId> <možnost|číslo>");
+      const optionId = /^\d+$/.test(choice) ? `o${choice}` : choice;
+      await app.voteCommunityPoll(id, { voterId, optionId });
+      console.log(`✔ Hlas ${voterId} → ${optionId}`);
+      return show(id);
+    }
+    case "suggest": {
+      const [id, by, label] = pos;
+      if (!id || !by || !label) throw new AppError('Použití: community suggest <id> <userId> "<návrh>"');
+      await app.suggestCommunityOption(id, { by, label });
+      return show(id);
+    }
+    case "close": {
+      const id = pos[0];
+      if (!id) throw new AppError("Použití: community close <id> [--force]");
+      const ev = await app.closeCommunityPoll(id, { force: rest.includes("--force") });
+      console.log(ev.result ? `✔ ${ev.id}: vyhrálo „${ev.result.label}“ – ${ev.result.detail}` : `⚠ ${ev.id}: ${ev.status} (málo hlasů)`);
+      return;
+    }
+    default:
+      throw new AppError(`Neznámý podpříkaz community ${sub}. Nápověda: npm run cli -- help`);
   }
 }
 

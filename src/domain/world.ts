@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AssetPathSchema, VoiceProfileSchema } from "./character";
+import { CommunityStateSchema } from "./community";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
 import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema } from "./voting";
 
@@ -102,6 +103,9 @@ export const WorldStateSchema = z.object({
   decisionHistory: z.array(DecisionRecordSchema),
   storyLog: z.array(StoryLogEntrySchema),
   activeRoundId: z.string().nullable(),
+  community: CommunityStateSchema.default({ events: [], libraryUsage: [] }).describe(
+    "Komunitní události, nápady diváků a použití katalogu nápadů (krok 8)",
+  ),
   updatedAt: IsoDateSchema,
 });
 

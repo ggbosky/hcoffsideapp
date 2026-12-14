@@ -1,0 +1,471 @@
+{
+  "$id": "story-library.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "tags": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Motivy – podle nich se hlídá, aby se po sobě neopakovalo totéž"
+          },
+          "requires": {
+            "default": {
+              "characters": [],
+              "locations": [],
+              "flags": {},
+              "notFlags": []
+            },
+            "type": "object",
+            "properties": {
+              "characters": {
+                "default": [],
+                "description": "Postavy, které musí být aktivní",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "locations": {
+                "default": [],
+                "description": "Lokace, které musí ve světě existovat",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "flags": {
+                "default": {},
+                "description": "Příznaky světa, které musí mít danou hodnotu",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "notFlags": {
+                "default": [],
+                "description": "Příznaky, které NESMÍ být nastavené (např. už se to stalo)",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "weight": {
+            "default": 1,
+            "description": "Relativní četnost výběru",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "tags"
+        ]
+      }
+    },
+    "twists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "tags": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Motivy – podle nich se hlídá, aby se po sobě neopakovalo totéž"
+          },
+          "requires": {
+            "default": {
+              "characters": [],
+              "locations": [],
+              "flags": {},
+              "notFlags": []
+            },
+            "type": "object",
+            "properties": {
+              "characters": {
+                "default": [],
+                "description": "Postavy, které musí být aktivní",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "locations": {
+                "default": [],
+                "description": "Lokace, které musí ve světě existovat",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "flags": {
+                "default": {},
+                "description": "Příznaky světa, které musí mít danou hodnotu",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "notFlags": {
+                "default": [],
+                "description": "Příznaky, které NESMÍ být nastavené (např. už se to stalo)",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "weight": {
+            "default": 1,
+            "description": "Relativní četnost výběru",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "tags"
+        ]
+      }
+    },
+    "dilemmas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "tags": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Motivy – podle nich se hlídá, aby se po sobě neopakovalo totéž"
+          },
+          "requires": {
+            "default": {
+              "characters": [],
+              "locations": [],
+              "flags": {},
+              "notFlags": []
+            },
+            "type": "object",
+            "properties": {
+              "characters": {
+                "default": [],
+                "description": "Postavy, které musí být aktivní",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "locations": {
+                "default": [],
+                "description": "Lokace, které musí ve světě existovat",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "flags": {
+                "default": {},
+                "description": "Příznaky světa, které musí mít danou hodnotu",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "notFlags": {
+                "default": [],
+                "description": "Příznaky, které NESMÍ být nastavené (např. už se to stalo)",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "weight": {
+            "default": 1,
+            "description": "Relativní četnost výběru",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "options": {
+            "minItems": 2,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "cost": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 400
+                },
+                "treasuryDelta": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 200
+                },
+                "unlockMilestoneIds": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  }
+                },
+                "fallbackLabel": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "fallbackDescription": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "fallbackCost": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "label",
+                "description",
+                "cost",
+                "fallbackLabel",
+                "fallbackDescription"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "tags",
+          "question",
+          "context",
+          "options"
+        ]
+      }
+    },
+    "fallbacks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "tags": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Motivy – podle nich se hlídá, aby se po sobě neopakovalo totéž"
+          },
+          "requires": {
+            "default": {
+              "characters": [],
+              "locations": [],
+              "flags": {},
+              "notFlags": []
+            },
+            "type": "object",
+            "properties": {
+              "characters": {
+                "default": [],
+                "description": "Postavy, které musí být aktivní",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "locations": {
+                "default": [],
+                "description": "Lokace, které musí ve světě existovat",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
+              },
+              "flags": {
+                "default": {},
+                "description": "Příznaky světa, které musí mít danou hodnotu",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "notFlags": {
+                "default": [],
+                "description": "Příznaky, které NESMÍ být nastavené (např. už se to stalo)",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "weight": {
+            "default": 1,
+            "description": "Relativní četnost výběru",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "tags"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "scenes",
+    "twists",
+    "dilemmas",
+    "fallbacks"
+  ]
+}

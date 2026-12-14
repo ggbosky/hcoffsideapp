@@ -1,0 +1,703 @@
+{
+  "$id": "analytics.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "updatedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "roundId": {
+            "type": "string"
+          },
+          "forEpisode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "question": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationHours": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sourceEpisodeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "votes": {
+            "type": "object",
+            "properties": {
+              "app": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "external": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "app",
+              "external",
+              "total"
+            ]
+          },
+          "voters": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Různí hlasující v aplikaci"
+          },
+          "totalWeight": {
+            "type": "number"
+          },
+          "boostPoints": {
+            "type": "number"
+          },
+          "points": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "byType": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "bySource": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "total",
+              "byType",
+              "bySource"
+            ]
+          },
+          "interactions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Počty interakcí podle typu (aplikace + sítě)"
+          },
+          "actions": {
+            "type": "number",
+            "description": "Zapojení = hlasy + interakce (aplikace i sítě)"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "optionId": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "number"
+                },
+                "votes": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Hlasy z aplikace + ze sítí"
+                },
+                "weight": {
+                  "type": "number",
+                  "description": "Váha hlasů (1 + posílení, externí hlasy × váha zdroje)"
+                },
+                "share": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Podíl na váze hlasů v kole"
+                },
+                "won": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "optionId",
+                "label",
+                "cost",
+                "votes",
+                "weight",
+                "share",
+                "won"
+              ]
+            }
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "optionId": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "share": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "optionId",
+                  "label",
+                  "share"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "margin": {
+            "description": "Náskok vítěze před druhou možností (podíl 0–1)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "funded",
+                  "fallback"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shortfall": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "costCoverage": {
+            "description": "Kasa před rozhodnutím / cena vítězné volby (1 = přesně stačila)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "removedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "roundId",
+          "forEpisode",
+          "question",
+          "status",
+          "openedAt",
+          "closedAt",
+          "durationHours",
+          "sourceEpisodeId",
+          "votes",
+          "voters",
+          "totalWeight",
+          "boostPoints",
+          "points",
+          "interactions",
+          "actions",
+          "options",
+          "winner",
+          "margin",
+          "outcome",
+          "shortfall",
+          "costCoverage",
+          "recordedAt",
+          "removedAt"
+        ]
+      }
+    },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "episodeId": {
+            "type": "string"
+          },
+          "episodeNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "generator": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string"
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "model",
+              "note"
+            ]
+          },
+          "fromRoundId": {
+            "type": "string"
+          },
+          "winnerLabel": {
+            "type": "string"
+          },
+          "winnerShare": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "funded",
+              "fallback"
+            ]
+          },
+          "shortfall": {
+            "type": "number"
+          },
+          "community": {
+            "type": "object",
+            "properties": {
+              "events": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "incorporated": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "libraryItems": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "events",
+              "incorporated",
+              "libraryItems"
+            ]
+          },
+          "qaWarnings": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "durationSec": {
+            "description": "Délka videa (nebo audia, dokud video není)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "durationSource": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio",
+              "estimate"
+            ]
+          },
+          "targetSec": {
+            "type": "number"
+          },
+          "lengthDeviationPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pacingScore": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pipeline": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string"
+              },
+              "workSec": {
+                "type": "number",
+                "description": "Čistý čas práce kroků (součet pokusů)"
+              },
+              "wallSec": {
+                "description": "Od prvního kroku po poslední",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "failures": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "totalSec": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "step",
+                    "status",
+                    "attempts",
+                    "totalSec"
+                  ]
+                }
+              },
+              "published": {
+                "type": "boolean"
+              },
+              "live": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "stage",
+              "workSec",
+              "wallSec",
+              "failures",
+              "steps",
+              "published",
+              "live"
+            ]
+          },
+          "gate": {
+            "type": "object",
+            "properties": {
+              "video": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "package": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "video",
+              "package"
+            ]
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "llm": {
+                "type": "number"
+              },
+              "tts": {
+                "type": "number"
+              },
+              "images": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "total",
+              "llm",
+              "tts",
+              "images"
+            ]
+          },
+          "budgetFallbacks": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "roundId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "actions": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "votes": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "closed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "roundId",
+              "actions",
+              "votes",
+              "closed"
+            ]
+          },
+          "interventions": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "byKind": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "total",
+              "byKind"
+            ]
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "removedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "episodeId",
+          "episodeNumber",
+          "title",
+          "generator",
+          "fromRoundId",
+          "winnerLabel",
+          "winnerShare",
+          "outcome",
+          "shortfall",
+          "community",
+          "qaWarnings",
+          "durationSec",
+          "durationSource",
+          "targetSec",
+          "lengthDeviationPct",
+          "pacingScore",
+          "pipeline",
+          "gate",
+          "cost",
+          "budgetFallbacks",
+          "response",
+          "interventions",
+          "recordedAt",
+          "removedAt"
+        ]
+      }
+    },
+    "interventions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "retry",
+              "rejection",
+              "pacing_fix",
+              "rollback",
+              "manual_ingest",
+              "reset",
+              "force_rerun",
+              "gate_recheck",
+              "community_moderation"
+            ]
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "close_voting",
+              "script",
+              "audio",
+              "video",
+              "package",
+              "approval",
+              "publish",
+              "voting",
+              "world",
+              "community"
+            ]
+          },
+          "episodeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roundId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "by": {
+            "description": "Kdo zásah udělal / odkud (cli, ui, editor…)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "derived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "area",
+          "episodeId",
+          "roundId",
+          "by",
+          "note",
+          "derived"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "updatedAt",
+    "rounds",
+    "episodes",
+    "interventions"
+  ]
+}

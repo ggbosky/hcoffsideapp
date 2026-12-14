@@ -14,9 +14,13 @@ import { ProductionConfigSchema } from "../src/production-config";
 import { IngestionBatchSchema } from "../src/ingestion/types";
 import { OperationsConfigSchema } from "../src/operations-config";
 import { BudgetLedgerSchema } from "../src/budget/ledger";
+import { CommunityConfigSchema } from "../src/community-events/config";
+import { StoryLibrarySchema } from "../src/story-library/schema";
+import { AnalyticsStoreSchema } from "../src/analytics/schema";
 import {
   CharacterListSchema,
   CharacterSchema,
+  CommunityEventSchema,
   EpisodeScriptSchema,
   PipelineRunListSchema,
   PipelineRunSchema,
@@ -50,6 +54,11 @@ const schemas: Record<string, z.ZodType> = {
   // krok 7: rozpočet, zálohy, kontrola kvality, prostředí; evidence útraty
   "operations-config": OperationsConfigSchema,
   "budget-ledger": BudgetLedgerSchema,
+  // krok 8: komunitní události, katalog nápadů, analytika
+  "community-config": CommunityConfigSchema,
+  "community-event": CommunityEventSchema,
+  "story-library": StoryLibrarySchema,
+  analytics: AnalyticsStoreSchema,
 };
 
 await mkdir(OUT, { recursive: true });

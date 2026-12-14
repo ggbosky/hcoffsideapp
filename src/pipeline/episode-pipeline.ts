@@ -1,8 +1,10 @@
-import type { EpisodeScript } from "../domain";
 import { conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 import { generateEpisodeScript, type ScriptGenerator } from "../script-generator";
 import { closeVotingRound, type CloseVotingRoundResult } from "../voting";
+import { buildCommunityBriefs, eventsForEpisode, markEventsUsed, refreshCommunity } from "../community-events";
+import type { CommunityState, EpisodeScript, LibraryUsage, WorldState } from "../domain";
+import { LIBRARY_SECTIONS, pickFromLibrary, recordLibraryUsage, type StoryLibrary } from "../story-library";
 import { prepareScriptPacing } from "./pacing-pipeline";
 
 /** Výsledek uzavření kola v pipeline – na rozdíl od closeVotingRound vždy s novým dílem. */
@@ -28,16 +30,45 @@ export async function closeRoundAndGenerateEpisode(
 ): Promise<EpisodeCloseResult> {
   const roundId = opts.roundId ?? (await activeRoundId(ctx));
   const result = await closeVotingRound(ctx, roundId, {
-    planNext: async ({ evaluation, round, world, characters, episodeNumber }) => {
+    planNext: async ({ evaluation, round, world: applied, characters, episodeNumber }) => {
+      const now = nowIso(ctx);
+      const { config } = ctx;
+      // Krok 8: komunita – uzavřít prošlá hlasování o detailech, vyhodnotit výzvy a milníky (po výsledku kola),
+      // vybrat schválené události pro tento díl a čerstvé nápady z katalogu.
+      const rounds = await ctx.repo.listRounds();
+      const refreshed = refreshCommunity(applied.community, { world: applied, rounds: rounds.map((r) => (r.id === round.id ? round : r)), now }).state;
+      const world: WorldState = { ...applied, community: refreshed };
+      const events = eventsForEpisode(refreshed, episodeNumber, config.community.events.maxPerEpisode);
+      const lib = config.community.library;
+      const inspiration = pickFromLibrary(config.storyLibrary, {
+        world,
+        characters,
+        episodeNumber,
+        cooldownEpisodes: lib.cooldownEpisodes,
+        tagCooldownEpisodes: lib.tagCooldownEpisodes,
+        offer: lib.offer,
+        seed: round.id,
+      });
+      const community = buildCommunityBriefs(events, { world, characters });
       const generated = await generateEpisodeScript(
-        { episodeNumber, world, characters, round, evaluation },
-        { generator: deps.generator, fallback: deps.fallback, now: nowIso(ctx), note: deps.note ?? null },
+        { episodeNumber, world, characters, round, evaluation, community, inspiration },
+        { generator: deps.generator, fallback: deps.fallback, now, note: deps.note ?? null },
       );
       // Krok 6: dlouhé repliky/záběry se rozdělí hned ve scénáři a díl dostane souhrn kontroly tempa.
       const episode = prepareScriptPacing(ctx, generated, characters, world);
+      const how = episode.generatedBy.mode === "template" ? "used" : "offered";
+      const usage: LibraryUsage[] = (episode.community?.libraryIds ?? []).map((itemId) => ({
+        itemId,
+        kind: libraryKindOf(config.storyLibrary, itemId),
+        episode: episodeNumber,
+        how,
+        at: now,
+      }));
+      const nextCommunity: CommunityState = recordLibraryUsage(markEventsUsed(refreshed, events.map((e) => e.id), episodeNumber, now), usage);
       return {
         episode,
         proposal: { question: episode.nextVote.question, context: episode.nextVote.context, options: episode.nextVote.options },
+        updateWorld: (w) => ({ ...w, community: nextCommunity }),
       };
     },
   });
@@ -63,4 +94,13 @@ async function activeRoundId(ctx: ServiceContext): Promise<string> {
   const round = await ctx.repo.getRound(world.activeRoundId);
   if (!round) throw notFound(`Hlasovací kolo ${world.activeRoundId}`);
   return round.id;
+}
+
+/** Druh položky katalogu podle ID (interludia šablony mají předponu „interlude:“). */
+function libraryKindOf(lib: StoryLibrary, itemId: string): LibraryUsage["kind"] {
+  if (itemId.startsWith("interlude:")) return "interlude";
+  for (const [kind, key] of Object.entries(LIBRARY_SECTIONS) as [keyof typeof LIBRARY_SECTIONS, (typeof LIBRARY_SECTIONS)[keyof typeof LIBRARY_SECTIONS]][]) {
+    if (lib[key].some((i) => i.id === itemId)) return kind;
+  }
+  return "scene";
 }
