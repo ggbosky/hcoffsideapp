@@ -13,7 +13,10 @@
     "intro": true,
     "outro": true,
     "introTemplate": "{series}. Díl {number}: {title}.",
-    "outroTemplate": "Jak to bude dál? {question} Rozhodněte v hlasování: {options}."
+    "outroTemplate": "Jak to bude dál? {question} Rozhodněte v hlasování: {options}.",
+    "shortIntroTemplate": "{series}, krátký díl {number}: {title}.",
+    "shortOutroTemplate": "{question} Hlasujte hned: {options}!",
+    "recapTemplate": "Minule jste viděli: {recap}."
   },
   "music": {
     "themeLabel": "Znělka seriálu",

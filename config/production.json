@@ -34,6 +34,34 @@
     },
     "http": { "timeoutSec": 20 }
   },
+  "formats": {
+    "default": "full_episode",
+    "fullEvery": 4,
+    "full_episode": {
+      "label": "Hlavní díl",
+      "aspect": "16:9",
+      "targetSec": null,
+      "minSec": null,
+      "maxSec": null,
+      "roundHours": null,
+      "maxCommunityEvents": null,
+      "maxScenes": null,
+      "recap": { "enabled": true, "maxItems": 6 },
+      "pacing": {}
+    },
+    "daily_short": {
+      "label": "Krátký denní díl",
+      "aspect": "9:16",
+      "targetSec": 60,
+      "minSec": 45,
+      "maxSec": 75,
+      "roundHours": 24,
+      "maxCommunityEvents": 1,
+      "maxScenes": 3,
+      "recap": { "enabled": false, "maxItems": 0 },
+      "pacing": { "minScenes": 2, "maxLineSec": 6, "maxShotSec": 10, "maxStaticSec": 6, "maxSceneSec": 40, "maxMonologueLines": 2 }
+    }
+  },
   "costs": {
     "currency": "USD",
     "claude": {

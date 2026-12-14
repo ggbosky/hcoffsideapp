@@ -327,7 +327,11 @@ export async function writeGateReport(outputRoot: string, episodeId: string, gat
   return file;
 }
 
-/** Cílová délka pro kontrolu: operations.json › qualityGate.duration, kontrola tempa, nebo cíl audia. */
+/**
+ * Cílová délka pro kontrolu: operations.json › qualityGate.duration, kontrola tempa (podle formátu), nebo cíl audia.
+ * Krátký denní díl má vlastní cíl (45–75 s) – pevný cíl z operations.json platí jen pro hlavní díly.
+ */
 export function gateTargetSec(cfg: QualityGateConfig, pacingTargetSec: number | null, episode: EpisodeScript): number {
-  return cfg.duration.targetSec ?? pacingTargetSec ?? episode.audio?.targetDurationSeconds ?? 480;
+  const fixed = episode.format === "daily_short" ? null : cfg.duration.targetSec;
+  return fixed ?? pacingTargetSec ?? episode.audio?.targetDurationSeconds ?? 480;
 }

@@ -121,3 +121,40 @@ jobs:
           TTS_PROVIDER: mock
           DRY_RUN: "true"
           VIDEO_QUALITY: draft
+      - name: Smoke test kroku 9 (krátký díl 9:16, varianta 16:9, publikační kalendář)
+        run: |
+          npm run cli -- formats
+          npm run cli -- simulate 10
+          npm run cli -- close --mode daily_short
+          ID=$(ls data/runtime/episodes | sort | tail -1 | sed 's/\.json$//')
+          echo "Krátký díl: $ID"
+          test "$(jq -r .format data/runtime/episodes/$ID.json)" = daily_short
+          npm run cli -- audio "$ID"
+          npm run cli -- plan "$ID"
+          npm run cli -- plan "$ID" --format 16:9
+          npm run cli -- video "$ID"
+          test "$(jq -r .video.aspect data/runtime/episodes/$ID.json)" = "9:16"
+          test "$(jq -r .video.full.height data/runtime/episodes/$ID.json)" -gt "$(jq -r .video.full.width data/runtime/episodes/$ID.json)"
+          npm run cli -- video "$ID" --format 16:9
+          test -f "data/runtime/output/episodes/$ID/episode-16x9.mp4"
+          # kalendář se po renderu naplnil sám (autoPlan); texty pro každou platformu ve složce dílu
+          npm run cli -- distribution plan "$ID"
+          test -f "data/runtime/output/episodes/$ID/distribution/tiktok-daily_short.txt"
+          grep -q "Hlasujte hned" "data/runtime/output/episodes/$ID/distribution/tiktok-daily_short.txt"
+          npm run cli -- distribution schedule "$ID"
+          npm run cli -- distribution publish "$ID:tiktok:daily_short"
+          npm run cli -- distribution skip "$ID:web:daily_short" --note "CI"
+          npm run cli -- distribution
+          test "$(jq '[.entries[] | select(.status == "scheduled")] | length' data/runtime/distribution.json)" -ge 3
+          test "$(jq -r '.entries[] | select(.id == "'"$ID"':tiktok:daily_short") | .status' data/runtime/distribution.json)" = published
+          test -f data/runtime/output/distribution-calendar.md
+          # další hlavní díl navazuje rekapitulací krátkého dílu
+          npm run cli -- close --mode full_episode
+          NEXT=$(ls data/runtime/episodes | sort | tail -1 | sed 's/\.json$//')
+          test "$(jq -r .format data/runtime/episodes/$NEXT.json)" = full_episode
+          test "$(jq '.recap | length' data/runtime/episodes/$NEXT.json)" -ge 1
+        env:
+          SCRIPT_GENERATOR: template
+          TTS_PROVIDER: mock
+          DRY_RUN: "true"
+          VIDEO_QUALITY: draft

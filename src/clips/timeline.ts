@@ -61,4 +61,4 @@ const ZERO_TIMELINE: AudioConfig["timeline"] = {
   introTailSec: 0.8,
   outroLeadSec: 0.8,
 };
-const NO_NARRATION: AudioConfig["narration"] = { intro: false, outro: false, introTemplate: "", outroTemplate: "" };
+const NO_NARRATION: AudioConfig["narration"] = { intro: false, outro: false, introTemplate: "", outroTemplate: "", shortIntroTemplate: "", shortOutroTemplate: "", recapTemplate: "" };

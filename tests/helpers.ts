@@ -38,6 +38,10 @@ export async function createTestApp(
       ...base.visual,
       video: { ...base.visual.video, width: 320, height: 180, fps: 10, supersample: 1, preset: "ultrafast" },
       preview: { ...base.visual.preview, width: 192, height: 108, fps: 8, preset: "ultrafast", seconds: 4 },
+      profiles: {
+        "16:9": { ...base.visual.profiles["16:9"], width: 320, height: 180, previewWidth: 192, previewHeight: 108 },
+        "9:16": { ...base.visual.profiles["9:16"], width: 180, height: 320, previewWidth: 108, previewHeight: 192 },
+      },
       assets: { ...base.visual.assets, storyboardWidth: 160 },
     },
     // Testy běží vždy v dry-run režimu (nezávisle na .env) a s malým náhledovým obrázkem.

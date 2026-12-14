@@ -11,6 +11,14 @@
       "minimum": 1,
       "maximum": 9007199254740991
     },
+    "format": {
+      "description": "full_episode = hlavní ~8min díl (16:9), daily_short = krátký denní díl 45–75 s (9:16); chybí = full_episode",
+      "type": "string",
+      "enum": [
+        "full_episode",
+        "daily_short"
+      ]
+    },
     "title": {
       "type": "string"
     },
@@ -971,6 +979,186 @@
               "items": {
                 "type": "string"
               }
+            },
+            "aspect": {
+              "description": "Poměr stran hlavního renderu (chybí = 16:9)",
+              "type": "string",
+              "enum": [
+                "16:9",
+                "9:16"
+              ]
+            },
+            "variants": {
+              "description": "Další poměry stran ze stejného plánu (např. 9:16 upoutávka k hlavnímu dílu) – neovlivňují stav dílu ani kontrolu kvality",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "aspect": {
+                    "type": "string",
+                    "enum": [
+                      "16:9",
+                      "9:16"
+                    ]
+                  },
+                  "planPath": {
+                    "type": "string",
+                    "description": "visual-plan-<poměr>.json relativně k OUTPUT_DIR"
+                  },
+                  "plannedAt": {
+                    "type": "string",
+                    "description": "ISO 8601 datum a čas"
+                  },
+                  "full": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "MP4 relativně k OUTPUT_DIR"
+                          },
+                          "renderer": {
+                            "type": "string"
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "fps": {
+                            "type": "number"
+                          },
+                          "fromSeconds": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Začátek vyrenderovaného úseku na ose dílu"
+                          },
+                          "durationSeconds": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Délka videa změřená z MP4"
+                          },
+                          "sizeBytes": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "renderedAt": {
+                            "type": "string",
+                            "description": "ISO 8601 datum a čas"
+                          },
+                          "elapsedSeconds": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "renderer",
+                          "width",
+                          "height",
+                          "fps",
+                          "fromSeconds",
+                          "durationSeconds",
+                          "sizeBytes",
+                          "renderedAt",
+                          "elapsedSeconds"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "preview": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "MP4 relativně k OUTPUT_DIR"
+                          },
+                          "renderer": {
+                            "type": "string"
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "fps": {
+                            "type": "number"
+                          },
+                          "fromSeconds": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Začátek vyrenderovaného úseku na ose dílu"
+                          },
+                          "durationSeconds": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Délka videa změřená z MP4"
+                          },
+                          "sizeBytes": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "renderedAt": {
+                            "type": "string",
+                            "description": "ISO 8601 datum a čas"
+                          },
+                          "elapsedSeconds": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "renderer",
+                          "width",
+                          "height",
+                          "fps",
+                          "fromSeconds",
+                          "durationSeconds",
+                          "sizeBytes",
+                          "renderedAt",
+                          "elapsedSeconds"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "aspect",
+                  "planPath",
+                  "plannedAt",
+                  "full",
+                  "preview",
+                  "warnings"
+                ]
+              }
             }
           },
           "required": [
@@ -1336,6 +1524,39 @@
           "type": "null"
         }
       ]
+    },
+    "recap": {
+      "description": "Hlavní díl: krátké díly od posledního hlavního dílu, které rekapituluje (krok 9)",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "episode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "full_episode",
+              "daily_short"
+            ]
+          }
+        },
+        "required": [
+          "episode",
+          "title",
+          "summary",
+          "format"
+        ]
+      }
     }
   },
   "required": [

@@ -3,17 +3,20 @@ import path from "node:path";
 import { z } from "zod";
 import type { SeriesApp } from "../app";
 import { FORCEABLE_STEPS } from "../automation";
-import { ChallengeMetricSchema, CommunityEventKindSchema, PipelineStageSchema, PollFieldSchema } from "../domain";
+import { AspectRatioSchema, ChallengeMetricSchema, CommunityEventKindSchema, EpisodeFormatSchema, PipelineStageSchema, PollFieldSchema } from "../domain";
 import { AppError } from "../shared/errors";
+import { DistributionStatusSchema, PlatformIdSchema } from "../distribution";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { formatEpisodeReport } from "../reporting";
 import { raw, Router, type RequestContext } from "./http";
 
-const GenerateBodySchema = z.object({ roundId: z.string().optional() });
+const GenerateBodySchema = z.object({ roundId: z.string().optional(), format: EpisodeFormatSchema.optional() });
+const CloseBodySchema = z.object({ format: EpisodeFormatSchema.optional() });
 const VideoBodySchema = z.object({
   preview: z.boolean().default(false),
   seconds: z.coerce.number().min(1).max(600).optional(),
   from: z.coerce.number().min(0).optional(),
+  format: AspectRatioSchema.optional(),
 });
 const RunBodySchema = z.object({
   episodeId: z.string().optional(),
@@ -81,6 +84,9 @@ const CommunityEventBodySchema = z.object({
 const CommunityVoteBodySchema = z.object({ voterId: z.string().trim().min(1).max(64), optionId: z.string().max(8) });
 const CommunitySuggestBodySchema = z.object({ by: z.string().trim().min(1).max(64), label: z.string().trim().min(1).max(120), value: z.string().max(200).optional() });
 const CommunityCloseBodySchema = z.object({ force: z.boolean().optional() });
+const DistributionScheduleBodySchema = z.object({ at: z.string().max(40).optional(), platform: PlatformIdSchema.optional() });
+const DistributionPublishBodySchema = z.object({ url: z.string().url().max(500).nullable().optional(), note: z.string().max(500).optional() });
+const DistributionNoteBodySchema = z.object({ note: z.string().max(500).optional() });
 const RollbackBodySchema = z.object({ force: z.boolean().optional() });
 
 export function buildRouter(app: SeriesApp): Router {
@@ -98,7 +104,7 @@ export function buildRouter(app: SeriesApp): Router {
     .get("/api/rounds/:id/preview", ({ params }) => app.previewRound(params.id!))
     .post("/api/rounds/:id/interactions", ({ params, body }) => app.recordInteraction(params.id!, body as never))
     // Uzavření kola = vyhodnocení + díl + navazující kolo (jedna atomická operace)
-    .post("/api/rounds/:id/close", ({ params }) => app.closeRoundAndGenerate({ roundId: params.id!, trigger: UI }))
+    .post("/api/rounds/:id/close", ({ params, body }) => app.closeRoundAndGenerate({ roundId: params.id!, ...CloseBodySchema.parse(body ?? {}), trigger: UI }))
     // Import hlasů a interakcí z reálného světa (krok 6)
     .get("/api/rounds/:id/ingest", async ({ params }) => {
       const round = await app.getRound(params.id!);
@@ -135,7 +141,7 @@ export function buildRouter(app: SeriesApp): Router {
       if (!ep.audio) throw new AppError(`Díl ${ep.id} zatím nemá audio.`, 404, "audio_missing");
       return JSON.parse(await readFile(path.join(app.config.outputDir, ep.audio.manifestPath), "utf8"));
     })
-    .get("/api/episodes/:id/visual-plan", ({ params }) => app.planEpisodeVisuals(params.id!))
+    .get("/api/episodes/:id/visual-plan", ({ params, query }) => app.planEpisodeVisuals(params.id!, AspectRatioSchema.optional().parse(query.get("format") ?? undefined)))
     .post("/api/episodes/:id/video", ({ params, body }) => app.renderEpisodeVideo(params.id!, { ...VideoBodySchema.parse(body ?? {}), trigger: UI }))
 
     // Tempo, klipy a přehled dílu (krok 6)
@@ -194,6 +200,22 @@ export function buildRouter(app: SeriesApp): Router {
     .get("/api/analytics", async ({ query }) =>
       query.get("format") === "md" ? raw("text/markdown; charset=utf-8", await app.analyticsMarkdown()) : app.analyticsReport(),
     )
+
+    // Krok 9: formáty dílů a publikační kalendář (id záznamu „ep-003:tiktok:teaser“ – dvojtečky v cestě jsou v pořádku)
+    .get("/api/formats", () => app.formats())
+    .get("/api/distribution", async ({ query }) => {
+      const filter = {
+        episodeId: query.get("episode") || undefined,
+        platform: query.get("platform") ? PlatformIdSchema.parse(query.get("platform")) : undefined,
+        status: query.get("status") ? DistributionStatusSchema.parse(query.get("status")) : undefined,
+      };
+      return query.get("format") === "md" ? raw("text/markdown; charset=utf-8", await app.distributionMarkdown(filter)) : app.listDistribution(filter);
+    })
+    .post("/api/distribution/plan/:episodeId", async ({ params }) => ({ entries: await app.planDistribution(params.episodeId!) }))
+    .post("/api/distribution/:id/schedule", async ({ params, body }) => ({ entries: await app.scheduleDistribution(params.id!, DistributionScheduleBodySchema.parse(body ?? {})) }))
+    .post("/api/distribution/:id/publish", async ({ params, body }) => ({ entries: await app.publishDistribution(params.id!, DistributionPublishBodySchema.parse(body ?? {})) }))
+    .post("/api/distribution/:id/skip", async ({ params, body }) => ({ entries: await app.skipDistribution(params.id!, DistributionNoteBodySchema.parse(body ?? {})) }))
+    .post("/api/distribution/:id/unschedule", async ({ params }) => ({ entries: await app.unscheduleDistribution(params.id!) }))
 
     // Vývoj
     .post("/api/reset", async () => {

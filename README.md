@@ -20,7 +20,11 @@ a oddělená prostředí **`dev` / `test` / `staging` / `prod`**. **Komunitní s
 **hlasování o detailech** (heslo na dresy, výběr postavy, soupeř speciálního zápasu), **milníky kasy** a **nápady
 diváků** se schvalováním – schválené události se samy dostanou do scénáře dalšího dílu; **katalog nápadů**
 (scény, zvraty, dilemata, nouzová řešení) s rotací proti opakování a **analytika** epizod a hlasování
-(zapojení, poměry voleb, splněno vs. nouzově, délka videa, čas pipeline, ruční zásahy).
+(zapojení, poměry voleb, splněno vs. nouzově, délka videa, čas pipeline, ruční zásahy). **Vícekanálová distribuce**
+(krok 9): dva **režimy dílů** nad jedním světem – **hlavní ~8min díl 16:9** s rekapitulací a **krátký denní díl
+45–75 s na výšku 9:16** s hlasovací volbou na konci; každý díl jde vyrenderovat v obou poměrech stran s vlastním
+rozložením postav, titulků a hlasovací výzvy v **bezpečných zónách mobilních aplikací**, a **publikační kalendář**
+s frontou výstupů pro YouTube, Shorts, TikTok, Reels, Facebook a web (stav pro každou platformu, sloty, texty a CTA).
 
 ```
 hlasy + interakce ──► closeVotingRound: vítěz → kasa stačí? ──► splněno / nouzové řešení ──► scénář dílu
@@ -60,6 +64,7 @@ ta skládá moduly a hlídá zámek, rozpočet, zálohy a kontrolu kvality:
 | 7 | Publikační balíček | `publisher/`, `clips/`, `pipeline/publish-pipeline.ts` | video → metadata, kapitoly, klipy, náhled | – | **kontrola kvality balíčku** před „čeká na schválení“ |
 | 8 | Schválení a publikace | `publisher/`, `automation/` | schválený balíček → dry-run účtenka / YouTube | – | živě jen v `prod` s `DRY_RUN=false` |
 | 9 | Přehled dílu | `reporting/` | díl + běh + kola → `report.md` (náklady, časy, hlasování) | – | útrata v `budget-ledger.json` |
+| 9b | Publikační kalendář | `distribution/` | díl + video + klipy → výstupy pro platformy, texty, sloty, stavy | – | `ready` + důvody, proč výstup na platformu nejde; zveřejněné se nemění |
 | 10 | Analytika seriálu | `analytics/` | kola + díly + běhy + zásahy → `analytics.json`, `analytics.md` | – | zachová se při resetu i návratu (`removedAt`) |
 
 Stav každého dílu (fáze, kroky, chyby, schválení) drží `automation/` – fáze se počítá z faktů na disku, takže
@@ -530,6 +535,63 @@ publikaci a návratu; reset ani návrat ji nemažou – odstraněné díly zůst
 | `STORY_LIBRARY` | `community.library.file` (`./config/story-library.json`) | Katalog nápadů pro scénáře |
 
 
+### Formáty dílů a vícekanálová distribuce (krok 9)
+
+Režimy dílů v **[`config/production.json`](config/production.json) › `formats`**, profily renderu (16:9 / 9:16)
+v **[`config/visual.json`](config/visual.json) › `profiles`**, platformy a sloty v
+**[`config/distribution.json`](config/distribution.json)** (`DISTRIBUTION_CONFIG`).
+
+```bash
+npm run cli -- formats                           # režimy, cílové délky, poměry stran, co dostane příští díl
+npm run cli -- close --mode daily_short          # krátký denní díl 45–75 s (9:16), kolo 24 h   (také --short)
+npm run cli -- close --mode full_episode         # hlavní ~8min díl (16:9) s rekapitulací krátkých dílů   (--full)
+npm run cli -- video ep-003                      # hlavní video v poměru podle formátu dílu
+npm run cli -- video ep-003 --format 9:16        # + varianta na výšku → episode-9x16.mp4 (stejné audio a titulky)
+npm run cli -- plan ep-003 --format 9:16         # vizuální plán varianty (rozložení, bezpečné zóny)
+npm run cli -- distribution plan ep-003          # výstupy a texty pro platformy → output/episodes/ep-003/distribution/
+npm run cli -- distribution                      # kalendář (filtry --episode, --platform, --status, --json)
+npm run cli -- distribution schedule ep-003      # všechny připravené výstupy dílu do nejbližších volných slotů
+npm run cli -- distribution schedule ep-003:tiktok:teaser --at 2026-12-20T18:00:00+01:00
+npm run cli -- distribution publish ep-003:tiktok:teaser --url https://…   # v DRY_RUN jen záznam
+npm run cli -- distribution skip ep-003:web:full_episode --note "web až po premiéře"
+npm run cli -- distribution unschedule ep-003:tiktok:teaser
+npm run cli -- distribution show ep-003:youtube:full_episode               # texty výstupu
+```
+
+| | Hlavní díl (`full_episode`) | Krátký denní díl (`daily_short`) |
+|---|---|---|
+| Délka | ~8 min (`pacing.targetSec`, ±tolerance) | 45–75 s, cíl 60 s |
+| Hlavní poměr stran | 16:9 (1920×1080) | 9:16 (1080×1920) |
+| Děj | víc lokací a dialogů, zvrat, komunitní události, **rekapitulace** krátkých dílů od minulého hlavního dílu | max. 3 scény, rychlý spád (kratší repliky a záběry), max. 1 komunitní událost, na konci jasná volba A/B „Hlasujte hned“ |
+| Hlasovací kolo | `economy.round.durationHours` | 24 h (`formats.daily_short.roundHours`) |
+| Vypravěč | úvod + „Minule jste viděli…“ | „krátký díl N“, výzva „Hlasujte hned“ |
+| Klipy | 2–4 klipy 16:9 + 9:16 | žádné (díl sám je krátké video) |
+
+- **Oba režimy sdílí jeden svět** – stejné číslování dílů, kasa, příznaky, kronika (`storyLog` si pamatuje formát)
+  i hlasovací kola: krátký díl navazuje na výsledek předchozího kola a hlavní díl shrne, co se stalo v krátkých.
+  Bez volby rozhoduje `formats.default` (`full_episode`, `daily_short`, nebo `auto` = každý `fullEvery`-tý díl hlavní).
+- **Rozložení 9:16** (`src/visual/layout.ts`): obličeje postav, titulky, tabule a hlasovací karty se drží v bezpečné
+  zóně (6–86 % šířky, 10–78 % výšky) mimo horní lištu, sloupec tlačítek vpravo a spodní popisek TikToku / Reels /
+  Shorts; postavy jsou větší a rovnoměrně rozestavené, titulky mají užší řádky. Druhý poměr stran se renderuje
+  jako **varianta** (`episode.video.variants`) – nemění stav pipeline ani hlavní video.
+- **Publikační kalendář** (`src/distribution/`, `DATA_DIR/distribution.json`): pro každý díl hlavní video
+  (16:9 na YouTube/Facebook/web, krátký díl 9:16 na Shorts/TikTok/Reels/Facebook/web) a u hlavního dílu
+  **upoutávka 9:16** (svislý klip s hlasovací výzvou, jinak varianta 9:16). Každá platforma má vlastní stav
+  `prepared` → `scheduled` → `published` (nebo `skipped`), termín, URL a historii; YouTube převezme stav
+  z publikační pipeline. Kalendář se obnoví sám po renderu videa, přípravě balíčku a publikaci (`autoPlan`),
+  volitelně rovnou naplánuje do slotů (`autoSchedule`).
+- **Texty pro platformy** se uloží do `output/episodes/<id>/distribution/<platforma>-<výstup>.txt` (+ `.json`,
+  `index.json`) a přehled do `output/distribution-calendar.md`: hlavní video = název s číslem dílu, synopse,
+  rekapitulace, kapitoly, výzva k hlasování s odkazem (`publish.metadata.voteUrl`) a připnutý komentář; krátké
+  video = háček + volba A/B + „Hlasujte hned“ + hashtagy. Délky názvů a popisků podle limitů platformy.
+- V dashboardu: **volba režimu** u tlačítka „Uzavřít kolo“, **volba poměru stran** u videa (hlavní / varianta,
+  plán i přehrávač) a karta **„📅 Publikační kalendář“** (stav podle platforem, naplánovat, zveřejnit, vynechat,
+  vrátit, texty).
+
+| Proměnná | Výchozí | Popis |
+|---|---|---|
+| `DISTRIBUTION_CONFIG` | `./config/distribution.json` | Platformy (co přijímají, poměr stran, max. délka, limity textů, hashtagy, sloty), časové pásmo, CTA |
+
 ## Proměnné prostředí (přehled)
 
 Úplný a okomentovaný seznam je v [`.env.example`](.env.example) – zkopíruj ho do `.env`. Žádná proměnná není
@@ -546,6 +608,7 @@ povinná: bez klíčů běží vše offline (šablona, mock hlasy, zástupné ob
 | Kvalita a import hlasů | `PRODUCTION_CONFIG`, `PACING_ENFORCE`, `INGEST_WEBHOOK_TOKEN`, `INGEST_URL_TOKEN` |
 | Provoz (krok 7) | `OPERATIONS_CONFIG`, `BUDGET_MODE`, `BUDGET_DAILY_USD`, `BUDGET_EPISODE_USD`, `QUALITY_GATE`, `SNAPSHOTS` |
 | Komunita a katalog (krok 8) | `COMMUNITY_CONFIG`, `STORY_LIBRARY` |
+| Formáty a distribuce (krok 9) | `DISTRIBUTION_CONFIG` (režimy dílů v `config/production.json`, profily 16:9 / 9:16 v `config/visual.json`) |
 
 Klíče (`*_API_KEY`, `YOUTUBE_*`, `INGEST_*_TOKEN`) patří jen do `.env` nebo do GitHub Secrets – nikdy do repozitáře.
 
@@ -606,6 +669,7 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 ├── config/operations.json    # krok 7: rozpočtové stropy, zálohy, kontrola kvality, profily prostředí
 ├── config/community.json     # krok 8: limity komunitních událostí, hlasování o detailech, nápadů a výzev
 ├── config/story-library.json # krok 8: katalog nápadů – scény, zvraty, dilemata, nouzová řešení
+├── config/distribution.json  # krok 9: platformy, poměry stran, limity textů, hashtagy, sloty, CTA
 ├── .github/workflows/        # ci.yml (testy, smoke testy) + pipeline.yml (plánovaný run-pipeline)
 ├── deploy/cron.example       # cron / systemd pro běh na vlastním serveru
 ├── assets/                   # knihovna obrázků pozadí a postav (chybějící → zástupné PNG)
@@ -622,7 +686,7 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 ├── src/
 │   ├── domain/               # Zod schémata a typy: world, character, voting, episode, community
 │   ├── audio/                # zvukové studio: TTS adaptéry, měření, časová osa, manifest, WAV
-│   ├── visual/               # vizuální plán, knihovna obrázků (lokální / OpenAI), SVG grafika, skládání vrstev
+│   ├── visual/               # vizuální plán, rozložení 16:9 / 9:16 a bezpečné zóny (layout.ts), obrázky, SVG, vrstvy
 │   ├── renderer/             # střižna: rozhraní VideoRenderer, FFmpeg render, titulky, kontrola MP4
 │   ├── economy/              # konfigurace, kasa (účetní kniha), interakce a jejich limity
 │   ├── storage/              # rozhraní Repository + JSON implementace (atomické transakce s journalem)
@@ -642,6 +706,7 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 │   ├── community-events/     # krok 8: výzvy, hlasování o detailech, milníky, nápady; podklady a kontrola ve scénáři
 │   ├── story-library/        # krok 8: katalog nápadů – načtení, výběr s rotací (cooldown, štítky)
 │   ├── analytics/            # krok 8: metriky kol a dílů, ruční zásahy, report
+│   ├── distribution/         # krok 9: publikační kalendář – výstupy × platformy, stavy, sloty, texty a CTA
 │   ├── server/               # HTTP API + statický dashboard (node:http, bez frameworku)
 │   ├── cli/                  # příkazová řádka
 │   ├── app.ts                # fasáda / composition root (server i CLI používají jen ji)
@@ -650,7 +715,7 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 │   └── config.ts             # konfigurace z proměnných prostředí
 ├── tests/                    # Vitest – vyhodnocení, ekonomika, hlasování, úložiště, generátor, audio, video, publikace,
 │                             #          smyčka, tempo, klipy, import hlasů, report, rozpočet, zálohy, kontrola kvality, prostředí,
-│                             #          komunitní události, katalog nápadů, analytika
+│                             #          komunitní události, katalog nápadů, analytika, rozložení 16:9/9:16, režimy dílů, kalendář
 ├── docs/ARCHITECTURE.md      # datové modely, tok dat, jak rozšiřovat
 └── docs/PUBLISHING.md        # ostré nahrávání na YouTube: co doplnit a jak
 ```
@@ -697,15 +762,15 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | POST | `/api/rounds/:id/votes` | Hlas `{voterId, optionId, boost?, sessionId?}` |
 | POST | `/api/rounds/:id/interactions` | Interakce `{userId, type: like\|comment\|share\|follow, sessionId?, requestId?, note?}` |
 | GET | `/api/rounds/:id/preview` | Co by se stalo, kdyby se kolo uzavřelo teď |
-| POST | `/api/rounds/:id/close` | `closeVotingRound` + vygeneruje díl + otevře další kolo |
+| POST | `/api/rounds/:id/close` | `closeVotingRound` + vygeneruje díl + otevře další kolo `{format?}` |
 | POST | `/api/rounds/:id/simulate` | Vývoj: náhodné hlasy `{count}` |
-| POST | `/api/episodes/generate` | Totéž pro aktivní kolo `{roundId?}` (tlačítko „Uzavřít kolo a vygenerovat další díl“) |
+| POST | `/api/episodes/generate` | Totéž pro aktivní kolo `{roundId?, format?: full_episode\|daily_short}` (tlačítko „Uzavřít kolo a vygenerovat další díl“) |
 | GET | `/api/episodes`, `/api/episodes/:id` | Díly (JSON) |
 | GET | `/api/episodes/:id/markdown` | Scénář jako Markdown |
 | POST | `/api/episodes/:id/audio` | Zvukové studio: namluví díl, změří stopáž, zapíše časovou osu |
 | GET | `/api/episodes/:id/audio-manifest` | `audio-manifest.json` dílu |
-| GET | `/api/episodes/:id/visual-plan` | Vizuální plán dílu (segmenty, postavy, kamera, tabule, titulky) |
-| POST | `/api/episodes/:id/video` | Vizuály + render `{preview?: boolean, seconds?, from?}` → `episode.mp4` / `preview.mp4` |
+| GET | `/api/episodes/:id/visual-plan` | Vizuální plán dílu (segmenty, postavy, kamera, tabule, titulky; `?format=9:16` varianta) |
+| POST | `/api/episodes/:id/video` | Vizuály + render `{preview?: boolean, seconds?, from?, format?: "16:9"\|"9:16"}` → `episode.mp4` / `preview.mp4` (druhý poměr = varianta `episode-9x16.mp4`) |
 | GET | `/media/<cesta>` | Vygenerované WAV/MP4/PNG/SRT/VTT/JSON/TXT/MD z `OUTPUT_DIR` (přehrávače, balíček) |
 | GET | `/api/pipeline` | Stav pipeline: režim (dry-run/živě), publisher, běhy všech dílů |
 | POST | `/api/pipeline/run` | run-pipeline `{episodeId?, closeNow?, until?, force?: ["audio","video","package","publish"], retry?}` |
@@ -738,6 +803,12 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | POST | `/api/community/:id/close` | Uzavře hlasování `{force?}` |
 | GET | `/api/library` | Náhled výběru z katalogu nápadů pro příští díl |
 | GET | `/api/analytics` | Analytika kol, dílů a zásahů (JSON; `?format=md` Markdown) |
+| GET | `/api/formats` | Režimy dílů (délky, poměr stran) a formát příštího dílu |
+| GET | `/api/distribution` | Publikační kalendář `?episode=&platform=&status=` (JSON; `?format=md` Markdown) |
+| POST | `/api/distribution/plan/:episodeId` | Připraví výstupy a texty dílu pro všechny povolené platformy |
+| POST | `/api/distribution/:id/schedule` | Naplánuje výstup `{at?, platform?}` (id záznamu `ep-003:tiktok:teaser`, nebo id dílu = všechny připravené) |
+| POST | `/api/distribution/:id/publish` | Zveřejněno `{url?, note?}` (v `DRY_RUN` jen záznam) |
+| POST | `/api/distribution/:id/skip`, `/unschedule` | Vynechat `{note?}` / vrátit mezi připravené |
 | POST | `/api/reset` | Vývoj: obnoví data ze seedu (předtím záloha; v `prod` jen `{force: true}`) |
 
 Chyby vrací `{"error": {"code", "message"}}` s odpovídajícím HTTP statusem (400/404/409/422/502/503 – např. `renderer_unavailable`, když chybí FFmpeg, `budget_exceeded`, `quality_gate_failed`,
@@ -774,6 +845,9 @@ CI (`.github/workflows/ci.yml`) spouští typecheck, testy, kontrolu ukázky a s
 >
 > **Krok 8:** `world.community` má výchozí prázdnou hodnotu – stará běhová data fungují beze změny (ukázkové
 > události ze seedu se objeví po `reset`). `analytics.json` reset ani záloha při změně schématu nemažou.
+>
+> **Krok 9:** díly bez `format` jsou hlavní díly (16:9), stará videa bez `aspect` taky – vše funguje beze změny.
+> `distribution.json` patří k datům světa (reset ho smaže, kalendář se znovu naplní z `distribution plan`).
 
 ## Další kroky (roadmapa)
 
@@ -785,5 +859,9 @@ CI (`.github/workflows/ci.yml`) spouští typecheck, testy, kontrolu ukázky a s
 6. **Úložiště** – nová implementace `Repository` (SQLite/Postgres) místo JSON souborů.
 7. ~~**Komunitní smyčka a analytika**~~ – hotovo v kroku 8; dál: přihlášení fanoušků, hlasování o detailech přímo
    z komentářů (import do `poll`), automatický návrh cen voleb podle analytiky, metriky sledovanosti z YouTube Analytics.
+
+8. ~~**Vícekanálová distribuce**~~ – hotovo v kroku 9; dál: adaptéry pro přímé nahrávání na TikTok / Instagram
+   (Graph API) a YouTube Shorts podle kalendáře, plánované zveřejnění (`publishAt`) přímo z `scheduled` slotů,
+   A/B test háčků a časů podle analytiky.
 
 Podrobnosti o datových modelech a o tom, kam co doplnit: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

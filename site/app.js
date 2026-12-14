@@ -314,6 +314,7 @@ function renderRound() {
     <p class="muted small">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)}</p>
     <div class="row">
       <button class="ghost" id="btn-simulate">🎲 Simulovat 10 hlasů</button>
+      ${formatSelect()}
       <button class="gold" id="btn-close">🎬 Uzavřít kolo a vygenerovat další díl</button>
     </div>`;
 
@@ -347,6 +348,8 @@ function renderRound() {
   $("#btn-simulate").onclick = () =>
     action(() => api(`/api/rounds/${round.id}/simulate`, { method: "POST", body: { count: 10 } }), "Přidáno 10 hlasů.");
   $("#btn-close").onclick = closeAndGenerate;
+  const modeSel = $("#close-mode");
+  if (modeSel) modeSel.onchange = () => (closeMode = modeSel.value);
 }
 
 // ── Hlasy a interakce z reálného světa (krok 6) ──
@@ -416,10 +419,25 @@ function bindIngestBox(el, round) {
   };
 }
 
+/** Krok 9: režim dalšího dílu – hlavní díl 16:9, nebo krátký denní díl 9:16. */
+let closeMode = null;
+function formatSelect() {
+  const f = state.formats;
+  if (!f) return "";
+  const current = closeMode ?? f.nextFormat;
+  const len = (c) => (c.targetSec >= 120 ? `~${Math.round(c.targetSec / 60)} min` : `${c.minSec}–${c.maxSec} s`);
+  return `<label class="small muted" title="Výchozí podle config/production.json › formats (${esc(f.default)})">Režim dílu
+    <select id="close-mode">${f.choices
+      .map((c) => `<option value="${esc(c.id)}" ${c.id === current ? "selected" : ""}>${c.id === "daily_short" ? "📱" : "🖥"} ${esc(c.label)} · ${esc(c.aspect)} · ${len(c)}</option>`)
+      .join("")}</select></label>`;
+}
+
 function closeAndGenerate() {
-  toast("Vyhodnocuji kolo a píšu díl… (s Claude to může trvat i několik minut)");
+  const format = $("#close-mode")?.value || undefined;
+  closeMode = null;
+  toast(`Vyhodnocuji kolo a píšu ${format === "daily_short" ? "krátký denní díl" : "díl"}… (s Claude to může trvat i několik minut)`);
   action(
-    () => api("/api/episodes/generate", { method: "POST", body: {} }),
+    () => api("/api/episodes/generate", { method: "POST", body: format ? { format } : {} }),
     (r) => {
       selectedEpisodeId = r.episode?.id ?? selectedEpisodeId;
       const ev = r.evaluation;
@@ -427,7 +445,7 @@ function closeAndGenerate() {
         `${ev.outcome === "funded" ? "✅ Splněno" : "🛠 Nouzové řešení"}: ${ev.applied.label}\n` +
         `Kasa ${ev.balanceBefore} → ${ev.balanceAfter}.` +
         milestoneLines(r.reachedMilestones) +
-        (r.episode ? `\n🎬 ${r.episode.id} „${r.episode.title}“` : "") +
+        (r.episode ? `\n🎬 ${r.episode.id} „${r.episode.title}“${r.episode.format === "daily_short" ? " (krátký díl 9:16)" : ""}` : "") +
         (r.episode?.generatedBy.note ? `\n⚠ ${r.episode.generatedBy.note}` : "")
       );
     },
@@ -438,7 +456,7 @@ function renderEpisodeTabs() {
   const eps = state.episodes;
   if (!selectedEpisodeId && eps.length) selectedEpisodeId = eps.at(-1).id;
   $("#episode-tabs").innerHTML = eps
-    .map((e) => `<button class="small ghost ${e.id === selectedEpisodeId ? "active" : ""}" data-ep="${esc(e.id)}">Díl ${e.episodeNumber}</button>`)
+    .map((e) => `<button class="small ghost ${e.id === selectedEpisodeId ? "active" : ""}" data-ep="${esc(e.id)}" title="${e.format === "daily_short" ? "Krátký denní díl (9:16)" : "Hlavní díl (16:9)"}">${e.format === "daily_short" ? "📱 " : ""}Díl ${e.episodeNumber}</button>`)
     .join("");
   $("#episode-tabs").querySelectorAll("[data-ep]").forEach((b) => {
     b.onclick = () => {
@@ -504,15 +522,24 @@ async function renderEpisode() {
         (r) => `🧪 Kontrola kvality: video ${r.video ? r.video.status.toUpperCase() : "–"}, balíček ${r.package ? r.package.status.toUpperCase() : "–"}`,
       );
   const renderVideo = (preview) => {
-    toast(preview ? `⚡ Renderuji rychlý náhled (${state.video.previewSeconds} s)…` : "🎬 Generuji vizuály a renderuji celé video – může to trvat několik minut…");
+    const format = videoAspect(ep);
+    const variant = format !== mainAspect(ep);
+    toast(preview ? `⚡ Renderuji rychlý náhled ${format} (${state.video.previewSeconds} s)…` : `🎬 Generuji vizuály a renderuji ${variant ? `variantu ${format}` : "celé video"} – může to trvat několik minut…`);
     action(
-      () => api(`/api/episodes/${ep.id}/video`, { method: "POST", body: { preview } }),
+      () => api(`/api/episodes/${ep.id}/video`, { method: "POST", body: { preview, format } }),
       (r) => {
-        const v = preview ? r.video.preview : r.video.full;
-        return `🎬 ${preview ? "Náhled" : "Video"} hotové: ${tc(v.durationSeconds)} · ${v.width}×${v.height} · render ${v.elapsedSeconds} s`;
+        const src = variant ? r.video.variants?.find((x) => x.aspect === format) : r.video;
+        const v = preview ? src?.preview : src?.full;
+        return v ? `🎬 ${preview ? "Náhled" : variant ? `Varianta ${format}` : "Video"} hotové: ${tc(v.durationSeconds)} · ${v.width}×${v.height} · render ${v.elapsedSeconds} s` : "🎬 Hotovo.";
       },
     );
   };
+  const aspectSel = el.querySelector("#video-aspect");
+  if (aspectSel)
+    aspectSel.onchange = () => {
+      aspectChoice.set(ep.id, aspectSel.value);
+      renderEpisode();
+    };
   $("#btn-video-preview").onclick = () => renderVideo(true);
   $("#btn-video").onclick = () => renderVideo(false);
   $("#btn-audio").onclick = () => {
@@ -602,11 +629,20 @@ const POSITION = { left: "vlevo", center: "uprostřed", right: "vpravo" };
 const BOARD = { title: "titulní karta", decision: "rozhodnutí komunity", treasury: "kasa", milestone: "milník", vote: "hlasování" };
 
 /** Vizuály a video: akce, přehrávač s titulky, storyboard, vizuální plán. */
+/** Krok 9: hlavní poměr stran dílu (podle formátu) a zvolený poměr pro render/plán. */
+const aspectChoice = new Map();
+const mainAspect = (ep) => ep.video?.aspect ?? (ep.format === "daily_short" ? "9:16" : "16:9");
+const videoAspect = (ep) => aspectChoice.get(ep.id) ?? mainAspect(ep);
+
 async function renderVideoPanel(ep) {
   const r = state.video;
   const disabled = r.ok ? "" : `disabled title="${esc(r.detail)}"`;
+  const aspect = videoAspect(ep);
+  const isVariant = aspect !== mainAspect(ep);
   const head = `<div class="audio-head"><h4>🎬 Vizuály a video</h4><span class="badge">${r.ok ? esc(r.detail) : "render nedostupný"}</span>
     <span class="badge">obrázky: ${esc(r.images)}</span>
+    <label class="small muted" title="16:9 = YouTube / web, 9:16 = Shorts / TikTok / Reels. Druhý poměr se vyrenderuje jako varianta (vlastní rozložení postav, titulků a hlasovací výzvy).">Poměr
+      <select id="video-aspect">${["16:9", "9:16"].map((a) => `<option value="${a}" ${a === aspect ? "selected" : ""}>${a === "9:16" ? "📱 9:16" : "🖥 16:9"}${a === mainAspect(ep) ? " (hlavní)" : " (varianta)"}</option>`).join("")}</select></label>
     <button class="small ghost" id="btn-video-preview" ${disabled}>⚡ Rychlý náhled (${r.previewSeconds} s)</button>
     <button class="small" id="btn-video" ${disabled}>🎬 Vygenerovat vizuály a vyrenderovat video</button></div>`;
   const failed = ep.production.steps.find((s) => s.stage === "render" && s.status === "failed");
@@ -617,6 +653,7 @@ async function renderVideoPanel(ep) {
   if (!ep.audio) return `<div class="audio-panel">${head}${notes}<p class="muted">Video se řídí časovou osou audia – nejdřív vygeneruj audio (nebo klikni na render, audio se vyrobí samo).</p></div>`;
 
   const v = ep.video;
+  const variant = v?.variants?.find((x) => x.aspect === aspect) ?? null;
   // Náhledový obrázek přehrávače = snímek storyboardu na začátku vyrenderovaného úseku.
   const posterFor = (render) => {
     const frame = (v?.storyboard ?? []).filter((f) => f.startTimeSeconds <= (render.fromSeconds ?? 0) + 0.001).at(-1);
@@ -641,9 +678,9 @@ async function renderVideoPanel(ep) {
         .map((s) => `<figure data-seek="${s.startTimeSeconds}"><img loading="lazy" src="${media(s.path)}" alt="${esc(s.label)}" /><figcaption>${tc(s.startTimeSeconds)} · ${esc(s.label)}</figcaption></figure>`)
         .join("")}</div>`
     : "";
-  const plan = await api(`/api/episodes/${ep.id}/visual-plan`).catch(() => null);
+  const plan = await api(`/api/episodes/${ep.id}/visual-plan${isVariant ? `?format=${encodeURIComponent(aspect)}` : ""}`).catch(() => null);
   const planTable = plan
-    ? `<details class="plan"><summary>Vizuální plán: ${plan.segments.length} segmentů (kamera, postavy, tabule)</summary>
+    ? `<details class="plan"><summary>Vizuální plán ${esc(plan.aspect ?? aspect)}: ${plan.segments.length} segmentů (kamera, postavy, tabule)</summary>
         <table class="audio-scenes"><thead><tr><th>Segment</th><th>Čas</th><th>Kamera</th><th>Na scéně (🗣 mluví)</th><th>Tabule</th></tr></thead><tbody>
         ${plan.segments
           .map((s) => {
@@ -661,7 +698,14 @@ async function renderVideoPanel(ep) {
   const warnings = v?.warnings.length
     ? `<details class="plan"><summary>⚠ Upozornění (${v.warnings.length})</summary>${v.warnings.map((w) => `<p class="warning small">${esc(w)}</p>`).join("")}</details>`
     : "";
-  return `<div class="audio-panel video-panel">${head}${notes}${player(v?.full, "Celý díl")}${player(v?.preview, "Rychlý náhled")}${stats}${storyboard}${planTable}${warnings}</div>`;
+  const variants = (v?.variants ?? []).filter((x) => x.full || x.preview);
+  const variantNote = isVariant
+    ? `<p class="muted small">Varianta ${esc(aspect)}: stejné audio, scény a titulky, jiné rozložení (bezpečné zóny ${aspect === "9:16" ? "mobilních aplikací – postavy a titulky mimo horní lištu, boční tlačítka a spodní popisek" : "16:9"}). ${v?.full ? "" : "Nejdřív vyrenderuj hlavní video."}</p>`
+    : "";
+  const playersHtml = isVariant
+    ? `${player(variant?.full, `Varianta ${esc(aspect)}`)}${player(variant?.preview, `Náhled ${esc(aspect)}`)}`
+    : `${player(v?.full, `Celý díl ${esc(mainAspect(ep))}`)}${player(v?.preview, "Rychlý náhled")}${variants.length ? `<p class="muted small">Varianty: ${variants.map((x) => `${esc(x.aspect)}${x.full ? ` · <a href="${media(x.full.path)}" download>MP4</a>` : " (jen náhled)"}`).join(", ")}</p>` : ""}`;
+  return `<div class="audio-panel video-panel ${aspect === "9:16" ? "portrait" : ""}">${head}${notes}${variantNote}${playersHtml}${isVariant ? "" : stats + storyboard}${planTable}${warnings}</div>`;
 }
 
 // ── Pipeline a publikace (krok 5) ───────────────────────────────────────────
@@ -1278,6 +1322,101 @@ async function renderAnalytics() {
     }`;
 }
 
+// ── Publikační kalendář (krok 9) ────────────────────────────────────────────
+
+let distEpisode = "";
+const DIST_STATUS = { prepared: "📦 připraveno", scheduled: "🗓 naplánováno", published: "✅ zveřejněno", skipped: "⏭ vynecháno" };
+const DIST_ASSET = { full_episode: "hlavní díl", daily_short: "krátký díl", teaser: "upoutávka" };
+const fmtWhen = (iso, tz) => (iso ? new Date(iso).toLocaleString("cs-CZ", { timeZone: tz, weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "–");
+
+async function renderDistribution() {
+  const el = $("#distribution");
+  const eps = state.episodes;
+  if (distEpisode && !eps.some((e) => e.id === distEpisode)) distEpisode = "";
+  $("#distribution-head").innerHTML = `
+    <select id="dist-episode" title="Filtr dílu"><option value="">Všechny díly</option>${eps
+      .map((e) => `<option value="${esc(e.id)}" ${e.id === distEpisode ? "selected" : ""}>${e.format === "daily_short" ? "📱" : "🖥"} Díl ${e.episodeNumber}</option>`)
+      .join("")}</select>
+    ${eps.length ? `<button class="small" id="btn-dist-plan" title="Připraví výstupy a texty pro všechny povolené platformy">📦 Připravit výstupy ${esc(distEpisode || eps.at(-1).id)}</button>` : ""}
+    <button class="small ghost" id="btn-dist-md">📄 Kalendář (Markdown)</button>`;
+  $("#dist-episode").onchange = (e) => ((distEpisode = e.target.value), renderDistribution());
+  $("#btn-dist-md").onclick = () => openApi(`/api/distribution?format=md${distEpisode ? `&episode=${encodeURIComponent(distEpisode)}` : ""}`);
+  const planBtn = $("#btn-dist-plan");
+  if (planBtn) {
+    planBtn.onclick = () => {
+      const id = distEpisode || eps.at(-1).id;
+      action(
+        () => api(`/api/distribution/plan/${encodeURIComponent(id)}`, { method: "POST" }),
+        (r) => `📦 ${id}: ${r.entries.length} výstupů (${r.entries.filter((e) => e.ready).length} připraveno k odeslání). Texty v episodes/${id}/distribution/.`,
+      );
+    };
+  }
+  const view = await api(`/api/distribution${distEpisode ? `?episode=${encodeURIComponent(distEpisode)}` : ""}`).catch((err) => {
+    el.innerHTML = `<p class="warning">${esc(err.message)}</p>`;
+    return null;
+  });
+  if (!view) return;
+  const label = Object.fromEntries(view.platforms.map((p) => [p.id, p.label]));
+  const c = view.counts;
+  const summary = `<div class="kpis">${Object.entries(DIST_STATUS)
+    .map(([k, l]) => `<div class="kpi"><b>${c[k] ?? 0}</b><span>${l}</span></div>`)
+    .join("")}</div>`;
+  if (!view.entries.length) {
+    el.innerHTML = `${summary}<p class="muted small">Zatím žádné výstupy. Po renderu videa / přípravě balíčku se kalendář naplní sám (config/distribution.json › autoPlan), nebo klikni na „Připravit výstupy“. Hlavní díl jde na YouTube/Facebook/web v 16:9, krátké díly a upoutávky v 9:16 na Shorts, TikTok a Reels – každá platforma s vlastním popiskem a výzvou k hlasování.</p>`;
+    return;
+  }
+  const actions = (e) => {
+    const b = (act, text, title) => `<button class="small ghost" data-dist="${act}" data-id="${esc(e.id)}" title="${esc(title)}">${text}</button>`;
+    return [
+      b("texts", "📝", "Texty pro platformu (název, popisek, CTA, hashtagy)"),
+      e.status === "prepared" && e.ready ? b("schedule", "🗓", "Naplánovat na nejbližší volný slot platformy") : "",
+      (e.status === "prepared" || e.status === "scheduled") && e.ready ? b("publish", "✅", "Označit jako zveřejněné (v DRY_RUN jen záznam)") : "",
+      e.status === "prepared" || e.status === "scheduled" ? b("skip", "⏭", "Na tuto platformu neposílat") : "",
+      e.status === "scheduled" || e.status === "skipped" ? b("unschedule", "↩", "Zpět mezi připravené") : "",
+    ].join("");
+  };
+  el.innerHTML = `${summary}
+    <table class="an-table dist-table"><tr><th>Kdy</th><th>Platforma</th><th>Díl / výstup</th><th>Formát</th><th>Stav</th><th></th></tr>${view.entries
+      .map(
+        (e) => `<tr class="dist-${e.status}"><td>${e.status === "published" ? fmtWhen(e.publishedAt, view.timezone) : e.status === "scheduled" ? fmtWhen(e.scheduledAt, view.timezone) : "–"}</td>
+          <td>${esc(label[e.platform] ?? e.platform)}</td>
+          <td>${esc(e.episodeId)} · ${DIST_ASSET[e.asset] ?? e.asset}${e.durationSec ? ` <span class="muted">(${tc(e.durationSec)})</span>` : ""}</td>
+          <td>${esc(e.aspect ?? "–")}</td>
+          <td>${DIST_STATUS[e.status]}${e.dryRun ? ' <span class="muted small">(dry-run)</span>' : ""}${e.url ? ` · <a href="${esc(e.url)}" target="_blank" rel="noopener">odkaz</a>` : ""}${e.ready ? "" : `<br /><span class="warning small">⚠ ${esc(e.blockers.join(" "))}</span>`}</td>
+          <td class="row">${actions(e)}</td></tr>`,
+      )
+      .join("")}</table>
+    <p class="muted small">Časy v pásmu ${esc(view.timezone)}. Sloty a platformy: config/distribution.json. Texty a CTA se ukládají do episodes/&lt;díl&gt;/distribution/.</p>
+    <div id="dist-texts"></div>`;
+  el.querySelectorAll("[data-dist]").forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.dataset.id;
+      const act = btn.dataset.dist;
+      const path = `/api/distribution/${encodeURIComponent(id)}`;
+      if (act === "texts") {
+        const e = view.entries.find((x) => x.id === id);
+        const t = e.texts;
+        $("#dist-texts").innerHTML = `<details class="plan" open><summary>📝 ${esc(label[e.platform] ?? e.platform)} – ${DIST_ASSET[e.asset]} (${esc(e.id)})</summary>
+          ${t.title ? `<p><b>${esc(t.title)}</b></p>` : ""}<pre class="dist-caption">${esc(t.caption)}</pre>
+          ${t.firstComment ? `<p class="muted small">Připnutý komentář:</p><pre class="dist-caption">${esc(t.firstComment)}</pre>` : ""}
+          ${t.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("")}
+          <p class="muted small">Soubor: ${e.file ? `<a href="${media(e.file)}" target="_blank">${esc(e.file)}</a>` : "–"} · text: ${esc(e.textFile ?? "–")}</p></details>`;
+        return;
+      }
+      if (act === "publish") {
+        const url = prompt("URL zveřejněného videa (nepovinné):", "") ?? null;
+        if (url === null) return;
+        return action(() => api(`${path}/publish`, { method: "POST", body: url ? { url } : {} }), (r) => `✅ ${r.entries.map((x) => x.id).join(", ")} – zveřejněno${r.entries[0]?.dryRun ? " (DRY_RUN – jen záznam)" : ""}.`);
+      }
+      const done = { schedule: "🗓 Naplánováno", skip: "⏭ Vynecháno", unschedule: "↩ Vráceno mezi připravené" }[act];
+      action(
+        () => api(`${path}/${act}`, { method: "POST", body: {} }),
+        (r) => `${done}: ${r.entries.map((x) => `${x.id}${x.status === "scheduled" ? ` (${fmtWhen(x.scheduledAt, view.timezone)})` : ""}`).join(", ")}`,
+      );
+    };
+  });
+}
+
 async function refresh() {
   // Zachovat rozepsanou přezdívku/posílení přes překreslení.
   const typedUser = $("#voter-id")?.value;
@@ -1290,6 +1429,7 @@ async function refresh() {
   renderPipeline();
   await renderOps();
   await renderCommunity();
+  await renderDistribution();
   await renderAnalytics();
   renderEpisodeTabs();
   renderCharacters();

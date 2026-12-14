@@ -70,6 +70,21 @@
         "outroTemplate": {
           "type": "string",
           "description": "Proměnné: {question} {options}"
+        },
+        "shortIntroTemplate": {
+          "default": "{series}, krátký díl {number}: {title}.",
+          "description": "Krátký denní díl (krok 9) – rychlý úvod",
+          "type": "string"
+        },
+        "shortOutroTemplate": {
+          "default": "{question} Hlasujte hned: {options}!",
+          "description": "Krátký denní díl – jasná volba na konci",
+          "type": "string"
+        },
+        "recapTemplate": {
+          "default": "Minule jste viděli: {recap}.",
+          "description": "Hlavní díl – rekapitulace krátkých dílů; {recap} = jejich shrnutí",
+          "type": "string"
         }
       },
       "required": [

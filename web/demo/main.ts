@@ -14,6 +14,7 @@ import production from "../../config/production.json";
 import operations from "../../config/operations.json";
 import community from "../../config/community.json";
 import storyLibrary from "../../config/story-library.json";
+import distribution from "../../config/distribution.json";
 import seedCharacters from "../../data/seed/characters.json";
 import seedRounds from "../../data/seed/rounds.json";
 import seedVoters from "../../data/seed/voters.json";
@@ -40,6 +41,7 @@ const bundled: Record<string, unknown> = {
   "config/operations.json": operations,
   "config/community.json": community,
   "config/story-library.json": storyLibrary,
+  "config/distribution.json": distribution,
   "data/seed/world.json": seedWorld,
   "data/seed/characters.json": seedCharacters,
   "data/seed/rounds.json": seedRounds,

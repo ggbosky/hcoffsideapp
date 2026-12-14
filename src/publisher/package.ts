@@ -90,6 +90,14 @@ export function packageFingerprint(episode: EpisodeScript, settings: PublishConf
   return createHash("sha256").update(JSON.stringify(source)).digest("hex").slice(0, 16);
 }
 
+/**
+ * Krok 9: krátký denní díl je sám o sobě krátké svislé video – klipy (upoutávky) se z něj nevyřezávají.
+ * Upoutávky 9:16 vznikají z hlavních dílů (klipy + varianta episode-9x16.mp4).
+ */
+export function clipsConfigFor<T extends { count: number }>(clips: T, episode: Pick<EpisodeScript, "format">): T {
+  return episode.format === "daily_short" ? { ...clips, count: 0 } : clips;
+}
+
 /** Metadata, kapitoly a klipy bez práce se soubory – náhled v UI i nad dílem bez videa. */
 export function buildPackageContent(input: Omit<PackageInput, "outputRoot" | "now" | "ffmpegPath">): {
   metadata: EpisodeMetadata;
@@ -102,7 +110,7 @@ export function buildPackageContent(input: Omit<PackageInput, "outputRoot" | "no
     episode: input.episode,
     characters: input.characters,
     world: input.world,
-    config: input.settings.clips,
+    config: clipsConfigFor(input.settings.clips, input.episode),
     timing: input.clipTiming ?? null,
     voteUrl: input.settings.metadata.voteUrl,
   });
@@ -133,7 +141,7 @@ export async function preparePublicationPackage(input: PackageInput): Promise<Pu
     const clipsManifest = await renderEpisodeClips({
       episode,
       plan: { episodeId: episode.id, measured: Boolean(episode.audio), totalSec: episode.audio?.totalDurationSeconds ?? 0, clips: content.clips, warnings: content.clipWarnings },
-      config: settings.clips,
+      config: clipsConfigFor(settings.clips, episode),
       outputRoot,
       seriesTitle: input.world.series.title,
       now: input.now,
@@ -149,7 +157,7 @@ export async function preparePublicationPackage(input: PackageInput): Promise<Pu
       const at = best ? best.startTimeSeconds + Math.min(2, best.durationSeconds / 2) : (episode.audio?.totalDurationSeconds ?? 10) * 0.4;
       const framePng = path.join(dir, "frame.png");
       try {
-        await runFfmpeg(ffmpeg.path, ["-y", "-hide_banner", "-loglevel", "error", "-ss", at.toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=${settings.thumbnail.width}:${settings.thumbnail.height}`, framePng]);
+        await runFfmpeg(ffmpeg.path, ["-y", "-hide_banner", "-loglevel", "error", "-ss", at.toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=${settings.thumbnail.width}:${settings.thumbnail.height}:force_original_aspect_ratio=increase,crop=${settings.thumbnail.width}:${settings.thumbnail.height}`, framePng]);
         frame = `data:image/png;base64,${(await readFile(framePng)).toString("base64")}`;
         await rm(framePng, { force: true });
       } catch (err) {

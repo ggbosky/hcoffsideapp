@@ -2,6 +2,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { AudioManifestSchema, narrationTexts, type AudioManifest } from "../audio";
 import { readClipsManifest } from "../clips";
+import { episodeFormat } from "../domain";
+import { targetSecForFormat } from "../production-config";
 import { buildEpisodeReport, formatEpisodeReport, type EpisodeReport } from "../reporting";
 import { notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
@@ -37,7 +39,7 @@ export async function buildReportForEpisode(ctx: ServiceContext, episodeId: stri
     readClipsManifest(config.outputDir, episodeId),
   ]);
   const run = runs.find((r) => r.episodeNumber === episode.episodeNumber) ?? null;
-  const targetSec = config.production.pacing.targetSec ?? world.series.targetEpisodeLengthSec;
+  const targetSec = targetSecForFormat(config.production, world, episodeFormat(episode));
   const narration = Object.values(narrationTexts(episode, world, config.audio)).filter((t): t is string => typeof t === "string");
   return buildEpisodeReport(
     {

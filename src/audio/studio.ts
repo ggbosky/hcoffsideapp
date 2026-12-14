@@ -21,6 +21,8 @@ export interface StudioInput {
   /** Kořen výstupů (OUTPUT_DIR); cesty ve scénáři a manifestu jsou relativní k němu. */
   outputRoot: string;
   now: string;
+  /** Cílová délka dílu (podle formátu); výchozí world.series.targetEpisodeLengthSec. */
+  targetSec?: number;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -184,8 +186,8 @@ export async function renderEpisodeAudio(input: StudioInput): Promise<StudioResu
   const cues = planCues(updated, timeline, config, speech);
 
   const total = sec(timeline.totalFrames);
-  const target = input.world.series.targetEpisodeLengthSec;
-  if (total < target * 0.5) warnings.push(`Díl trvá ${formatTime(total)}, cíl je ${formatTime(target)} – scénář je na plný díl krátký.`);
+  const target = input.targetSec ?? input.world.series.targetEpisodeLengthSec;
+  if (total < target * 0.5) warnings.push(`Díl trvá ${formatTime(total)}, cíl je ${formatTime(target)} – scénář je na tento formát krátký.`);
   if (total > target * 1.25) warnings.push(`Díl trvá ${formatTime(total)}, cíl je ${formatTime(target)} – zvaž zkrácení.`);
   if (provider.silent) warnings.push("Mock režim: klipy jsou tiché, délky jsou odhad podle počtu znaků.");
 
@@ -269,15 +271,22 @@ export function cleanTextForTts(text: string): string {
 
 /** Texty vypravěče (úvod, výzva k hlasování) – null, když je vypravěč vypnutý. */
 export function narrationTexts(
-  episode: Pick<EpisodeScript, "episodeNumber" | "title" | "logline" | "nextVote">,
+  episode: Pick<EpisodeScript, "episodeNumber" | "title" | "logline" | "nextVote" | "format" | "recap">,
   world: Pick<WorldState, "series">,
-  config: Pick<AudioConfig, "narration">,
+  config: { narration: Pick<AudioConfig["narration"], "intro" | "outro" | "introTemplate" | "outroTemplate"> & Partial<AudioConfig["narration"]> },
 ): { intro: string | null; outro: string | null } {
   const n = config.narration;
+  const short = episode.format === "daily_short";
   const options = episode.nextVote.options.map((o) => o.label).join(", nebo ");
+  const introTpl = short ? (n.shortIntroTemplate ?? n.introTemplate) : n.introTemplate;
+  const outroTpl = short ? (n.shortOutroTemplate ?? n.outroTemplate) : n.outroTemplate;
+  let intro = n.intro ? fillTemplate(introTpl, { series: world.series.title, number: episode.episodeNumber, title: episode.title, logline: episode.logline }) : null;
+  // Hlavní díl: vypravěč připomene krátké díly od posledního hlavního dílu (kontinuita mezi formáty).
+  const recap = !short && episode.recap?.length ? episode.recap.map((r) => r.summary.replace(/[.!?…]+$/, "")).join("; ") : null;
+  if (intro && recap && n.recapTemplate) intro = `${intro} ${fillTemplate(n.recapTemplate, { recap })}`;
   return {
-    intro: n.intro ? fillTemplate(n.introTemplate, { series: world.series.title, number: episode.episodeNumber, title: episode.title, logline: episode.logline }) : null,
-    outro: n.outro ? fillTemplate(n.outroTemplate, { question: episode.nextVote.question, options }) : null,
+    intro,
+    outro: n.outro ? fillTemplate(outroTpl, { question: episode.nextVote.question, options }) : null,
   };
 }
 

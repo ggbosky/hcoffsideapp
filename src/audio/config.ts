@@ -22,6 +22,9 @@ export const AudioConfigSchema = z.object({
     outro: z.boolean(),
     introTemplate: z.string().describe("Proměnné: {series} {number} {title} {logline}"),
     outroTemplate: z.string().describe("Proměnné: {question} {options}"),
+    shortIntroTemplate: z.string().default("{series}, krátký díl {number}: {title}.").describe("Krátký denní díl (krok 9) – rychlý úvod"),
+    shortOutroTemplate: z.string().default("{question} Hlasujte hned: {options}!").describe("Krátký denní díl – jasná volba na konci"),
+    recapTemplate: z.string().default("Minule jste viděli: {recap}.").describe("Hlavní díl – rekapitulace krátkých dílů; {recap} = jejich shrnutí"),
   }),
   music: z.object({
     themeLabel: z.string(),

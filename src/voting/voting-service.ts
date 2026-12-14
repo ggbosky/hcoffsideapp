@@ -263,7 +263,7 @@ export async function closeVotingRound(ctx: ServiceContext, roundId: string, opt
   let episode: EpisodeScript | null = null;
   if (plan.episode) {
     episode = { ...plan.episode, nextRoundId: nextRound.id };
-    world = completeEpisode(world, { episodeNumber, title: episode.title, summary: episode.synopsis, flags: episode.worldFlags }, at);
+    world = completeEpisode(world, { episodeNumber, title: episode.title, summary: episode.synopsis, flags: episode.worldFlags, format: episode.format }, at);
     closedRound.episodeId = episode.id;
   }
   closedRound.nextRoundId = nextRound.id;

@@ -2,6 +2,7 @@ import { cleanTextForTts } from "../audio/studio";
 import type { Character, EpisodeScript, Expression, Scene, Shot, TimeOfDay, WorldState } from "../domain";
 import type { VisualConfig } from "./config";
 import { expressionForEmotion } from "./expressions";
+import { computeLayout, fitFigure, slotWidth, stageSlots, wrapText, type AspectRatio, type FrameLayout } from "./layout";
 
 /*
  * Vizuální plán dílu – ČISTÁ funkce nad scénářem s časovou osou ze zvukového studia (krok 3).
@@ -40,6 +41,8 @@ export interface CharacterOnStage {
   height: number;
   /** Zarovnání: „ground“ = stojí na zemi, „bust“ = detail (hlava nahoře, nohy mimo obraz). */
   anchor: "ground" | "bust";
+  /** Horní okraj obrázku postavy (podíl výšky obrazu) – spočítá rozložení podle poměru stran. */
+  top: number;
   expression: Expression;
   emotion: string | null;
   speaking: boolean;
@@ -120,6 +123,8 @@ export interface SegmentPlan {
 export interface EpisodeVisualPlan {
   version: 1;
   episodeId: string;
+  /** Poměr stran, pro který je plán spočítaný (rozmístění postav, titulků a tabulí). */
+  aspect: AspectRatio;
   title: string;
   totalDurationSeconds: number;
   segments: SegmentPlan[];
@@ -131,6 +136,8 @@ export interface PlanInput {
   world: WorldState;
   characters: Character[];
   config: VisualConfig;
+  /** Poměr stran (výchozí 16:9). */
+  aspect?: AspectRatio;
 }
 
 /** Board bez časování – čas mu přidělí segment, do kterého patří. */
@@ -142,7 +149,10 @@ export interface SceneContext extends PlanInput {
   /** Tabule, které se mají ve scéně ukázat (rozhodnutí, kasa, milník…). */
   boards: BoardSpec[];
   warnings: string[];
+  /** Rozložení snímku; bez něj se spočítá z `aspect` (výchozí 16:9). */
+  layout?: FrameLayout;
 }
+type SceneCtx = SceneContext & { layout: FrameLayout };
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -158,6 +168,8 @@ export function buildEpisodeVisualPlan(input: PlanInput): EpisodeVisualPlan {
     }
   }
   const warnings: string[] = [];
+  const aspect = input.aspect ?? "16:9";
+  const layout = computeLayout(aspect, config);
   const total = audio.totalDurationSeconds;
   const fade = config.transitions.fadeSec;
   const scenes = [...episode.scenes].sort((a, b) => a.startTimeSeconds! - b.startTimeSeconds!);
@@ -165,21 +177,21 @@ export function buildEpisodeVisualPlan(input: PlanInput): EpisodeVisualPlan {
   const segments: SegmentPlan[] = [];
 
   const firstStart = scenes[0]!.startTimeSeconds!;
-  if (firstStart > 0) segments.push(introSegment(input, 0, firstStart));
+  if (firstStart > 0) segments.push(introSegment(input, layout, 0, firstStart));
 
   scenes.forEach((scene, i) => {
     const start = scene.startTimeSeconds!;
     // Konec = začátek další scény → segmenty na sebe navazují bez mezer i po zaokrouhlení na ms.
     const end = scenes[i + 1]?.startTimeSeconds ?? r3(start + scene.durationSeconds!);
-    segments.push(buildSceneVisualPlan(scene, { ...input, start, end, boards: sceneBoards.get(scene.sceneNumber) ?? [], warnings }));
+    segments.push(buildSceneVisualPlan(scene, { ...input, start, end, boards: sceneBoards.get(scene.sceneNumber) ?? [], warnings, layout }));
   });
 
   const lastEnd = segments.at(-1)!.endTimeSeconds;
-  if (total > lastEnd + 0.01) segments.push(outroSegment(input, lastEnd, total));
+  if (total > lastEnd + 0.01) segments.push(outroSegment(input, layout, lastEnd, total));
   else segments.at(-1)!.endTimeSeconds = total;
 
   for (const seg of segments) seg.transition = { fadeInSec: Math.min(fade, seg.durationSeconds / 4), fadeOutSec: Math.min(fade, seg.durationSeconds / 4) };
-  return { version: 1, episodeId: episode.id, title: episode.title, totalDurationSeconds: total, segments, warnings };
+  return { version: 1, episodeId: episode.id, aspect, title: episode.title, totalDurationSeconds: total, segments, warnings };
 }
 
 // ── jedna scéna ──────────────────────────────────────────────────────────────
@@ -188,7 +200,8 @@ export function buildEpisodeVisualPlan(input: PlanInput): EpisodeVisualPlan {
  * Vizuální plán scény: pozadí, postavy (pozice, výraz, kdo mluví), tabule, pohyb kamery
  * po celou dobu `durationSeconds` scény a titulky synchronizované s délkou replik.
  */
-export function buildSceneVisualPlan(scene: Scene, ctx: SceneContext): SegmentPlan {
+export function buildSceneVisualPlan(scene: Scene, context: SceneContext): SegmentPlan {
+  const ctx: SceneCtx = { ...context, layout: context.layout ?? computeLayout(context.aspect ?? "16:9", context.config) };
   const { world, config } = ctx;
   const location = world.locations.find((l) => l.id === scene.locationId);
   if (!location) ctx.warnings.push(`Scéna ${scene.sceneNumber}: neznámá lokace „${scene.locationId}“.`);
@@ -277,7 +290,7 @@ interface Interval {
   emotion: string | null;
 }
 
-function shotStates(scene: Scene, shot: Shot, ctx: SceneContext): VisualState[] {
+function shotStates(scene: Scene, shot: Shot, ctx: SceneCtx): VisualState[] {
   const { config } = ctx;
   const start = shot.startTimeSeconds ?? ctx.start;
   const end = shot.endTimeSeconds ?? ctx.end;
@@ -335,28 +348,29 @@ export function framingFor(shot: Pick<Shot, "shotType">, castSize: number): Fram
   }
 }
 
-/** Rozestavení postav: 1 → uprostřed, 2 → vlevo/vpravo, 3 → vlevo/uprostřed/vpravo, víc → rovnoměrně. */
-export function stagePositions(count: number): { x: number; position: Position }[] {
-  const xs = count === 1 ? [0.5] : count === 2 ? [0.3, 0.7] : count === 3 ? [0.2, 0.5, 0.8] : Array.from({ length: count }, (_, i) => 0.12 + (0.76 * i) / (count - 1));
-  return xs.map((x) => ({ x, position: x < 0.4 ? "left" : x > 0.6 ? "right" : "center" }));
-}
+const positionOf = (x: number): Position => (x < 0.4 ? "left" : x > 0.6 ? "right" : "center");
 
-function stage(cast: string[], framing: Framing, shot: Shot, iv: Interval, ctx: SceneContext): CharacterOnStage[] {
-  const { config } = ctx;
+function stage(cast: string[], framing: Framing, shot: Shot, iv: Interval, ctx: SceneCtx): CharacterOnStage[] {
+  const { config, layout } = ctx;
   const c = config.characters;
+  const h = layout.stage.heights;
   const emotionOf = (id: string) => (id === iv.speakerId ? iv.emotion : (shot.emotions.filter((e) => e.characterId === id).at(-1)?.emotion ?? null));
   const someoneSpeaks = iv.speakerId !== null;
-  const make = (id: string, x: number, baseHeight: number, anchor: CharacterOnStage["anchor"], extra: Partial<CharacterOnStage> = {}): CharacterOnStage => {
+  // Místo na jednu postavu (aby se obličeje nepřekrývaly) – podle počtu postav v záběru.
+  const slot = slotWidth(layout, Math.max(1, cast.length));
+  const make = (id: string, x: number, baseHeight: number, anchor: CharacterOnStage["anchor"], extra: Partial<CharacterOnStage> = {}, slotW = slot): CharacterOnStage => {
     const ch = ctx.characters.find((cc) => cc.id === id);
     if (!ch && !ctx.warnings.some((w) => w.includes(`„${id}“`))) ctx.warnings.push(`Postava „${id}“ není v seznamu postav – použije se zástupný obrázek.`);
     const speaking = id === iv.speakerId;
     const emotion = emotionOf(id);
+    const fig = fitFigure(layout, { x, height: baseHeight * (ch?.visual.heightScale ?? 1) * (speaking ? c.speakerScale : 1), anchor }, slotW);
     return {
       characterId: id,
       name: ch ? (ch.nickname ?? ch.name) : id,
-      position: x < 0.4 ? "left" : x > 0.6 ? "right" : "center",
-      x,
-      height: r3(baseHeight * (ch?.visual.heightScale ?? 1) * (speaking ? c.speakerScale : 1)),
+      position: positionOf(fig.x),
+      x: fig.x,
+      height: fig.height,
+      top: fig.top,
       anchor,
       expression: speaking ? "talking" : expressionForEmotion(emotion),
       emotion,
@@ -372,26 +386,28 @@ function stage(cast: string[], framing: Framing, shot: Shot, iv: Interval, ctx: 
     case "close-up": {
       // Detail: jen jedna postava – kdo mluví, jinak první v záběru.
       const id = iv.speakerId && cast.includes(iv.speakerId) ? iv.speakerId : cast[0]!;
-      return [make(id, 0.5, c.closeUpHeight, "bust")];
+      return [make(id, layout.stage.centerX, h.closeUp, "bust", {}, layout.stage.faceX1 - layout.stage.faceX0)];
     }
     case "over-the-shoulder": {
       // Přes rameno: v popředí u kraje je posluchač (ztlumený), naproti postava, která v záběru mluví první.
       const mainSpeaker = shot.dialogue[0]?.characterId;
       const front = cast.find((id) => id !== mainSpeaker) ?? cast[0]!;
       const rest = cast.filter((id) => id !== front);
-      const back = rest.map((id, i) => make(id, rest.length === 1 ? 0.66 : 0.55 + (0.3 * i) / Math.max(1, rest.length - 1), c.mediumHeight, "ground"));
-      return [...back, make(front!, 0.14, c.closeUpHeight, "bust", { opacity: front === iv.speakerId ? 0.95 : 0.7 })];
+      const [b0, b1] = layout.stage.otsBackX;
+      const backSlot = rest.length > 1 ? (b1 - b0) / (rest.length - 1) : slot * 2;
+      const back = rest.map((id, i) => make(id, rest.length === 1 ? 0.66 : b0 + ((b1 - b0) * i) / Math.max(1, rest.length - 1), h.medium, "ground", {}, backSlot));
+      return [...back, make(front!, layout.stage.otsFrontX, h.closeUp, "bust", { opacity: front === iv.speakerId ? 0.95 : 0.7 }, slot * 2)];
     }
     default: {
-      const base = framing === "wide" ? c.wideHeight : c.mediumHeight;
-      return stagePositions(cast.length).map(({ x }, i) => make(cast[i]!, x, base, "ground"));
+      const base = framing === "wide" ? h.wide : h.medium;
+      return stageSlots(layout, cast.length).map((x, i) => make(cast[i]!, x, base, "ground"));
     }
   }
 }
 
 // ── titulky ──────────────────────────────────────────────────────────────────
 
-function sceneSubtitles(scene: Scene, ctx: SceneContext, sceneEnd: number): SubtitleCue[] {
+function sceneSubtitles(scene: Scene, ctx: SceneCtx, sceneEnd: number): SubtitleCue[] {
   const raw: { start: number; end: number; speaker: string | null; text: string; id: string }[] = [];
   for (const shot of scene.shots) {
     shot.dialogue.forEach((d, i) => {
@@ -406,7 +422,7 @@ function sceneSubtitles(scene: Scene, ctx: SceneContext, sceneEnd: number): Subt
       });
     });
   }
-  return subtitleCues(raw, ctx.config, sceneEnd);
+  return subtitleCues(raw, subtitleOpts(ctx.config, ctx.layout), sceneEnd);
 }
 
 /**
@@ -415,10 +431,10 @@ function sceneSubtitles(scene: Scene, ctx: SceneContext, sceneEnd: number): Subt
  */
 export function subtitleCues(
   raw: { start: number; end: number; speaker: string | null; text: string; id: string }[],
-  config: VisualConfig,
+  opts: { maxCharsPerLine: number; maxLines: number; holdSec: number },
   limit: number,
 ): SubtitleCue[] {
-  const { maxCharsPerLine, maxLines, holdSec } = config.subtitles;
+  const { maxCharsPerLine, maxLines, holdSec } = opts;
   const sorted = [...raw].filter((r) => r.text).sort((a, b) => a.start - b.start);
   const cues: SubtitleCue[] = [];
   sorted.forEach((r, idx) => {
@@ -440,27 +456,12 @@ export function subtitleCues(
   return cues;
 }
 
-/** Zalomí text na řádky do `max` znaků (po slovech; příliš dlouhé slovo rozdělí). */
-export function wrapText(text: string, max: number): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (let word of text.split(/\s+/).filter(Boolean)) {
-    while (word.length > max) {
-      if (line) lines.push(line), (line = "");
-      lines.push(word.slice(0, max - 1) + "-");
-      word = word.slice(max - 1);
-    }
-    if (!line) line = word;
-    else if (line.length + 1 + word.length <= max) line += ` ${word}`;
-    else lines.push(line), (line = word);
-  }
-  if (line) lines.push(line);
-  return lines;
-}
+/** Titulky pro daný formát: na výšku jsou řádky kratší. */
+export const subtitleOpts = (config: VisualConfig, layout: FrameLayout) => ({ ...config.subtitles, maxCharsPerLine: layout.subtitle.maxCharsPerLine });
 
 // ── úvod, výzva, tabule ─────────────────────────────────────────────────────
 
-function introSegment(input: PlanInput, start: number, end: number): SegmentPlan {
+function introSegment(input: PlanInput, layout: FrameLayout, start: number, end: number): SegmentPlan {
   const { episode, world, config } = input;
   const narration = episode.audio!.narration.find((n) => n.kind === "intro");
   return {
@@ -474,7 +475,7 @@ function introSegment(input: PlanInput, start: number, end: number): SegmentPlan
     background: { kind: "title", locationId: null, label: world.series.title, timeOfDay: null, tint: null },
     camera: cameraMove("push-in", 1 + (config.camera.maxZoom - 1) / 2, config.camera.panZoom),
     states: [{ id: "intro-01", start, end, sceneNumber: null, shotNumber: null, framing: "empty", speakerId: null, lineIndex: null, characters: [] }],
-    subtitles: narration ? narrationCues(input, narration, "intro", end) : [],
+    subtitles: narration ? narrationCues(input, layout, narration, "intro", end) : [],
     boards: [
       {
         id: "title",
@@ -492,7 +493,7 @@ function introSegment(input: PlanInput, start: number, end: number): SegmentPlan
   };
 }
 
-function outroSegment(input: PlanInput, start: number, end: number): SegmentPlan {
+function outroSegment(input: PlanInput, layout: FrameLayout, start: number, end: number): SegmentPlan {
   const { episode, world } = input;
   const narration = episode.audio!.narration.find((n) => n.kind === "outro");
   const cur = world.treasury.currency;
@@ -507,7 +508,7 @@ function outroSegment(input: PlanInput, start: number, end: number): SegmentPlan
     background: { kind: "title", locationId: null, label: world.series.title, timeOfDay: null, tint: null },
     camera: cameraMove("static", 1, 1),
     states: [{ id: "outro-01", start, end, sceneNumber: null, shotNumber: null, framing: "empty", speakerId: null, lineIndex: null, characters: [] }],
-    subtitles: narration ? narrationCues(input, narration, "outro", end) : [],
+    subtitles: narration ? narrationCues(input, layout, narration, "outro", end) : [],
     boards: [
       {
         id: "vote",
@@ -529,9 +530,9 @@ function outroSegment(input: PlanInput, start: number, end: number): SegmentPlan
   };
 }
 
-function narrationCues(input: PlanInput, n: { text: string; startTimeSeconds: number; durationSeconds: number }, kind: string, limit: number) {
+function narrationCues(input: PlanInput, layout: FrameLayout, n: { text: string; startTimeSeconds: number; durationSeconds: number }, kind: string, limit: number) {
   const name = input.world.series.narrator.name;
-  return subtitleCues([{ id: `narration-${kind}`, start: n.startTimeSeconds, end: n.startTimeSeconds + n.durationSeconds, speaker: name, text: n.text }], input.config, limit);
+  return subtitleCues([{ id: `narration-${kind}`, start: n.startTimeSeconds, end: n.startTimeSeconds + n.durationSeconds, speaker: name, text: n.text }], subtitleOpts(input.config, layout), limit);
 }
 
 const MONEY = /(kas[aeyu]|peněz|peníz|puk[ůy]|zaplat|rozpoč|dluh|účet|účt|sponzor|cen[auy]\b)/i;

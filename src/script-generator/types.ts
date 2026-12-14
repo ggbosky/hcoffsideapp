@@ -1,5 +1,5 @@
 import type { CommunityBrief } from "../community-events/brief";
-import type { Character, RoundEvaluation, VotingRound, WorldState } from "../domain";
+import type { Character, EpisodeFormat, RecapItem, RoundEvaluation, VotingRound, WorldState } from "../domain";
 import type { LibraryKind, LibraryPick } from "../story-library";
 import type { EpisodeDraft } from "./draft-schema";
 
@@ -17,6 +17,22 @@ export interface ScriptGenerationInput {
   community?: CommunityBrief[];
   /** Krok 8: čerstvé nápady z katalogu (scény, zvraty, dilemata, nouzová řešení) + motivy, kterým se vyhnout. */
   inspiration?: LibraryPick;
+  /**
+   * Krok 9: formát dílu – hlavní díl (~8 min) nebo krátký denní díl (45–75 s, rychlý spád, jasná volba).
+   * Chybí = hlavní díl s cílovou délkou ze světa.
+   */
+  format?: FormatBrief;
+  /** Krok 9: hlavní díl – krátké díly od posledního hlavního dílu, které má rekapitulovat. */
+  recap?: RecapItem[];
+}
+
+export interface FormatBrief {
+  kind: EpisodeFormat;
+  targetSec: number;
+  minSec: number;
+  maxSec: number;
+  /** Nejvíc scén (krátký díl) – null = bez omezení. */
+  maxScenes: number | null;
 }
 
 /** Položka katalogu, kterou generátor použil (šablona) nebo dostal jako inspiraci (Claude). */

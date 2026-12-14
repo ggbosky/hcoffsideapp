@@ -1,0 +1,252 @@
+{
+  "$id": "distribution.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "updatedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "<episodeId>:<platforma>:<výstup>"
+          },
+          "episodeId": {
+            "type": "string"
+          },
+          "episodeNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "full_episode",
+              "daily_short"
+            ]
+          },
+          "asset": {
+            "type": "string",
+            "enum": [
+              "full_episode",
+              "daily_short",
+              "teaser"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "youtube_shorts",
+              "tiktok",
+              "instagram_reels",
+              "facebook",
+              "web"
+            ]
+          },
+          "aspect": {
+            "type": "string",
+            "enum": [
+              "16:9",
+              "9:16"
+            ]
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationSec": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Proč výstup není připravený"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "scheduled",
+              "published",
+              "skipped"
+            ]
+          },
+          "scheduledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dryRun": {
+            "description": "Zveřejnění jen naoko (DRY_RUN) – žádné skutečné nahrání",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texts": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "description": "Název (null = platforma název nemá)",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "caption": {
+                "type": "string",
+                "description": "Popisek / popis videa včetně CTA a hashtagů"
+              },
+              "hook": {
+                "type": "string",
+                "description": "První věta – háček"
+              },
+              "cta": {
+                "type": "string"
+              },
+              "hashtags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "firstComment": {
+                "description": "Připnutý komentář s hlasováním",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "title",
+              "caption",
+              "hook",
+              "cta",
+              "hashtags",
+              "firstComment",
+              "warnings"
+            ]
+          },
+          "textFile": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "prepared",
+                    "scheduled",
+                    "published",
+                    "skipped"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "status",
+                "note"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "episodeId",
+          "episodeNumber",
+          "format",
+          "asset",
+          "platform",
+          "aspect",
+          "file",
+          "durationSec",
+          "ready",
+          "blockers",
+          "status",
+          "scheduledAt",
+          "publishedAt",
+          "url",
+          "dryRun",
+          "note",
+          "texts",
+          "textFile",
+          "createdAt",
+          "updatedAt",
+          "history"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "updatedAt",
+    "entries"
+  ]
+}

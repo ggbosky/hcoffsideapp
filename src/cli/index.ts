@@ -13,12 +13,14 @@ import { formatGateResults } from "../quality-gate";
 import { formatDiff, formatSnapshotList } from "../snapshots";
 import { formatCommunityList, type CreateEventInput } from "../community-events";
 import { CHALLENGE_METRICS, PollFieldSchema, type ChallengeMetric } from "../domain";
+import { ASPECT_RATIOS, AspectRatioSchema, EPISODE_FORMATS, EpisodeFormatSchema, FORMAT_LABEL, episodeFormat, type AspectRatio, type EpisodeFormat } from "../domain";
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { EpisodeVisualPlan } from "../visual";
 import { formatEpisodeMarkdown } from "../script-generator";
 import { AppError } from "../shared/errors";
 import type { CloseVotingRoundResult } from "../voting";
+import { DISTRIBUTION_STATUSES, PLATFORM_IDS, STATUS_LABEL, formatLocal, type DistributionEntry, type DistributionStatus, type PlatformId } from "../distribution";
 
 const HELP = `HC Offside – CLI
 
@@ -29,14 +31,20 @@ Použití: npm run cli -- <příkaz> [argumenty]
   vote <userId> <A|B> [boost]     Odevzdá hlas (boost = body z konta navíc → váha i příspěvek do kasy)
   interact <userId> <typ> [text]  Interakce: like | comment | share | follow (dle config/economy.json)
   simulate [počet]                Náhodné hlasy fiktivních fanoušků (výchozí 10)
-  close                           Uzavře aktivní kolo, vyhodnotí ho, vygeneruje díl a založí další kolo
-  tick                            Totéž, ale jen pokud aktivnímu kolu vypršel čas (pro cron)
+  close [--mode full_episode|daily_short]
+                                  Uzavře aktivní kolo, vyhodnotí ho, vygeneruje díl a založí další kolo;
+                                  --mode = hlavní ~8min díl (16:9) nebo krátký denní díl 45–75 s (9:16),
+                                  bez --mode podle config/production.json › formats.default
+  tick [--mode …]                 Totéž, ale jen pokud aktivnímu kolu vypršel čas (pro cron)
   show [episodeId]                Vypíše scénář dílu (výchozí poslední) jako Markdown
   audio [episodeId]               Vygeneruje audio pro epizodu (TTS → stopáž → časová osa → audio-manifest.json)
-  plan [episodeId]                Vizuální plán dílu: segmenty, kamera, kdo mluví, tabule, titulky (bez renderu)
-  video [episodeId] [--preview] [--seconds N] [--from S]
+  plan [episodeId] [--format 16:9|9:16]
+                                  Vizuální plán dílu: segmenty, kamera, kdo mluví, tabule, titulky (bez renderu)
+  video [episodeId] [--preview] [--seconds N] [--from S] [--format 16:9|9:16]
                                   Vygeneruje vizuály a vyrenderuje video (episode.mp4); --preview = rychlý
-                                  náhled v nižším rozlišení, jen prvních N s (výchozí 15)
+                                  náhled v nižším rozlišení, jen prvních N s (výchozí 15). --format = poměr
+                                  stran; jiný než hlavní poměr formátu dílu → varianta episode-9x16.mp4
+                                  (např. svislá upoutávka k hlavnímu dílu) vedle hlavního videa
 
 Automatizace a publikace (krok 5) – výchozí DRY_RUN=true: nic se nenahrává
   pipeline [episodeId]            Stav pipeline: fáze dílů, kroky, pokusy, chyby, schválení, publikace
@@ -107,6 +115,19 @@ Komunita, katalog nápadů a analytika (krok 8) – config/community.json, confi
   library                         Co z katalogu nápadů dostane příští díl (a čemu se vyhnout)
   analytics [--json] [--save]     Analytika: zapojení podle voleb, splnění vs. nouzová řešení, délky videí,
                                   časy pipeline, ruční zásahy, komunita (--save → OUTPUT_DIR/analytics.md)
+
+Formáty a vícekanálová distribuce (krok 9) – config/production.json › formats, config/distribution.json
+  formats                         Režimy dílů (hlavní díl / krátký denní díl), cílové délky a poměry stran
+  distribution [list] [--episode id] [--platform p] [--status s]
+                                  Publikační kalendář: výstupy pro každou platformu a jejich stav
+                                  (prepared / scheduled / published / skipped)
+  distribution plan [episodeId]   Připraví výstupy pro platformy (texty, CTA, hashtagy → episodes/<id>/distribution)
+  distribution schedule <id|episodeId> [--at ISO] [--platform p]
+                                  Naplánuje výstup (bez --at nejbližší volný slot platformy)
+  distribution publish <id> [--url URL]   Označí jako zveřejněné (DRY_RUN → jen účtenka)
+  distribution skip <id> [--note důvod]   Výstup se na platformu nepošle
+  distribution unschedule <id>    Zruší termín / vrátí vynechaný výstup mezi připravené
+  distribution show <id>          Texty výstupu (název, popisek, CTA, hashtagy, připnutý komentář)
 `;
 
 const bar = (value: number, max: number, width = 24) => {
@@ -134,7 +155,8 @@ function printCloseResult(r: CloseVotingRoundResult, currency: string) {
   for (const m of r.reachedMilestones) console.log(`🏆 Odemčeno: ${m.title}`);
   if (r.episode) {
     const ep = r.episode;
-    console.log(`🎬 ${ep.id}: ${ep.title} (${ep.scenes.length} scén, ~${Math.round(ep.estimatedDurationSec)} s, ${ep.generatedBy.mode})`);
+    console.log(`🎬 ${ep.id}: ${ep.title} (${FORMAT_LABEL[episodeFormat(ep)]}, ${ep.scenes.length} scén, ~${Math.round(ep.estimatedDurationSec)} s, ${ep.generatedBy.mode})`);
+    if (ep.recap?.length) console.log(`   Rekapitulace: ${ep.recap.map((x) => `díl ${x.episode}`).join(", ")}`);
     if (ep.generatedBy.note) console.log(`   ⚠ ${ep.generatedBy.note}`);
     for (const w of ep.qa.warnings) console.log(`   ⚠ ${w}`);
   }
@@ -233,13 +255,14 @@ async function main(argv: string[]) {
 
     case "close":
     case "generate": {
-      console.log(`⏳ Uzavírám kolo a generuji díl (${app.generator.mode})…`);
-      printCloseResult(await app.closeRoundAndGenerate({ roundId: args[0], trigger: TRIGGER }), await currency());
+      const format = formatArg(args);
+      console.log(`⏳ Uzavírám kolo a generuji ${format ? FORMAT_LABEL[format] : "díl"} (${app.generator.mode})…`);
+      printCloseResult(await app.closeRoundAndGenerate({ roundId: positional(args, ["--mode"])[0], format, trigger: TRIGGER }), await currency());
       return;
     }
 
     case "tick": {
-      const r = await app.closeExpiredRound({ trigger: TRIGGER });
+      const r = await app.closeExpiredRound({ format: formatArg(args), trigger: TRIGGER });
       if (r) printCloseResult(r, await currency());
       else console.log("Nic k uzavření – aktivní kolo ještě běží (nebo žádné není).");
       return;
@@ -272,9 +295,9 @@ async function main(argv: string[]) {
     }
 
     case "plan": {
-      const id = args.find((a) => !a.startsWith("--")) ?? (await app.listEpisodes()).at(-1)?.id;
+      const id = positional(args, ["--format"])[0] ?? (await app.listEpisodes()).at(-1)?.id;
       if (!id) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
-      printPlan(await app.planEpisodeVisuals(id));
+      printPlan(await app.planEpisodeVisuals(id, aspectArg(args)));
       return;
     }
 
@@ -283,20 +306,22 @@ async function main(argv: string[]) {
         const i = args.indexOf(name);
         return i >= 0 ? args[i + 1] : undefined;
       };
-      const positional = args.filter((a, i) => !a.startsWith("--") && !["--seconds", "--from"].includes(args[i - 1] ?? ""));
+      const positional = args.filter((a, i) => !a.startsWith("--") && !["--seconds", "--from", "--format"].includes(args[i - 1] ?? ""));
       const id = positional[0] ?? (await app.listEpisodes()).at(-1)?.id;
       if (!id) throw new AppError("Zatím žádný díl. Spusť: npm run cli -- close");
       const preview = args.includes("--preview");
       const seconds = flag("--seconds") ? Number(flag("--seconds")) : undefined;
       const from = flag("--from") ? Number(flag("--from")) : undefined;
+      const format = aspectArg(args);
       const check = await app.renderer.check();
-      console.log(`🎬 ${preview ? "Rychlý náhled" : "Render"} ${id} – ${check.detail}`);
+      console.log(`🎬 ${preview ? "Rychlý náhled" : "Render"} ${id}${format ? ` (${format})` : ""} – ${check.detail}`);
       let lastLine = "";
       const ep = await app.renderEpisodeVideo(id, {
         trigger: TRIGGER,
         preview,
         seconds,
         from,
+        format,
         onProgress: (f, stage) => {
           const line = `   ${bar(f, 1, 24)} ${String(Math.round(f * 100)).padStart(3)} %  ${stage}`.padEnd(90).slice(0, 90);
           if (line !== lastLine && process.stdout.isTTY) process.stdout.write(`\r${line}`);
@@ -304,7 +329,7 @@ async function main(argv: string[]) {
         },
       });
       if (process.stdout.isTTY) process.stdout.write("\n");
-      printVideo(ep, preview);
+      printVideo(ep, preview, format);
       return;
     }
 
@@ -551,6 +576,22 @@ async function main(argv: string[]) {
     case "community":
       return communityCommand(app, args);
 
+    case "formats": {
+      const f = await app.formats();
+      if (args.includes("--json")) return console.log(JSON.stringify(f, null, 2));
+      console.log("🎬 Režimy dílů (config/production.json › formats)\n");
+      for (const c of f.choices) {
+        console.log(`  ${c.id.padEnd(13)} ${c.label.padEnd(22)} ${c.aspect.padEnd(5)} cíl ${formatSec(c.targetSec)} (${formatSec(c.minSec)}–${formatSec(c.maxSec)})`);
+      }
+      const rule = f.default === "auto" ? `auto – každý ${f.fullEvery}. díl hlavní, jinak krátký` : f.default;
+      console.log(`\nVýchozí: ${rule}. Příští díl ${f.nextEpisode}: ${FORMAT_LABEL[f.nextFormat]} (změna: close --mode full_episode|daily_short).`);
+      console.log("Variantu v druhém poměru stran vyrenderuje: video <id> --format 16:9|9:16");
+      return;
+    }
+
+    case "distribution":
+      return distributionCommand(app, args);
+
     case "library": {
       const p = await app.libraryPreview();
       const list = (title: string, items: { id: string; title: string; text: string; tags: string[] }[]) => {
@@ -698,6 +739,71 @@ async function communityCommand(app: SeriesApp, args: string[]) {
   }
 }
 
+/** `distribution …` – publikační kalendář (krok 9). */
+async function distributionCommand(app: SeriesApp, args: string[]) {
+  const [first, ...more] = args;
+  const subs = ["list", "plan", "schedule", "publish", "skip", "unschedule", "show"];
+  const sub = first && subs.includes(first) ? first : "list";
+  const rest = sub === first ? more : args;
+  const valued = ["--episode", "--platform", "--status", "--at", "--url", "--note"];
+  const [target] = positional(rest, valued);
+  const platform = flag(rest, "--platform");
+  if (platform !== undefined && !PLATFORM_IDS.includes(platform as PlatformId)) throw new AppError(`--platform: neznámá platforma „${platform}“ (povolené: ${PLATFORM_IDS.join(", ")}).`);
+  const need = (what: string) => {
+    if (!target) throw new AppError(`Chybí ${what} (npm run cli -- distribution ${sub} <${what}>).`);
+    return target;
+  };
+  const printChanged = (entries: DistributionEntry[]) => {
+    for (const e of entries) console.log(`✔ ${e.id} → ${STATUS_LABEL[e.status]}${e.scheduledAt && e.status === "scheduled" ? ` (${formatLocal(app.config.distribution.timezone, e.scheduledAt)})` : ""}${e.url ? ` ${e.url}` : ""}`);
+  };
+  switch (sub) {
+    case "list": {
+      const status = flag(rest, "--status");
+      if (status !== undefined && !DISTRIBUTION_STATUSES.includes(status as DistributionStatus)) throw new AppError(`--status: neznámý stav „${status}“ (povolené: ${DISTRIBUTION_STATUSES.join(", ")}).`);
+      const filter = { episodeId: flag(rest, "--episode") ?? target, platform: platform as PlatformId | undefined, status: status as DistributionStatus | undefined };
+      if (rest.includes("--json")) return console.log(JSON.stringify(await app.listDistribution(filter), null, 2));
+      const md = await app.distributionMarkdown(filter);
+      console.log(md);
+      if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${md}\n`).catch(() => undefined);
+      return;
+    }
+    case "plan": {
+      const id = target ?? (await app.listEpisodes()).at(-1)?.id;
+      if (!id) throw new AppError("Zatím není žádný díl.");
+      const entries = await app.planDistribution(id);
+      console.log(`📅 ${id}: ${entries.length} výstupů pro platformy → ${path.join(app.config.outputDir, "episodes", id, "distribution")}`);
+      for (const e of entries) {
+        console.log(`  ${e.ready ? "✅" : "⚠️ "} ${e.platform.padEnd(16)} ${e.asset.padEnd(13)} ${e.aspect ?? "–"}  ${STATUS_LABEL[e.status]}${e.ready ? "" : ` – ${e.blockers.join(" ")}`}`);
+      }
+      console.log(`\nTexty: ${path.join(app.config.outputDir, "episodes", id, "distribution")}/<platforma>-<výstup>.txt, kalendář: ${path.join(app.config.outputDir, "distribution-calendar.md")}`);
+      return;
+    }
+    case "schedule":
+      return printChanged(await app.scheduleDistribution(need("id"), { at: flag(rest, "--at"), platform: platform as PlatformId | undefined }));
+    case "publish":
+      return printChanged(await app.publishDistribution(need("id"), { url: flag(rest, "--url") ?? null, note: flag(rest, "--note") }));
+    case "skip":
+      return printChanged(await app.skipDistribution(need("id"), { note: flag(rest, "--note") }));
+    case "unschedule":
+      return printChanged(await app.unscheduleDistribution(need("id")));
+    case "show": {
+      const id = need("id");
+      const e = (await app.listDistribution()).entries.find((x) => x.id === id);
+      if (!e) throw new AppError(`Záznam ${id} neexistuje (distribution list).`, 404);
+      if (rest.includes("--json")) return console.log(JSON.stringify(e, null, 2));
+      const t = e.texts;
+      console.log(`# ${e.id} – ${STATUS_LABEL[e.status]}\nSoubor: ${e.file ?? "–"}\n`);
+      if (t.title) console.log(`Název: ${t.title}\n`);
+      console.log(`${t.caption}\n`);
+      if (t.firstComment) console.log(`Připnutý komentář: ${t.firstComment}`);
+      for (const w of t.warnings) console.log(`⚠️  ${w}`);
+      return;
+    }
+  }
+}
+
+const formatSec = (s: number) => (s >= 120 ? `${Math.round(s / 60)} min` : `${s} s`);
+
 /** Kdo příkaz spustil – do historie běhu (cron/CI nastaví PIPELINE_TRIGGER). */
 const TRIGGER = process.env.PIPELINE_TRIGGER?.trim() || (process.env.GITHUB_ACTIONS === "true" ? "ci" : "cli");
 
@@ -706,6 +812,24 @@ const flag = (args: string[], name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const positional = (args: string[], valued: string[] = []) => args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1] ?? ""));
+/** --mode full_episode|daily_short (také --short / --full). */
+function formatArg(args: string[]): EpisodeFormat | undefined {
+  if (args.includes("--short")) return "daily_short";
+  if (args.includes("--full")) return "full_episode";
+  const v = flag(args, "--mode");
+  if (v === undefined) return undefined;
+  const parsed = EpisodeFormatSchema.safeParse(v.replace("-", "_"));
+  if (!parsed.success) throw new AppError(`--mode: neznámý formát „${v}“ (povolené: ${EPISODE_FORMATS.join(", ")}).`);
+  return parsed.data;
+}
+/** --format 16:9|9:16 (také 16x9 / 9x16). */
+function aspectArg(args: string[]): AspectRatio | undefined {
+  const v = flag(args, "--format");
+  if (v === undefined) return undefined;
+  const parsed = AspectRatioSchema.safeParse(v.replace("x", ":"));
+  if (!parsed.success) throw new AppError(`--format: neznámý poměr stran „${v}“ (povolené: ${ASPECT_RATIOS.join(", ")}).`);
+  return parsed.data;
+}
 
 async function finishRun(app: SeriesApp, report: RunReport) {
   console.log(formatRunReport(report));
@@ -828,7 +952,7 @@ function printAudio(ep: EpisodeScript) {
 }
 
 function printPlan(plan: EpisodeVisualPlan) {
-  console.log(`🎨 Vizuální plán ${plan.episodeId} „${plan.title}“ – ${clock(plan.totalDurationSeconds)}, ${plan.segments.length} segmentů\n`);
+  console.log(`🎨 Vizuální plán ${plan.episodeId} „${plan.title}“ (${plan.aspect}) – ${clock(plan.totalDurationSeconds)}, ${plan.segments.length} segmentů\n`);
   console.log("   segment       začátek     délka  kamera      stavy  titulky  tabule");
   for (const s of plan.segments) {
     console.log(
@@ -843,10 +967,18 @@ function printPlan(plan: EpisodeVisualPlan) {
   for (const w of plan.warnings) console.log(`   ⚠ ${w}`);
 }
 
-function printVideo(ep: EpisodeScript, preview: boolean) {
+function printVideo(ep: EpisodeScript, preview: boolean, format?: AspectRatio) {
   const v = ep.video!;
+  const variant = format && format !== (v.aspect ?? "16:9") ? v.variants?.find((x) => x.aspect === format) : null;
+  if (variant) {
+    const r = (preview ? variant.preview : variant.full)!;
+    console.log(`✔ ${preview ? "Náhled" : "Video"} ${ep.id} – varianta ${format}: ${r.path}`);
+    console.log(`   ${r.width}×${r.height} @ ${r.fps} fps · ${clock(r.durationSeconds)} · ${(r.sizeBytes / 1_048_576).toFixed(1)} MB · plán ${variant.planPath}`);
+    for (const w of variant.warnings) console.log(`   ⚠ ${w}`);
+    return;
+  }
   const r = (preview ? v.preview : v.full)!;
-  console.log(`✔ ${preview ? "Náhled" : "Video"} ${ep.id}: ${r.path}`);
+  console.log(`✔ ${preview ? "Náhled" : "Video"} ${ep.id} (${FORMAT_LABEL[episodeFormat(ep)]}, ${v.aspect ?? "16:9"}): ${r.path}`);
   console.log(`   ${r.width}×${r.height} @ ${r.fps} fps · ${clock(r.durationSeconds)} (od ${clock(r.fromSeconds)}) · ${(r.sizeBytes / 1_048_576).toFixed(1)} MB · render ${r.elapsedSeconds} s`);
   console.log(`   Plán: ${v.segments} segmentů, ${v.states} vizuálních stavů, ${v.boards} tabulí, ${v.subtitles} titulků → ${v.planPath}`);
   console.log(`   Obrázky: ${v.assets.library}× knihovna, ${v.assets.generated}× vygenerováno, ${v.assets.placeholder}× zástupný`);

@@ -14,6 +14,44 @@ const OutputSchema = z.object({
   supersample: z.number().min(1).max(3).describe("Vrstva scény se kreslí ve vyšším rozlišení – plynulejší pohyb kamery"),
 });
 
+/** Rozložení pro jeden poměr stran: rozměry (neuvedené → 16:9 z `video`/`preview`, 9:16 prohozené) a úpravy velikostí. */
+const ProfileSchema = z.object({
+  width: Size.optional().describe("Šířka finálního videa v tomto poměru stran"),
+  height: Size.optional(),
+  previewWidth: Size.optional(),
+  previewHeight: Size.optional(),
+  characters: z
+    .object({
+      wideHeight: z.number().min(0.1).max(1.5),
+      mediumHeight: z.number().min(0.1).max(1.5),
+      closeUpHeight: z.number().min(0.1).max(2.5),
+    })
+    .partial()
+    .optional()
+    .describe("Výšky postav pro tento formát (jinak z `characters`)"),
+  subtitles: z
+    .object({
+      maxCharsPerLine: z.number().int().min(10).max(80),
+      fontSize: z.number().min(0.01).max(0.1),
+    })
+    .partial()
+    .optional()
+    .describe("Titulky pro tento formát (užší řádky na výšku)"),
+});
+export type RenderProfile = z.infer<typeof ProfileSchema>;
+
+const DEFAULT_PROFILES = {
+  "16:9": {},
+  "9:16": {
+    width: 1080,
+    height: 1920,
+    previewWidth: 540,
+    previewHeight: 960,
+    characters: { wideHeight: 0.36, mediumHeight: 0.46, closeUpHeight: 0.62 },
+    subtitles: { maxCharsPerLine: 26, fontSize: 0.028 },
+  },
+};
+
 /** Konfigurace vizuální vrstvy a střižny (config/visual.json; jiná cesta: VISUAL_CONFIG). */
 export const VisualConfigSchema = z.object({
   $schema: z.string().optional(),
@@ -41,6 +79,10 @@ export const VisualConfigSchema = z.object({
     fontSize: z.number().min(0.02).max(0.1).describe("Velikost písma jako podíl výšky obrazu"),
     holdSec: Sec.describe("Jak dlouho titulek zůstane po konci repliky"),
   }),
+  profiles: z
+    .object({ "16:9": ProfileSchema, "9:16": ProfileSchema })
+    .default(DEFAULT_PROFILES)
+    .describe("Renderovací profily: 16:9 (hlavní díl) a 9:16 (krátké díly a upoutávky na mobilní platformy)"),
   boards: z.object({ sceneBoardSec: Sec.describe("Jak dlouho je informační tabule na začátku scény vidět") }),
   assets: z.object({
     dir: z.string().describe("Vizuální knihovna (pozadí, postavy); jiná cesta: VISUAL_ASSETS_DIR"),
@@ -59,6 +101,19 @@ export const VisualConfigSchema = z.object({
 
 export type VisualConfig = z.infer<typeof VisualConfigSchema>;
 export type OutputSettings = z.infer<typeof OutputSchema>;
+
+/**
+ * Výstupní nastavení pro poměr stran: kódování z `video`/`preview`, rozměry z profilu.
+ * 16:9 bez rozměrů v profilu = `video.width×height`; 9:16 bez rozměrů = prohozené rozměry 16:9.
+ */
+export function outputFor(config: VisualConfig, aspect: "16:9" | "9:16", kind: "video" | "preview"): OutputSettings {
+  const base = kind === "video" ? config.video : config.preview;
+  const p = config.profiles[aspect];
+  const w = kind === "video" ? p.width : p.previewWidth;
+  const h = kind === "video" ? p.height : p.previewHeight;
+  if (w && h) return { ...base, width: w, height: h };
+  return aspect === "16:9" ? { ...base } : { ...base, width: base.height, height: base.width };
+}
 
 export function loadVisualConfig(file: string): VisualConfig {
   let raw: unknown;

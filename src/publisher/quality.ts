@@ -79,8 +79,11 @@ export async function buildQualityReport(episode: EpisodeScript, outputRoot: str
         );
       }
       if (v?.width && v.height) {
-        const ok = v.width >= cfg.minWidth && v.height >= cfg.minHeight;
-        add("video.resolution", "Rozlišení", ok ? "pass" : "warn", `${v.width}×${v.height}${ok ? "" : ` (doporučeno aspoň ${cfg.minWidth}×${cfg.minHeight})`}`);
+        // Svislé video (9:16) se porovnává s otočeným minimem (1080×1920 ≙ 1920×1080).
+        const vertical = v.height > v.width;
+        const [minW, minH] = vertical ? [Math.min(cfg.minWidth, cfg.minHeight), Math.max(cfg.minWidth, cfg.minHeight)] : [cfg.minWidth, cfg.minHeight];
+        const ok = v.width >= minW && v.height >= minH;
+        add("video.resolution", "Rozlišení", ok ? "pass" : "warn", `${v.width}×${v.height}${vertical ? " (na výšku)" : ""}${ok ? "" : ` (doporučeno aspoň ${minW}×${minH})`}`);
       }
     } catch (err) {
       add("video.tracks", "Čitelnost MP4", "fail", `MP4 nejde přečíst: ${(err as Error).message}`);

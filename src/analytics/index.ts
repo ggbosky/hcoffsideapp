@@ -3,6 +3,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { readLedger } from "../budget/ledger";
+import { episodeFormat } from "../domain";
+import { targetSecForFormat } from "../production-config";
 import type { ServiceContext } from "../shared/context";
 import { Mutex } from "../shared/mutex";
 import { computeEpisodeMetrics, computeRoundMetrics, deriveInterventions } from "./collect";
@@ -93,7 +95,6 @@ export class AnalyticsService {
       const ledger = await readLedger(this.dataDir, config.production.costs.currency).catch(() => null);
       const sourceOf = new Map(episodes.filter((e) => e.nextRoundId).map((e) => [e.nextRoundId!, e.id]));
       const roundMetrics = rounds.map((r) => computeRoundMetrics(r, { sourceEpisodeId: sourceOf.get(r.id) ?? null, now }));
-      const targetSec = config.production.pacing.targetSec ?? world.series.targetEpisodeLengthSec;
       const stored = data.interventions;
       const episodeMetrics = episodes.map((ep) => {
         const run = runs.find((r) => r.episodeNumber === ep.episodeNumber) ?? null;
@@ -105,7 +106,7 @@ export class AnalyticsService {
           nextRound: ep.nextRoundId ? (rounds.find((r) => r.id === ep.nextRoundId) ?? null) : null,
           ledger,
           interventions,
-          targetSec,
+          targetSec: targetSecForFormat(config.production, world, episodeFormat(ep)),
           now,
         });
       });

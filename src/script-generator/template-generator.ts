@@ -125,6 +125,8 @@ const METHOD_REACTION = {
 
 /** Úvod + výzva vypravěče a pauzy mimo scény (s) – pro odhad délky. */
 const NARRATION_SEC = 16;
+/** Krátký díl: kratší úvod a výzva vypravěče. */
+const SHORT_NARRATION_SEC = 10;
 const TIME_ORDER = { morning: 0, day: 1, evening: 2, night: 3 } as const;
 
 /**
@@ -196,6 +198,122 @@ export class TemplateScriptGenerator implements ScriptGenerator {
     if (twist) library.push({ itemId: twist.id, kind: "twist" });
     const improv = !funded ? (input.inspiration?.fallbacks[0] ?? null) : null;
     if (improv) library.push({ itemId: improv.id, kind: "fallback" });
+
+    // Krok 9: krátký denní díl – háček, rozhodnutí, (komunita / zvrat) a jasná volba A/B na konci.
+    if (input.format?.kind === "daily_short") {
+      const tcast: TemplateCast = { lead, second, third, all: active, place: (id, i) => (id && world.locations.some((l) => l.id === id) ? id : loc(i)), nm };
+      const maxScenes = input.format.maxScenes ?? 3;
+      const target = input.format.targetSec;
+      const opening: EpisodeDraft["scenes"][number] = {
+        locationId: loc(0),
+        timeOfDay: "day",
+        summary: `Rychlý start: komunita rozhodla „${winner.label}“${funded ? "" : `, kasa nestačila – nouzově „${applied.label}“`}.`,
+        shots: [
+          shot({
+            shotType: "medium",
+            durationSec: 6,
+            charactersInFrame: ids(lead, second),
+            action: `${nm(lead)} vtrhne do záběru s mobilem v ruce, ${nm(second)} ho sotva stíhá.`,
+            dialogue: [
+              line(lead, `Je rozhodnuto: ${winner.label}!`, "odhodlání", "rychle, nadšeně, rovnou do věci"),
+              line(second, funded ? `Kasa to dala. V kase zbývá ${balance} ${cur}.` : `Chybělo ${ev.shortfall} ${cur}. Jedeme nouzově: ${applied.label}.`, funded ? "radost" : "obava", "svižně"),
+            ],
+            soundNotes: "Krátká znělka, rychlý rytmus.",
+            visualNotes: "Svislý polocelek, postavy blízko u sebe, rychlý nájezd.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 5,
+            charactersInFrame: ids(third, lead),
+            action: `${nm(third)} se přidá a hned řeší, co to znamená v praxi.`,
+            dialogue: [
+              line(third, funded ? `Takže ${winner.label.toLowerCase()}? To chci vidět na vlastní oči.` : `Nouzovka? ${applied.label}… no, aspoň bude zábava.`, funded ? "nadšení" : "pobavení", "rychle"),
+              line(lead, METHOD_REACTION[ev.method], "odhodlání", "pevně"),
+            ],
+            soundNotes: "Ruch šatny.",
+            visualNotes: "Dvojzáběr uprostřed svislého obrazu.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 3,
+            charactersInFrame: ids(lead),
+            action: `${nm(lead)} mrkne do kamery.`,
+            dialogue: [line(lead, catchphrase(lead), "humor", "s typickou intonací postavy")],
+            soundNotes: "Hudební akcent.",
+            visualNotes: "Detail tváře uprostřed obrazu.",
+          }),
+        ],
+      };
+      const middle: EpisodeDraft["scenes"] = [];
+      for (const brief of (input.community ?? []).slice(0, Math.max(0, maxScenes - 2))) middle.push(communityScene(brief, tcast).scene);
+      const estimateOf = (list: EpisodeDraft["scenes"]) => SHORT_NARRATION_SEC + list.reduce((s, sc) => s + roughSceneSec(sc), 0);
+      const cliffhanger: EpisodeDraft["scenes"][number] = {
+        locationId: loc(1),
+        timeOfDay: "evening",
+        summary: `Nové dilema na konci krátkého dílu: ${nextVote.question}`,
+        shots: [
+          shot({
+            shotType: "medium",
+            durationSec: 6,
+            charactersInFrame: ids(lead, third),
+            action: `Přijde zpráva, která všechno mění. ${nextVote.context}`,
+            dialogue: [line(lead, nextVote.question, "napětí", "pomalu, důrazně")],
+            soundNotes: "Napětí, tikot hodin.",
+            visualNotes: "Polocelek, ostré světlo, postavy uprostřed svislého obrazu.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 8,
+            charactersInFrame: ids(lead, third),
+            action: "Postavy ukazují na dvě možnosti – grafika A/B a výzva HLASUJTE.",
+            dialogue: [
+              line(lead, `A: ${nextVote.options[0]!.label}.`, "napětí", "důrazně"),
+              line(third, `B: ${nextVote.options[1]!.label}.`, "nejistota", "rychle"),
+              line(second, "Rozhodněte vy! Hlasujte hned, ráno to platí.", "odhodlání", "do kamery, s úsměvem"),
+            ],
+            soundNotes: "Znělka hlasování.",
+            visualNotes: "Na konci karta s volbami A/B uprostřed obrazu.",
+          }),
+        ],
+      };
+      // Prostřední scéna se zvratem, když je díl pod spodní hranicí a je na ni místo.
+      let twistUsed = false;
+      if (middle.length < maxScenes - 2 && estimateOf([opening, ...middle, cliffhanger]) < target * 0.9) {
+        twistUsed = true;
+        middle.push({
+          locationId: loc(2),
+          timeOfDay: "day",
+          summary: twist ? `Zvrat: ${twist.title}` : `${nm(third)} přináší komplikaci.`,
+          shots: [
+            shot({
+              shotType: "medium",
+              durationSec: 8,
+              charactersInFrame: ids(third, second),
+              action: twist ? twist.text : `${nm(third)} přibíhá s novinkou, která zamíchá kartami.`,
+              dialogue: [
+                line(third, twist ? `Počkejte… ${twist.title}!` : "Počkejte, tohle musíte slyšet!", "překvapení", "zadýchaně"),
+                line(second, improv ? `Tak to vyřešíme po svém: ${improv.title}.` : moneyLine, "odhodlání", "pevně"),
+              ],
+              soundNotes: "Zvukový akcent zvratu.",
+              visualNotes: "Rychlý střih, postavy ve středu obrazu.",
+            }),
+          ],
+        });
+      }
+      const shortScenes = [opening, ...middle, cliffhanger];
+      if (estimateOf(shortScenes) > target * 1.5) shortScenes.splice(1, middle.length);
+      const draft: EpisodeDraft = {
+        title: applied.label,
+        logline: `Krátce: ${funded ? `klub uskuteční „${winner.label}“` : `místo „${winner.label}“ přichází „${applied.label}“`} – a hned další volba.`,
+        synopsis: `Krátký denní díl. Komunita rozhodla: ${winner.label}. ${funded ? applied.description : `Kasa nestačila, nastalo nouzové řešení „${applied.label}“.`} ${moneyLine} Na konci nové dilema: ${nextVote.context}`,
+        scenes: shortScenes,
+        continuityNotes: [funded ? `Rozhodnutí „${winner.label}“ bylo uskutečněno.` : `Místo „${winner.label}“ nastalo „${applied.label}“.`, moneyLine],
+        worldFlags: [],
+        nextVote,
+      };
+      // Do evidence katalogu jen to, co krátký díl opravdu použil (dilema vždy, zvrat/nouzovka jen ve scéně zvratu).
+      return { draft, model: null, usage: null, library: library.filter((l) => l.kind === "dilemma" || (twistUsed && shortScenes.length > 2 && (l.kind === "twist" || l.kind === "fallback"))) };
+    }
 
     const scenes: EpisodeDraft["scenes"] = [
       {
@@ -429,8 +547,8 @@ export class TemplateScriptGenerator implements ScriptGenerator {
       },
     ];
 
-    // Vedlejší příhody, dokud odhad délky nedosáhne cíle seriálu (~480 s).
-    const target = world.series.targetEpisodeLengthSec;
+    // Vedlejší příhody, dokud odhad délky nedosáhne cíle dílu (~480 s).
+    const target = input.format?.targetSec ?? world.series.targetEpisodeLengthSec;
     const by = (id: string, fallback: Character) => active.find((c) => c.id === id && c.canSpeak) ?? fallback;
     const cast: InterludeCast = {
       coach: by("trener-bohous", lead),

@@ -90,12 +90,43 @@ Poznámka: ${ev.note}
 ${world.milestones.filter((m) => !m.reached && m.threshold === null).map((m) => `- ${m.id}: ${m.title} – ${m.description}`).join("\n") || "- (žádné)"}
 
 ## Kronika (předchozí díly)
-${recentLog.map((e) => `- Díl ${e.episode} „${e.title}“: ${e.summary}`).join("\n") || "- (zatím nic)"}
+${recentLog.map((e) => `- Díl ${e.episode}${e.format === "daily_short" ? " (krátký)" : ""} „${e.title}“: ${e.summary}`).join("\n") || "- (zatím nic)"}
 
 ## Poslední rozhodnutí komunity
 ${recentDecisions.map((d) => `- Díl ${d.episode}: ${d.question} → ${d.winningLabel}${d.outcome === "fallback" ? ` (nouzově: ${d.appliedLabel})` : ""}`).join("\n") || "- (zatím žádná)"}
-${communitySection(input)}${inspirationSection(input)}
+${formatSection(input)}${communitySection(input)}${inspirationSection(input)}
 Vrať celý díl ve strukturovaném formátu.`;
+}
+
+/**
+ * Krok 9: formát dílu. Je v USER části (systémový prompt zůstává stejný → cache).
+ * Krátký i hlavní díl navazují na stejnou kroniku a stav světa – liší se jen rozsahem a tempem.
+ */
+export function formatSection(input: ScriptGenerationInput): string {
+  const f = input.format;
+  if (!f) return "";
+  if (f.kind === "daily_short") {
+    return `
+## Formát: KRÁTKÝ DENNÍ DÍL (svisle 9:16, mobil)
+- Délka ${f.minSec}–${f.maxSec} s (cíl ${f.targetSec} s) včetně úvodu a výzvy vypravěče – to je zhruba 8–14 krátkých replik celkem.
+- Nejvýš ${f.maxScenes ?? 3} scény, v každé 1–3 záběry po 3–8 s. Žádné vedlejší linky ani dlouhé dialogy.
+- Rychlý spád: první věta je háček (hned výsledek hlasování), uprostřed jeden zvrat nebo komunitní událost, konec = jasná volba A/B.
+- Kompozice pro svislý obraz: nejvýš 2–3 postavy v záběru, blízko u sebe, uprostřed; ve visualNotes počítej s tím, že nahoře a dole překrývá obraz rozhraní mobilní aplikace.
+- Poslední záběr: postavy zřetelně vysloví obě možnosti nextVote (A a B) a vyzvou k hlasování. Možnosti ať jdou říct jednou krátkou větou.
+- Děj je plnohodnotné pokračování kroniky – nic nepopírej a nic velkého nepřeskakuj; hlavní díl ho později zrekapituluje.
+`;
+  }
+  const recap = input.recap ?? [];
+  return `
+## Formát: HLAVNÍ DÍL (16:9, ${Math.round(f.targetSec / 60)} min)
+- Délka ${f.minSec}–${f.maxSec} s (cíl ${f.targetSec} s), 3–5 scén na více lokacích, víc dialogů a hlubší děj.
+${
+  recap.length
+    ? `- Na začátku krátce zrekapituluj krátké denní díly od minulého hlavního dílu (jedna scéna nebo rozhovor postav), ať na sebe formáty plynule navazují:
+${recap.map((r) => `  - Díl ${r.episode} „${r.title}“: ${r.summary}`).join("\n")}`
+    : "- Navazuj přímo na poslední díl kroniky."
+}
+`;
 }
 
 /** Krok 8: schválené komunitní události – závazné pro tento díl. */

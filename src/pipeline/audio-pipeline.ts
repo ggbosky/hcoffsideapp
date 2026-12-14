@@ -1,4 +1,5 @@
-import type { EpisodeScript, ProductionStep } from "../domain";
+import { episodeFormat, type EpisodeScript, type ProductionStep } from "../domain";
+import { targetSecForFormat } from "../production-config";
 import { renderEpisodeAudio, formatTime, type TTSProvider } from "../audio";
 import { notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
@@ -44,6 +45,7 @@ export async function generateEpisodeAudio(
       config: ctx.config.audio,
       outputRoot: ctx.config.outputDir,
       now: nowIso(ctx),
+      targetSec: targetSecForFormat(ctx.config.production, world, episodeFormat(episode)),
       onProgress: opts.onProgress,
     });
     const a = rendered.audio!;

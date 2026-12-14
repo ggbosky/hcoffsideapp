@@ -17,6 +17,8 @@ import { BudgetLedgerSchema } from "../src/budget/ledger";
 import { CommunityConfigSchema } from "../src/community-events/config";
 import { StoryLibrarySchema } from "../src/story-library/schema";
 import { AnalyticsStoreSchema } from "../src/analytics/schema";
+import { DistributionConfigSchema } from "../src/distribution/config";
+import { DistributionStoreSchema } from "../src/distribution/schema";
 import {
   CharacterListSchema,
   CharacterSchema,
@@ -59,6 +61,9 @@ const schemas: Record<string, z.ZodType> = {
   "community-event": CommunityEventSchema,
   "story-library": StoryLibrarySchema,
   analytics: AnalyticsStoreSchema,
+  // krok 9: vícekanálová distribuce – platformy, sloty, CTA; publikační kalendář
+  "distribution-config": DistributionConfigSchema,
+  distribution: DistributionStoreSchema,
 };
 
 await mkdir(OUT, { recursive: true });

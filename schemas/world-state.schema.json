@@ -456,6 +456,14 @@
           },
           "summary": {
             "type": "string"
+          },
+          "format": {
+            "description": "Formát dílu (krok 9); chybí = hlavní díl",
+            "type": "string",
+            "enum": [
+              "full_episode",
+              "daily_short"
+            ]
           }
         },
         "required": [

@@ -4,6 +4,7 @@ import { loadAudioConfig, type AudioConfig } from "./audio/config";
 import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
 import { resolveEnvironment, type ResolvedEnvironment } from "./environment";
 import { loadCommunityConfig, type CommunityConfig } from "./community-events/config";
+import { loadDistributionConfig, type DistributionConfig } from "./distribution/config";
 import { loadOperationsConfig, type OperationsConfig } from "./operations-config";
 import { loadStoryLibrary, type StoryLibrary } from "./story-library/schema";
 import { loadProductionConfig, type ProductionConfig } from "./production-config";
@@ -77,6 +78,8 @@ export interface AppConfig {
   operations: OperationsConfig;
   /** Komunitní smyčka (krok 8): výzvy, hlasování o detailech, nápady diváků – config/community.json. */
   community: CommunityConfig;
+  /** Vícekanálová distribuce a publikační kalendář (krok 9) – config/distribution.json. */
+  distribution: DistributionConfig;
   /** Katalog nápadů pro další díly (krok 8) – config/story-library.json. */
   storyLibrary: StoryLibrary;
   ingest: {
@@ -128,6 +131,10 @@ export function loadConfig(env: Env = process.env): AppConfig {
   // VIDEO_QUALITY=draft: rychlý render v malém rozlišení (CI smoke test, kontrola střihu) – stejná délka a časování.
   if (oneOf(env, "VIDEO_QUALITY", ["full", "draft"] as const, "full") === "draft") {
     visual.video = { ...visual.video, width: 640, height: 360, fps: 12, crf: 30, preset: "ultrafast", supersample: 1 };
+    visual.profiles = {
+      "16:9": { ...visual.profiles["16:9"], width: 640, height: 360 },
+      "9:16": { ...visual.profiles["9:16"], width: 360, height: 640 },
+    };
   }
   const production = loadProductionConfig(path.resolve(env.PRODUCTION_CONFIG ?? "./config/production.json"));
   const enforce = oneOf(env, "PACING_ENFORCE", ["", "warn", "block"] as const, "");
@@ -146,6 +153,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     imageProvider = "local";
   }
   const community = loadCommunityConfig(path.resolve(env.COMMUNITY_CONFIG?.trim() || "./config/community.json"));
+  const distribution = loadDistributionConfig(path.resolve(env.DISTRIBUTION_CONFIG?.trim() || "./config/distribution.json"));
   const storyLibrary = loadStoryLibrary(path.resolve(env.STORY_LIBRARY?.trim() || community.library.file));
   const dryRun = bool(env, "DRY_RUN", true);
   if (!dryRun && !environment.allowLivePublish) {
@@ -197,6 +205,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     production,
     operations,
     community,
+    distribution,
     storyLibrary,
     ingest: { webhookToken: env.INGEST_WEBHOOK_TOKEN?.trim() || null },
     automation: {

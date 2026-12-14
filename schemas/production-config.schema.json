@@ -347,6 +347,472 @@
         "images",
         "render"
       ]
+    },
+    "formats": {
+      "default": {
+        "default": "full_episode",
+        "fullEvery": 4,
+        "full_episode": {
+          "label": "Hlavní díl",
+          "aspect": "16:9",
+          "targetSec": null,
+          "minSec": null,
+          "maxSec": null,
+          "roundHours": null,
+          "maxCommunityEvents": null,
+          "maxScenes": null,
+          "recap": {
+            "enabled": true,
+            "maxItems": 6
+          },
+          "pacing": {}
+        },
+        "daily_short": {
+          "label": "Krátký denní díl",
+          "aspect": "9:16",
+          "targetSec": 60,
+          "minSec": 45,
+          "maxSec": 75,
+          "roundHours": 24,
+          "maxCommunityEvents": 1,
+          "maxScenes": 3,
+          "recap": {
+            "enabled": false,
+            "maxItems": 0
+          },
+          "pacing": {
+            "minScenes": 2,
+            "maxLineSec": 6,
+            "maxShotSec": 10,
+            "maxStaticSec": 6,
+            "maxSceneSec": 40,
+            "maxMonologueLines": 2
+          }
+        }
+      },
+      "description": "Režimy dílů: full_episode (16:9, ~8 min) a daily_short (9:16, 45–75 s)",
+      "type": "object",
+      "properties": {
+        "default": {
+          "type": "string",
+          "enum": [
+            "full_episode",
+            "daily_short",
+            "auto"
+          ],
+          "description": "Formát pro automatické uzavření kola (tick, plánovač); auto = podle fullEvery"
+        },
+        "fullEvery": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 30,
+          "description": "auto: každý N-tý díl je hlavní, mezi nimi krátké denní díly"
+        },
+        "full_episode": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "aspect": {
+              "type": "string",
+              "enum": [
+                "16:9",
+                "9:16"
+              ],
+              "description": "Hlavní poměr stran (render episode.mp4)"
+            },
+            "targetSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cílová délka; null = pacing.targetSec / world.series.targetEpisodeLengthSec"
+            },
+            "minSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Spodní hranice délky (jinak cíl × (1 − tolerance))"
+            },
+            "maxSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Horní hranice délky (jinak cíl × (1 + tolerance))"
+            },
+            "roundHours": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Jak dlouho se hlasuje o pokračování; null = economy.round.durationHours"
+            },
+            "maxCommunityEvents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kolik komunitních událostí se vejde do dílu; null = community.events.maxPerEpisode"
+            },
+            "maxScenes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nejvíc scén (krátký díl = rychlý spád)"
+            },
+            "recap": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Připomenout krátké díly od posledního hlavního dílu"
+                },
+                "maxItems": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              },
+              "required": [
+                "enabled",
+                "maxItems"
+              ]
+            },
+            "pacing": {
+              "type": "object",
+              "properties": {
+                "targetSec": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"
+                },
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Odchylka od cíle, kterou ještě tolerujeme bez varování (0,15 = ±15 %)"
+                },
+                "hardTolerance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 5,
+                  "description": "Odchylka, nad kterou je to chyba (0,5 = méně než 50 % nebo víc než 150 % cíle)"
+                },
+                "charsPerSecond": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Odhad rychlosti řeči pro díl bez audia (znaky za sekundu)"
+                },
+                "maxLineSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Replika delší než tolik sekund = varování"
+                },
+                "maxLineWords": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Replika s víc slovy = varování"
+                },
+                "maxStaticSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Nejdelší úsek bez změny v obraze (střih, jiný mluvčí, nová scéna)"
+                },
+                "maxShotSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Záběr delší než tolik sekund = tip na rozdělení"
+                },
+                "maxSceneSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Scéna delší než tolik sekund = varování (chybí změna lokace / děje)"
+                },
+                "minScenes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Minimální počet scén plného dílu"
+                },
+                "maxMonologueLines": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Kolik replik po sobě smí mít jedna postava"
+                },
+                "minActionChars": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Popis akce kratší než tolik znaků = tip (obraz nemá co ukazovat)"
+                }
+              },
+              "description": "Úpravy kontroly tempa pro tento formát"
+            }
+          },
+          "required": [
+            "label",
+            "aspect",
+            "targetSec",
+            "minSec",
+            "maxSec",
+            "roundHours",
+            "maxCommunityEvents",
+            "maxScenes",
+            "recap",
+            "pacing"
+          ]
+        },
+        "daily_short": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "aspect": {
+              "type": "string",
+              "enum": [
+                "16:9",
+                "9:16"
+              ],
+              "description": "Hlavní poměr stran (render episode.mp4)"
+            },
+            "targetSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cílová délka; null = pacing.targetSec / world.series.targetEpisodeLengthSec"
+            },
+            "minSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Spodní hranice délky (jinak cíl × (1 − tolerance))"
+            },
+            "maxSec": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Horní hranice délky (jinak cíl × (1 + tolerance))"
+            },
+            "roundHours": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Jak dlouho se hlasuje o pokračování; null = economy.round.durationHours"
+            },
+            "maxCommunityEvents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kolik komunitních událostí se vejde do dílu; null = community.events.maxPerEpisode"
+            },
+            "maxScenes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nejvíc scén (krátký díl = rychlý spád)"
+            },
+            "recap": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Připomenout krátké díly od posledního hlavního dílu"
+                },
+                "maxItems": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              },
+              "required": [
+                "enabled",
+                "maxItems"
+              ]
+            },
+            "pacing": {
+              "type": "object",
+              "properties": {
+                "targetSec": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"
+                },
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Odchylka od cíle, kterou ještě tolerujeme bez varování (0,15 = ±15 %)"
+                },
+                "hardTolerance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 5,
+                  "description": "Odchylka, nad kterou je to chyba (0,5 = méně než 50 % nebo víc než 150 % cíle)"
+                },
+                "charsPerSecond": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Odhad rychlosti řeči pro díl bez audia (znaky za sekundu)"
+                },
+                "maxLineSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Replika delší než tolik sekund = varování"
+                },
+                "maxLineWords": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Replika s víc slovy = varování"
+                },
+                "maxStaticSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Nejdelší úsek bez změny v obraze (střih, jiný mluvčí, nová scéna)"
+                },
+                "maxShotSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Záběr delší než tolik sekund = tip na rozdělení"
+                },
+                "maxSceneSec": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Scéna delší než tolik sekund = varování (chybí změna lokace / děje)"
+                },
+                "minScenes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Minimální počet scén plného dílu"
+                },
+                "maxMonologueLines": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "Kolik replik po sobě smí mít jedna postava"
+                },
+                "minActionChars": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Popis akce kratší než tolik znaků = tip (obraz nemá co ukazovat)"
+                }
+              },
+              "description": "Úpravy kontroly tempa pro tento formát"
+            }
+          },
+          "required": [
+            "label",
+            "aspect",
+            "targetSec",
+            "minSec",
+            "maxSec",
+            "roundHours",
+            "maxCommunityEvents",
+            "maxScenes",
+            "recap",
+            "pacing"
+          ]
+        }
+      },
+      "required": [
+        "default",
+        "fullEvery",
+        "full_episode",
+        "daily_short"
+      ]
     }
   },
   "required": [

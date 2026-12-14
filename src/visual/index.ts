@@ -7,6 +7,7 @@ export * from "./assets";
 export * from "./compose";
 export * from "./config";
 export * from "./expressions";
+export * from "./layout";
 export * from "./plan";
 export * from "./raster";
 export * from "./svg";

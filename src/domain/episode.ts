@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
 import { EpisodeCommunitySchema } from "./community";
+import { AspectRatioSchema, EpisodeFormatSchema, RecapItemSchema } from "./format";
 import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema, VoteOptionSchema } from "./voting";
 
 export const ShotTypeSchema = z.enum([
@@ -125,6 +126,16 @@ export const VideoRenderSchema = z.object({
   elapsedSeconds: Seconds,
 });
 
+/** Varianta videa v jiném poměru stran (stejný díl, jiné rozložení obrazu). */
+export const VideoVariantSchema = z.object({
+  aspect: AspectRatioSchema,
+  planPath: z.string().describe("visual-plan-<poměr>.json relativně k OUTPUT_DIR"),
+  plannedAt: IsoDateSchema,
+  full: VideoRenderSchema.nullable(),
+  preview: VideoRenderSchema.nullable(),
+  warnings: z.array(z.string()),
+});
+
 /** Výsledek vizuální vrstvy a střižny – souhrn pro přehled dílu. */
 export const EpisodeVideoSchema = z.object({
   planPath: z.string().describe("visual-plan.json relativně k OUTPUT_DIR"),
@@ -146,6 +157,11 @@ export const EpisodeVideoSchema = z.object({
   full: VideoRenderSchema.nullable(),
   preview: VideoRenderSchema.nullable(),
   warnings: z.array(z.string()),
+  aspect: AspectRatioSchema.optional().describe("Poměr stran hlavního renderu (chybí = 16:9)"),
+  variants: z
+    .array(VideoVariantSchema)
+    .optional()
+    .describe("Další poměry stran ze stejného plánu (např. 9:16 upoutávka k hlavnímu dílu) – neovlivňují stav dílu ani kontrolu kvality"),
 });
 
 /** Souhrn kontroly tempa a délky (krok 6) – plný report je v episodes/<id>/pacing-report.json. */
@@ -188,6 +204,7 @@ export const EpisodeQualityGateSchema = z.object({
 export const EpisodeScriptSchema = z.object({
   id: z.string(),
   episodeNumber: z.number().int().min(1),
+  format: EpisodeFormatSchema.optional().describe("full_episode = hlavní ~8min díl (16:9), daily_short = krátký denní díl 45–75 s (9:16); chybí = full_episode"),
   title: z.string(),
   logline: z.string(),
   synopsis: z.string(),
@@ -220,6 +237,7 @@ export const EpisodeScriptSchema = z.object({
   pacing: PacingSummarySchema.nullable().optional().describe("Kontrola tempa a délky (krok 6)"),
   qualityGate: EpisodeQualityGateSchema.nullable().optional().describe("Kontrola kvality výstupů před dalším krokem (krok 7)"),
   community: EpisodeCommunitySchema.nullable().optional().describe("Komunitní události a nápady z katalogu zapracované do dílu (krok 8)"),
+  recap: z.array(RecapItemSchema).optional().describe("Hlavní díl: krátké díly od posledního hlavního dílu, které rekapituluje (krok 9)"),
 });
 
 export type ShotType = z.infer<typeof ShotTypeSchema>;
@@ -238,3 +256,4 @@ export type QualityGateCheck = z.infer<typeof QualityGateCheckSchema>;
 export type QualityGateResult = z.infer<typeof QualityGateResultSchema>;
 export type EpisodeQualityGate = z.infer<typeof EpisodeQualityGateSchema>;
 export type VideoRender = z.infer<typeof VideoRenderSchema>;
+export type VideoVariant = z.infer<typeof VideoVariantSchema>;

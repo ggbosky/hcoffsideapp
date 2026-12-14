@@ -1,5 +1,6 @@
 import type { AppConfig } from "../config";
 import { planClips, readClipsManifest, renderEpisodeClips, type ClipPlan, type ClipTimingOptions, type ClipsManifest } from "../clips";
+import { clipsConfigFor } from "../publisher/package";
 import { conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 
@@ -15,7 +16,7 @@ export async function planEpisodeClips(ctx: ServiceContext, episodeId: string): 
   if (!episode) throw notFound(`Díl ${episodeId}`);
   const [world, characters] = await Promise.all([ctx.repo.getWorld(), ctx.repo.getCharacters()]);
   const settings = ctx.config.publish.settings;
-  return planClips({ episode, characters, world, config: settings.clips, timing: clipTimingFor(ctx.config), voteUrl: settings.metadata.voteUrl });
+  return planClips({ episode, characters, world, config: clipsConfigFor(settings.clips, episode), timing: clipTimingFor(ctx.config), voteUrl: settings.metadata.voteUrl });
 }
 
 /**

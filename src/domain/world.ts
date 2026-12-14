@@ -68,6 +68,7 @@ export const StoryLogEntrySchema = z.object({
   episode: z.number().int(),
   title: z.string(),
   summary: z.string(),
+  format: z.enum(["full_episode", "daily_short"]).optional().describe("Formát dílu (krok 9); chybí = hlavní díl"),
 });
 
 export const SeriesInfoSchema = z.object({

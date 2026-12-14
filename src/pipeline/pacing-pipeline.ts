@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Character, EpisodeScript, WorldState } from "../domain";
+import { episodeFormat, type Character, type EpisodeScript, type WorldState } from "../domain";
+import { pacingFor } from "../production-config";
 import { analyzePacing, autoSplitEpisode, formatPacingReport, pacingSummary, type PacingReport } from "../pacing";
 import { AppError, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
@@ -19,7 +20,7 @@ export const pacingReportPath = (outputRoot: string, episodeId: string) => path.
 type PacingCtx = Pick<ServiceContext, "config" | "clock">;
 
 export function analyzeEpisodePacing(ctx: PacingCtx, episode: EpisodeScript, characters: Character[], world: Pick<WorldState, "series">): PacingReport {
-  return analyzePacing({ episode, characters, world, config: ctx.config.production.pacing, audio: ctx.config.audio, now: nowIso(ctx) });
+  return analyzePacing({ episode, characters, world, config: pacingFor(ctx.config.production, episodeFormat(episode)), audio: ctx.config.audio, now: nowIso(ctx) });
 }
 
 /**
@@ -27,7 +28,7 @@ export function analyzeEpisodePacing(ctx: PacingCtx, episode: EpisodeScript, cha
  * Volá se v transakci uzavření kola, takže uložený díl je už rozdělený.
  */
 export function prepareScriptPacing(ctx: PacingCtx, episode: EpisodeScript, characters: Character[], world: Pick<WorldState, "series">): EpisodeScript {
-  const cfg = ctx.config.production.pacing;
+  const cfg = pacingFor(ctx.config.production, episodeFormat(episode));
   let ep = episode;
   let autoSplit: { lines: number; shots: number } | null = null;
   if (cfg.autoSplit.enabled) {
@@ -119,7 +120,7 @@ export async function fixEpisodePacing(ctx: ServiceContext, episodeId: string, r
     const before = analyzeEpisodePacing(ctx, episode, characters, world);
     const resetProduction = Boolean(episode.audio || episode.video);
     const base = resetProduction ? stripProduction(episode) : episode;
-    const cfg = ctx.config.production.pacing;
+    const cfg = pacingFor(ctx.config.production, episodeFormat(base));
     const split = autoSplitEpisode(base, { config: { ...cfg, autoSplit: { ...cfg.autoSplit, enabled: true } }, audio: ctx.config.audio, characters });
     const after = analyzeEpisodePacing(ctx, split.episode, characters, world);
     const changed = split.splitLines > 0 || split.addedShots > 0;

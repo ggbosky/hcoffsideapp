@@ -275,6 +275,59 @@ AnalyticsService.refresh()  (vlastní Mutex, best effort – chyba analytiky nez
   (spouštěč `cron`/`ci`/`scheduler`/`auto` = automatika, nezapočítá se).
 - `analytics.json` je v `PRESERVED_ON_RESET` a kopíruje se i do zálohy při změně schématu.
 
+## Formáty dílů a vícekanálová distribuce (krok 9)
+
+```
+close --mode daily_short|full_episode   (bez volby: config/production.json › formats.default, „auto“ = každý N-tý díl hlavní)
+  └─ episode-pipeline › planNext: formát → délka (lengthRangeFor), limit scén a komunitních událostí,
+       délka dalšího kola (roundHours), rekapitulace krátkých dílů (recapSince) → generátor
+       └─ EpisodeScript.format + recap; kronika světa (storyLog) si formát pamatuje
+
+video <id> [--format 16:9|9:16]
+  └─ video-pipeline: hlavní poměr = formát dílu (hlavní 16:9, krátký 9:16); druhý poměr = varianta
+       visual/layout.ts › computeLayout(aspect) → bezpečné zóny, místa postav, titulky, tabule, hlasovací karty
+       → visual-plan[-9x16].json → vrstvy → episode[-9x16].mp4  (varianta: episode.video.variants[], bez změny stavu běhu)
+
+po videu / balíčku / publikaci (autoPlan)  |  distribution plan <id>
+  └─ distribution/ › DistributionService.plan: výstupy dílu (hlavní video, upoutávka 9:16) × povolené platformy
+       → texty (texts.ts) do OUTPUT_DIR/episodes/<id>/distribution/<platforma>-<výstup>.txt|.json
+       → DATA_DIR/distribution.json (stavy) + OUTPUT_DIR/distribution-calendar.md
+```
+
+**Jeden svět, dva formáty.** Krátký i hlavní díl vznikají ze stejného uzavření kola nad stejným `WorldState` –
+sdílí číslování dílů, kasu, příznaky, kroniku i hlasovací kola, takže na sebe navazují bez rozporů. Liší se jen
+„režií“: krátký díl má 45–75 s (cíl 60 s), nejvýš 3 scény, rychlejší tempo (`formats.daily_short.pacing` přepíše
+`pacing`), nejvýš 1 komunitní událost, kolo 24 h a na konci jasnou volbu A/B („Hlasujte hned“). Hlavní díl (~8 min)
+navíc dostane **rekapitulaci** krátkých dílů od posledního hlavního dílu (`episode.recap`): generátor ji zapracuje
+do úvodu, vypravěč ji řekne („Minule jste viděli…“) a objeví se v popisku na YouTube. Tempo, kontrola kvality,
+report i analytika berou cílovou délku podle formátu (`pacingFor`, `targetSecForFormat`).
+
+**Rozložení podle poměru stran (`src/visual/layout.ts`)** – čisté funkce, souřadnice jako zlomky šířky/výšky:
+
+| | 16:9 (1920×1080) | 9:16 (1080×1920) |
+|---|---|---|
+| Bezpečná zóna | 3 % po stranách, 4 % nahoře/dole | x 6–86 %, y 10–78 % (mimo horní lištu, sloupec tlačítek vpravo a spodní popisek aplikací) |
+| Postavy | do šířky (jako dřív), nohy na zemi | střed obrazu, rovnoměrně rozestavené, větší (výška z `profiles["9:16"].characters`) |
+| Obličeje | – | `fitFigure` posune / zmenší postavu, aby obličej (`FACE_BOX` 2:3 spritu) byl v bezpečné zóně a mimo titulky, tabule i popisek |
+| Titulky | dole, 92 % šířky | nad spodní lištou (y ≤ 77 %), užší řádky (`maxCharsPerLine` 26), max. 2 řádky |
+| Tabule (kasa, skóre) | pravý horní roh | pod horní lištou přes šířku obrazu, řádky navíc se vynechají |
+| Titulní a hlasovací karta | jako dřív | víc řádků, menší písmo, karty možností nad titulky |
+
+Test `tests/layout.test.ts` ověřuje pro oba poměry, že rezervované oblasti leží v bezpečné zóně a mimo UI platforem,
+obličeje 1–4 postav při všech záběrech nic nepřekrývá a titulky / tabule / karty se vejdou.
+
+**Publikační kalendář (`src/distribution/`)** – záznam = díl × platforma × výstup (`full_episode`, `daily_short`,
+`teaser`), id `ep-003:tiktok:teaser`. Stavy `prepared → scheduled → published`, kdykoli `skipped` (zpět jen do
+`prepared`); `published` je konečný a další `plan` ho nemění. `ready=false` + `blockers`, když chybí soubor, nesedí
+poměr stran nebo je video na platformu moc dlouhé. Sloty: `platforms.<id>.slots` (místní čas `timezone`, správně přes
+letní čas), `weekdays`, `offsetMinutes`, předstih `leadMinutes`, jeden výstup na slot a platformu. YouTube záznam
+hlavního dílu přebírá stav z publikační pipeline (kroky 5–8). V `DRY_RUN` je „zveřejnění“ jen záznam.
+
+Texty (`texts.ts`): styl `long` (YouTube, Facebook, web) = háček, synopse, rekapitulace, kapitoly, výzva
+k hlasování s odkazem, hashtagy, připnutý komentář; styl `short` (Shorts, TikTok, Reels) = háček + volba A/B
++ hashtagy. Krátký díl vyzývá hlasovat hned, upoutávka odkazuje na celý díl. Limity délky názvu a popisku hlídá
+`clip` (výzva k hlasování se nezkrátí).
+
 ## Datové modely
 
 Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
@@ -418,5 +471,13 @@ v `communityScene` (`template-community.ts`) a popisek v UI (`CE_KIND` v `public
 
 **Nová metrika analytiky:** pole do `RoundMetricsSchema` / `EpisodeMetricsSchema` (`src/analytics/schema.ts`),
 výpočet v `collect.ts`, souhrn a závěr v `report.ts` (`buildAnalyticsReport` + `formatAnalyticsReport`).
+
+**Nová platforma v kalendáři:** id do `PLATFORM_IDS` (`src/distribution/config.ts`) a blok do
+`config/distribution.json › platforms` (co přijímá, poměr stran, max. délka, limity textů, hashtagy, styl, sloty).
+Texty, stavy, sloty i UI fungují beze změny; skutečné nahrávání = `EpisodePublisher` (viz výše).
+
+**Nový formát dílu nebo poměr stran:** formát do `EPISODE_FORMATS` (`src/domain/format.ts`) + blok v
+`config/production.json › formats`; poměr stran do `ASPECT_RATIOS`, profil do `config/visual.json › profiles`
+a hodnoty rozložení do `computeLayout` (`src/visual/layout.ts`) – `tests/layout.test.ts` ho hned zkontroluje.
 
 **Změna datového modelu:** uprav schéma v `src/domain/`, seed data a spusť `npm run schemas` a `npm run check`.

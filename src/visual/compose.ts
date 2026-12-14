@@ -5,6 +5,7 @@ import path from "node:path";
 import type { Character, WorldState } from "../domain";
 import type { ResolvedAsset, VisualAssetProvider } from "./assets";
 import type { OutputSettings, VisualConfig } from "./config";
+import { computeLayout, type FrameLayout } from "./layout";
 import type { CameraMove, EpisodeVisualPlan, SegmentPlan, VisualState } from "./plan";
 import { ImageCache, svgToPng } from "./raster";
 import { isUiEmpty, svgDoc, uiLayerBody, worldLayerBody, worldLayerSvg, type UiContent } from "./svg";
@@ -70,6 +71,8 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
   const range = input.range ?? { start: 0, end: plan.totalDurationSeconds };
   const W = output.width;
   const H = output.height;
+  const layout = computeLayout(plan.aspect ?? "16:9", config);
+  const uiOpts = { layout, burnInSubtitles: config.subtitles.burnIn, showSpeaker: config.subtitles.showSpeaker };
   const images = new ImageCache();
   const assets = new Map<string, ResolvedAsset>();
   const written = new Set<string>();
@@ -131,7 +134,7 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
         seenShots.add(shotKey);
         const ui = uiAt(seg, (state.start + state.end) / 2);
         const sw = config.assets.storyboardWidth;
-        const svg = svgDoc(W, H, worldLayerBody(layer) + uiLayerBody(W, H, ui, uiOpts(config)), sw, Math.round((sw * H) / W));
+        const svg = svgDoc(W, H, worldLayerBody(layer) + uiLayerBody(W, H, ui, uiOpts), sw, Math.round((sw * H) / W));
         const name = `${seg.id}${state.shotNumber ? `-sh${String(state.shotNumber).padStart(2, "0")}` : ""}.png`;
         const file = path.join(input.storyboardDir, name);
         await writeFile(file, await svgToPng(svg));
@@ -155,7 +158,7 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
       const e = cuts[i + 1]!;
       if (e - s < 0.0005 || !overlaps(s, e)) continue;
       const content = uiAt(seg, (s + e) / 2);
-      const body = isUiEmpty(content, config.subtitles.burnIn) ? "" : uiLayerBody(W, H, content, uiOpts(config));
+      const body = isUiEmpty(content, config.subtitles.burnIn) ? "" : uiLayerBody(W, H, content, uiOpts);
       const file = await writePng(svgDoc(W, H, body), "u");
       const last = ui.at(-1);
       if (last?.file === file && Math.abs(last.end - s) < 0.0005) last.end = e;
@@ -178,7 +181,8 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
   return { segments: result, assets: [...assets.values()], storyboard, frames: written.size };
 }
 
-const uiOpts = (config: VisualConfig) => ({ burnInSubtitles: config.subtitles.burnIn, fontSize: config.subtitles.fontSize, showSpeaker: config.subtitles.showSpeaker });
+/** Rozložení, ve kterém se plán vykreslí (pro náhledy mimo compose). */
+export const layoutForPlan = (plan: Pick<EpisodeVisualPlan, "aspect">, config: VisualConfig): FrameLayout => computeLayout(plan.aspect ?? "16:9", config);
 
 /** Co má být v rozhraní vidět v čase t. */
 function uiAt(seg: SegmentPlan, t: number): UiContent {

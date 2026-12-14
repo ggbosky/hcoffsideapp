@@ -2,6 +2,7 @@ import { createTTSProvider, estimateEpisodeSpeech, MockTTSProvider, type TTSProv
 import { AudioManifestSchema } from "./audio/manifest";
 import { actualImages, actualLlm, actualTts, BudgetKeeper, estimateImages, estimateLlm, estimateTts, type BudgetDecision, type BudgetStatus } from "./budget";
 import { claimDirectory } from "./environment";
+import { DistributionService, formatCalendar, type DistributionEntry, type DistributionFilter, type DistributionView, type PlatformId } from "./distribution";
 import { AnalyticsService, formatAnalyticsReport, type AnalyticsReport, type InterventionInput } from "./analytics";
 import {
   buildCommunityBriefs,
@@ -29,8 +30,10 @@ import { recordInteraction, type InteractionInput } from "./economy";
 import { formatTime } from "./audio";
 import { acquireRunLock, isStepDone, runPipeline, RunStore, type RunOptions, type RunReport, type PipelineView } from "./automation";
 import type { PipelineStep, Publication } from "./domain";
+import { episodeFormat, type AspectRatio, type EpisodeFormat } from "./domain";
+import { defaultFormatFor, lengthRangeFor, pacingFor } from "./production-config";
 import { generateEpisodeAudio } from "./pipeline/audio-pipeline";
-import { closeExpiredRound, closeRoundAndGenerateEpisode, type EpisodeCloseResult } from "./pipeline/episode-pipeline";
+import { closeExpiredRound, closeRoundAndGenerateEpisode, formatChoices, type EpisodeCloseResult } from "./pipeline/episode-pipeline";
 import { prepareEpisodePackage, publishEpisodePackage } from "./pipeline/publish-pipeline";
 import {
   buildPackageContent,
@@ -40,7 +43,7 @@ import {
   type EpisodePublisher,
   type PublicationPackage,
 } from "./publisher";
-import { generateEpisodeVideo, planEpisodeVisuals } from "./pipeline/video-pipeline";
+import { generateEpisodeVideo, mainAspectOf, planEpisodeVisuals } from "./pipeline/video-pipeline";
 import { checkEpisodePacing, fixEpisodePacing, readPacingReport, type PacingFixResult } from "./pipeline/pacing-pipeline";
 import { clipTimingFor, generateEpisodeClips, planEpisodeClips, readEpisodeClips } from "./pipeline/clips-pipeline";
 import { buildReportForEpisode, generateEpisodeReport } from "./pipeline/report-pipeline";
@@ -94,7 +97,9 @@ export interface StateSnapshot {
   /** Typy interakcí a jejich body (z config/economy.json) – pro UI. */
   interactions: { type: string; label: string; points: number; limit: { scope: string; max: number } }[];
   nextMilestone: WorldState["milestones"][number] | null;
-  episodes: Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video" | "pacing" | "estimatedDurationSec" | "qualityGate">[];
+  episodes: (Pick<EpisodeScript, "id" | "episodeNumber" | "title" | "logline" | "generatedBy" | "production" | "audio" | "video" | "pacing" | "estimatedDurationSec" | "qualityGate"> & { format: EpisodeFormat })[];
+  /** Krok 9: režimy dílů (hlavní / krátký) a co dostane příští díl. */
+  formats: Awaited<ReturnType<SeriesApp["formats"]>>;
   topVoters: Voter[];
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
   tts: { provider: string; silent: boolean };
@@ -151,6 +156,8 @@ export class SeriesApp {
   readonly snapshots: SnapshotStore;
   /** Krok 8: metriky epizod a kol, ruční zásahy, přehled úspěšnosti. */
   readonly analytics: AnalyticsService;
+  /** Krok 9: publikační kalendář (výstupy dílu × platformy, stavy a texty). */
+  readonly distribution: DistributionService;
 
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
@@ -168,6 +175,7 @@ export class SeriesApp {
     this.budget = new BudgetKeeper(this.ctx, (fn) => this.lock.run(fn));
     this.snapshots = new SnapshotStore(this.config.dataDir);
     this.analytics = new AnalyticsService(this.ctx);
+    this.distribution = new DistributionService(this.ctx);
   }
 
   async init(): Promise<void> {
@@ -210,7 +218,7 @@ export class SeriesApp {
       this.pipelineStatus(),
     ]);
     const active = world.activeRoundId ? await repo.getRound(world.activeRoundId) : null;
-    const [budget, snaps] = await Promise.all([this.budget.status(), this.snapshots.list()]);
+    const [budget, snaps, formats] = await Promise.all([this.budget.status(), this.snapshots.list(), this.formats()]);
     const envr = this.config.environment;
     return {
       environment: { name: envr.name, label: envr.label, allowLivePublish: envr.allowLivePublish, paidApis: envr.paidApis, notes: envr.notes },
@@ -234,9 +242,11 @@ export class SeriesApp {
       },
       interactions: Object.entries(this.config.economy.interactions).map(([type, r]) => ({ type, ...r })),
       nextMilestone: nextMilestone(world),
-      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video, pacing, estimatedDurationSec, qualityGate }) => ({
+      formats,
+      episodes: episodes.map(({ id, episodeNumber, title, logline, generatedBy, production, audio, video, pacing, estimatedDurationSec, qualityGate, format }) => ({
         id,
         episodeNumber,
+        format: format ?? "full_episode",
         title,
         logline,
         generatedBy,
@@ -304,17 +314,17 @@ export class SeriesApp {
     return this.lock.run(() => openRound(this.ctx, input));
   }
   /** „Uzavřít kolo a vygenerovat další díl“ (bez roundId = aktivní kolo). Zapisuje stav běhu dílu. */
-  async closeRoundAndGenerate(opts: { roundId?: string } & Trigger = {}): Promise<EpisodeCloseResult> {
+  async closeRoundAndGenerate(opts: { roundId?: string; format?: EpisodeFormat } & Trigger = {}): Promise<EpisodeCloseResult> {
     const round = await this.roundToClose(opts.roundId);
     // Neexistující / už uzavřené kolo: srozumitelná chyba bez zápisu do běhu dílu
     if (!round || round.status !== "open") return this.lock.run(() => closeRoundAndGenerateEpisode(this.ctx, this.pipelineDeps(), opts));
-    return this.guardedClose(round.id, round.forEpisode, opts.trigger, (deps) => closeRoundAndGenerateEpisode(this.ctx, deps, { roundId: round.id }));
+    return this.guardedClose(round.id, round.forEpisode, opts.trigger, (deps) => closeRoundAndGenerateEpisode(this.ctx, deps, { roundId: round.id, format: opts.format }));
   }
   /** Uzavře aktivní kolo, pokud mu vypršel čas. Volá ho plánovač serveru / `cli tick` / run-pipeline. */
-  async closeExpiredRound(opts: Trigger = {}): Promise<EpisodeCloseResult | null> {
+  async closeExpiredRound(opts: { format?: EpisodeFormat } & Trigger = {}): Promise<EpisodeCloseResult | null> {
     const round = await this.roundToClose();
     if (!round || round.status !== "open" || this.ctx.clock().toISOString() < round.closesAt) return null;
-    return this.guardedClose(round.id, round.forEpisode, opts.trigger, (deps) => closeExpiredRound(this.ctx, deps));
+    return this.guardedClose(round.id, round.forEpisode, opts.trigger, (deps) => closeExpiredRound(this.ctx, deps, { format: opts.format }));
   }
 
   /**
@@ -501,8 +511,8 @@ export class SeriesApp {
   }
 
   /** Vizuální plán dílu (co je kdy vidět) – bez renderu. */
-  planEpisodeVisuals(episodeId: string) {
-    return planEpisodeVisuals(this.ctx, episodeId);
+  planEpisodeVisuals(episodeId: string, format?: AspectRatio) {
+    return planEpisodeVisuals(this.ctx, episodeId, format);
   }
   /**
    * „Vygenerovat vizuály a vyrenderovat video“ (preview = rychlý náhled). Render běží mimo zámek,
@@ -510,7 +520,7 @@ export class SeriesApp {
    */
   async renderEpisodeVideo(
     episodeId: string,
-    opts: { preview?: boolean; seconds?: number; from?: number; onProgress?: (fraction: number, stage: string) => void } & Trigger = {},
+    opts: { preview?: boolean; seconds?: number; from?: number; format?: AspectRatio; onProgress?: (fraction: number, stage: string) => void } & Trigger = {},
   ) {
     if (this.videoJobs.has(episodeId)) throw conflict(`Video pro ${episodeId} se už renderuje.`, "video_in_progress");
     this.videoJobs.add(episodeId);
@@ -528,12 +538,15 @@ export class SeriesApp {
         }
         return ep;
       };
-      if (opts.preview) return await render();
-      return await this.track(episodeId, "video", opts.trigger, render, (ep) => {
+      // Náhled a varianta v jiném poměru stran se do běhu dílu nezapisují (nemění jeho stav).
+      if (opts.preview || (opts.format && opts.format !== mainAspectOf(this.ctx, episode))) return await render();
+      const ep = await this.track(episodeId, "video", opts.trigger, render, (ep) => {
         const v = ep.video?.full;
         const gate = ep.qualityGate?.video;
         return `${v ? `${v.width}×${v.height}, ${formatTime(v.durationSeconds)}` : "video hotové"}${gate ? `, kontrola kvality ${gate.status}` : ""}${budgetNote ? ` – ${budgetNote}` : ""}`;
       });
+      await this.autoPlanDistribution(episodeId);
+      return ep;
     } finally {
       this.videoJobs.delete(episodeId);
     }
@@ -557,6 +570,7 @@ export class SeriesApp {
         (pkg) => `${pkg.chapters.chapters.length} kapitol, ${pkg.clips.length} klipů, kvalita ${pkg.quality.status}`,
       ).then(async (pkg) => {
         await this.writeReportQuietly(episodeId);
+        await this.autoPlanDistribution(episodeId);
         return pkg;
       }),
     );
@@ -613,6 +627,7 @@ export class SeriesApp {
         const view = await this.runs.recordPublication(n, publication, t);
         await this.writeReportQuietly(episodeId);
         await this.recordAnalytics();
+        await this.autoPlanDistribution(episodeId);
         return { publication, view };
       } catch (err) {
         await this.runs.failed(n, "publish", t, err).catch(() => undefined);
@@ -751,7 +766,7 @@ export class SeriesApp {
     const cfg = this.config.operations.qualityGate;
     const now = this.ctx.clock().toISOString();
     const video = episode.video?.full
-      ? await runVideoGate({ episode, outputRoot: this.config.outputDir, cfg, targetSec: gateTargetSec(cfg, this.config.production.pacing.targetSec, episode), now })
+      ? await runVideoGate({ episode, outputRoot: this.config.outputDir, cfg, targetSec: gateTargetSec(cfg, pacingFor(this.config.production, episodeFormat(episode)).targetSec, episode), now })
       : null;
     const pkg = await readPublicationPackage(this.config.outputDir, episodeId);
     const pack = pkg
@@ -847,6 +862,52 @@ export class SeriesApp {
   async analyticsMarkdown(): Promise<string> {
     return formatAnalyticsReport(await this.analyticsReport());
   }
+  // ── krok 9: formáty dílů a publikační kalendář ──
+
+  /** Režimy dílů (hlavní / krátký), jejich délky a poměr stran + jaký formát dostane příští díl bez volby. */
+  async formats() {
+    const f = this.config.production.formats;
+    const world = await this.ctx.repo.getWorld();
+    const nextNumber = world.currentEpisode + 1;
+    const choices = formatChoices(f).map((c) => ({ ...c, ...lengthRangeFor(this.config.production, world, c.id) }));
+    return { default: f.default, fullEvery: f.fullEvery, nextEpisode: nextNumber, nextFormat: defaultFormatFor(this.config.production, nextNumber), choices };
+  }
+
+  /** Kalendář výstupů (filtr: díl, platforma, stav). */
+  listDistribution(filter: DistributionFilter = {}): Promise<DistributionView> {
+    return this.distribution.list(filter);
+  }
+  /** Markdown přehled kalendáře (stejný jako OUTPUT_DIR/distribution-calendar.md). */
+  async distributionMarkdown(filter: DistributionFilter = {}): Promise<string> {
+    const view = await this.listDistribution(filter);
+    return formatCalendar(view.entries, view.timezone);
+  }
+  /** Připraví výstupy a texty dílu pro všechny povolené platformy (OUTPUT_DIR/episodes/<id>/distribution/). */
+  async planDistribution(episodeId: string): Promise<DistributionEntry[]> {
+    await this.getEpisode(episodeId);
+    return this.distribution.plan(episodeId);
+  }
+  scheduleDistribution(idOrEpisode: string, opts: { at?: string; platform?: PlatformId } = {}): Promise<DistributionEntry[]> {
+    return this.distribution.schedule(idOrEpisode, opts);
+  }
+  publishDistribution(id: string, opts: { url?: string | null; note?: string } = {}): Promise<DistributionEntry[]> {
+    return this.distribution.publish(id, opts);
+  }
+  skipDistribution(id: string, opts: { note?: string } = {}): Promise<DistributionEntry[]> {
+    return this.distribution.skip(id, opts);
+  }
+  unscheduleDistribution(id: string): Promise<DistributionEntry[]> {
+    return this.distribution.unschedule(id);
+  }
+  /** Po videu / balíčku / publikaci se kalendář sám obnoví (DISTRIBUTION autoPlan) – best effort. */
+  private async autoPlanDistribution(episodeId: string): Promise<void> {
+    if (!this.config.distribution.autoPlan) return;
+    await this.distribution.plan(episodeId).then(
+      () => undefined,
+      (err: Error) => console.warn(`Publikační kalendář: ${err.message}`),
+    );
+  }
+
   /** Záznam metrik po kroku – best effort (chyba analytiky nikdy nezastaví produkci). */
   private async recordAnalytics(): Promise<void> {
     await this.analytics.refresh().then(

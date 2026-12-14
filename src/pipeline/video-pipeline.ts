@@ -3,12 +3,13 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { formatTime } from "../audio";
 import { AudioManifestSchema } from "../audio/manifest";
-import type { EpisodeScript, EpisodeVideo, ProductionStep, VideoRender } from "../domain";
+import { episodeFormat, primaryAspect, type AspectRatio, type EpisodeScript, type EpisodeVideo, type ProductionStep, type VideoRender, type VideoVariant } from "../domain";
 import { clipCues, probeMp4, toSrt, toVtt, type AudioCueInput, type VideoRenderer } from "../renderer";
 import { AppError, conflict, notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
-import { buildEpisodeVisualPlan, composeLayers, type ComposeResult, type EpisodeVisualPlan, type VisualAssetProvider } from "../visual";
+import { aspectSlug, buildEpisodeVisualPlan, composeLayers, outputFor, type ComposeResult, type EpisodeVisualPlan, type VisualAssetProvider } from "../visual";
 import { episodeOutputDir } from "./paths";
+import { pacingFor } from "../production-config";
 import { gateBlocks, gateFailureMessage, gateTargetSec, runVideoGate, writeGateReport } from "../quality-gate";
 
 export interface VideoDeps {
@@ -24,17 +25,22 @@ export interface GenerateVideoOptions {
   seconds?: number;
   /** Začátek náhledu na ose dílu. */
   from?: number;
+  /**
+   * Poměr stran. Výchozí = hlavní poměr formátu dílu (hlavní díl 16:9, krátký díl 9:16) → episode.mp4.
+   * Jiný poměr se uloží jako varianta (episode-9x16.mp4, preview-9x16.mp4) a nemění stav dílu.
+   */
+  format?: AspectRatio;
   onProgress?: (fraction: number, stage: string) => void;
   runExclusive?: <T>(fn: () => Promise<T>) => Promise<T>;
 }
 
 /** Vizuální plán dílu (bez obrázků a renderu) – pro přehled v UI a pro testy. */
-export async function planEpisodeVisuals(ctx: ServiceContext, episodeId: string): Promise<EpisodeVisualPlan> {
+export async function planEpisodeVisuals(ctx: ServiceContext, episodeId: string, format?: AspectRatio): Promise<EpisodeVisualPlan> {
   const episode = await ctx.repo.getEpisode(episodeId);
   if (!episode) throw notFound(`Díl ${episodeId}`);
   if (!episode.audio) throw conflict(`Díl ${episodeId} ještě nemá audio – vizuální plán potřebuje jeho časovou osu.`, "audio_missing");
   const [world, characters] = await Promise.all([ctx.repo.getWorld(), ctx.repo.getCharacters()]);
-  return buildEpisodeVisualPlan({ episode, world, characters, config: ctx.config.visual });
+  return buildEpisodeVisualPlan({ episode, world, characters, config: ctx.config.visual, aspect: format ?? mainAspectOf(ctx, episode) });
 }
 
 /**
@@ -46,7 +52,9 @@ export async function planEpisodeVisuals(ctx: ServiceContext, episodeId: string)
  *   ├── visual/storyboard/*.png     náhled každého záběru
  *   ├── subtitles.srt, subtitles.vtt
  *   ├── preview.mp4                 rychlý náhled (nižší rozlišení, prvních N s)
- *   └── episode.mp4                 celý díl
+ *   ├── episode.mp4                 celý díl v hlavním poměru stran formátu
+ *   ├── visual-plan-9x16.json       varianta v jiném poměru stran (--format 9:16)
+ *   └── episode-9x16.mp4 / preview-9x16.mp4
  */
 export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps, episodeId: string, opts: GenerateVideoOptions = {}): Promise<EpisodeScript> {
   const exclusive = opts.runExclusive ?? ((fn) => fn());
@@ -68,7 +76,15 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
   const epDir = episodeOutputDir(outRoot, episode.id);
   const rel = (abs: string) => path.relative(outRoot, abs).split(path.sep).join("/");
   const [world, characters] = await Promise.all([ctx.repo.getWorld(), ctx.repo.getCharacters()]);
-  const output = mode === "preview" ? { ...cfg.preview, audioBitrate: "96k" } : cfg.video;
+  const mainAspect = mainAspectOf(ctx, episode);
+  const aspect = opts.format ?? mainAspect;
+  const variant = aspect !== mainAspect;
+  /** Přípona souborů varianty: „-9x16“; hlavní poměr bez přípony (zpětně kompatibilní cesty). */
+  const sfx = variant ? `-${aspectSlug(aspect)}` : "";
+  if (variant && !episode.video) {
+    throw conflict(`Díl ${episodeId} nemá hlavní video (${mainAspect}) – varianta ${aspect} se ukládá k němu; nejdřív vyrenderuj hlavní video.`, "video_missing");
+  }
+  const output = mode === "preview" ? { ...outputFor(cfg, aspect, "preview"), audioBitrate: "96k" } : { ...outputFor(cfg, aspect, "video"), audioBitrate: cfg.video.audioBitrate };
   const total = episode.audio.totalDurationSeconds;
   const from = Math.min(Math.max(0, opts.from ?? 0), Math.max(0, total - 1));
   const range = mode === "preview" ? { start: from, end: Math.min(total, from + (opts.seconds ?? cfg.preview.seconds)) } : { start: 0, end: total };
@@ -77,15 +93,15 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
   try {
     // 1) Vizuální plán
     progress(0.01, "Vizuální plán");
-    const plan = buildEpisodeVisualPlan({ episode, world, characters, config: cfg });
+    const plan = buildEpisodeVisualPlan({ episode, world, characters, config: cfg, aspect });
     await mkdir(epDir, { recursive: true });
-    const planFile = path.join(epDir, "visual-plan.json");
+    const planFile = path.join(epDir, `visual-plan${sfx}.json`);
     await writeFile(planFile, `${JSON.stringify(plan, null, 2)}\n`, "utf8");
 
     // 2) Obrázky + vrstvy
-    const framesDir = path.join(epDir, "visual", mode === "preview" ? "frames-preview" : "frames");
+    const framesDir = path.join(epDir, "visual", `${mode === "preview" ? "frames-preview" : "frames"}${sfx}`);
     await rm(framesDir, { recursive: true, force: true });
-    const storyboardDir = mode === "full" ? path.join(epDir, "visual", "storyboard") : null;
+    const storyboardDir = mode === "full" && !variant ? path.join(epDir, "visual", "storyboard") : null;
     if (storyboardDir) await rm(storyboardDir, { recursive: true, force: true });
     const composed = await composeLayers({
       plan,
@@ -102,11 +118,11 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
 
     // 3) Titulky
     const allCues = plan.segments.flatMap((s) => s.subtitles);
-    const srtFile = path.join(epDir, "subtitles.srt");
-    const vttFile = path.join(epDir, "subtitles.vtt");
+    const srtFile = path.join(epDir, `subtitles${sfx}.srt`);
+    const vttFile = path.join(epDir, `subtitles${sfx}.vtt`);
     await writeFile(srtFile, toSrt(allCues, cfg.subtitles.showSpeaker), "utf8");
     await writeFile(vttFile, toVtt(allCues, cfg.subtitles.showSpeaker), "utf8");
-    const workDir = path.join(epDir, "video", `work-${mode}`);
+    const workDir = path.join(epDir, "video", `work-${mode}${sfx}`);
     await rm(workDir, { recursive: true, force: true });
     await mkdir(workDir, { recursive: true });
     let rangeSrt: string | null = null;
@@ -119,7 +135,7 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
     }
 
     // 4) Render
-    const outFile = path.join(epDir, mode === "preview" ? "preview.mp4" : "episode.mp4");
+    const outFile = path.join(epDir, `${mode === "preview" ? "preview" : "episode"}${sfx}.mp4`);
     const rendered = await deps.renderer.render({
       segments: composed.segments,
       range,
@@ -170,6 +186,28 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
     const storyboard = composed.storyboard.map((s) => ({ sceneNumber: s.sceneNumber, shotNumber: s.shotNumber, label: s.label, startTimeSeconds: s.startTimeSeconds, path: rel(s.file) }));
     const assetNote = `${counts.library}× knihovna, ${counts.generated}× vygenerováno, ${counts.placeholder}× zástupný obrázek`;
 
+    // Varianta v jiném poměru stran: jen se uloží vedle hlavního videa (bez kontroly kvality a změny stavu dílu).
+    if (variant) {
+      return await exclusive(async () => {
+        const fresh = await ctx.repo.getEpisode(episodeId);
+        if (!fresh) throw notFound(`Díl ${episodeId}`);
+        if (!fresh.video) throw conflict(`Díl ${episodeId} nemá hlavní video (${mainAspect}).`, "video_missing");
+        const prev = fresh.video.variants?.find((v) => v.aspect === aspect);
+        const v: VideoVariant = {
+          aspect,
+          planPath: summary.planPath,
+          plannedAt: summary.plannedAt,
+          full: mode === "full" ? render : (prev?.full ?? null),
+          preview: mode === "preview" ? render : (prev?.preview ?? null),
+          warnings: summary.warnings,
+        };
+        const variants = [...(fresh.video.variants ?? []).filter((x) => x.aspect !== aspect), v];
+        const updated: EpisodeScript = { ...fresh, video: { ...fresh.video, variants } };
+        await ctx.repo.commit({ episodes: [updated] });
+        return updated;
+      });
+    }
+
     // 6) Kontrola kvality (krok 7) – jen celé video: soubory, délka, titulky, shoda scén s časovou osou.
     const gateCfg = ctx.config.operations.qualityGate;
     const gate =
@@ -178,7 +216,7 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
             episode: { ...episode, video: { ...summary, storyboard, full: render, preview: episode.video?.preview ?? null } },
             outputRoot: outRoot,
             cfg: gateCfg,
-            targetSec: gateTargetSec(gateCfg, ctx.config.production.pacing.targetSec, episode),
+            targetSec: gateTargetSec(gateCfg, pacingFor(ctx.config.production, episodeFormat(episode)).targetSec, episode),
             now: nowIso(ctx),
           })
         : null;
@@ -189,6 +227,8 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
       const prev = fresh.video;
       const video: EpisodeVideo = {
         ...summary,
+        aspect,
+        variants: prev?.variants ?? [],
         storyboard: mode === "full" ? storyboard : (prev?.storyboard ?? []),
         full: mode === "full" ? render : (prev?.full ?? null),
         preview: mode === "preview" ? render : (prev?.preview ?? null),
@@ -230,9 +270,16 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
     }
     return saved;
   } catch (err) {
-    await exclusive(() => saveFailure(ctx, episodeId, deps.renderer.name, (err as Error).message)).catch(() => undefined);
+    // Selhání varianty nemění stav hlavního renderu.
+    if (!variant) await exclusive(() => saveFailure(ctx, episodeId, deps.renderer.name, (err as Error).message)).catch(() => undefined);
     throw err;
   }
+}
+
+/** Hlavní poměr stran dílu podle formátu (config/production.json › formats.<formát>.aspect). */
+export function mainAspectOf(ctx: Pick<ServiceContext, "config">, episode: Pick<EpisodeScript, "format">): AspectRatio {
+  const format = episodeFormat(episode);
+  return ctx.config.production.formats?.[format]?.aspect ?? primaryAspect(format);
 }
 
 function assetCounts(c: ComposeResult) {

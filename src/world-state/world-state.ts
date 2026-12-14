@@ -103,12 +103,12 @@ export function applyEvaluation(
 /** Uzavře díl: posune čítač epizod a zapíše shrnutí do kroniky pro kontinuitu dalších dílů. */
 export function completeEpisode(
   world: WorldState,
-  episode: { episodeNumber: number; title: string; summary: string; flags: Record<string, FlagValue> },
+  episode: { episodeNumber: number; title: string; summary: string; flags: Record<string, FlagValue>; format?: "full_episode" | "daily_short" },
   at: string,
 ): WorldState {
   const next = setFlags(structuredClone(world), episode.flags, at);
   next.currentEpisode = Math.max(next.currentEpisode, episode.episodeNumber);
-  next.storyLog.push({ episode: episode.episodeNumber, title: episode.title, summary: episode.summary });
+  next.storyLog.push({ episode: episode.episodeNumber, title: episode.title, summary: episode.summary, ...(episode.format ? { format: episode.format } : {}) });
   next.updatedAt = at;
   return next;
 }

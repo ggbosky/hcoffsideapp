@@ -253,6 +253,160 @@
         "holdSec"
       ]
     },
+    "profiles": {
+      "default": {
+        "16:9": {},
+        "9:16": {
+          "width": 1080,
+          "height": 1920,
+          "previewWidth": 540,
+          "previewHeight": 960,
+          "characters": {
+            "wideHeight": 0.36,
+            "mediumHeight": 0.46,
+            "closeUpHeight": 0.62
+          },
+          "subtitles": {
+            "maxCharsPerLine": 26,
+            "fontSize": 0.028
+          }
+        }
+      },
+      "description": "Renderovací profily: 16:9 (hlavní díl) a 9:16 (krátké díly a upoutávky na mobilní platformy)",
+      "type": "object",
+      "properties": {
+        "16:9": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "description": "Šířka finálního videa v tomto poměru stran",
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "previewWidth": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "previewHeight": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "characters": {
+              "description": "Výšky postav pro tento formát (jinak z `characters`)",
+              "type": "object",
+              "properties": {
+                "wideHeight": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1.5
+                },
+                "mediumHeight": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1.5
+                },
+                "closeUpHeight": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 2.5
+                }
+              }
+            },
+            "subtitles": {
+              "description": "Titulky pro tento formát (užší řádky na výšku)",
+              "type": "object",
+              "properties": {
+                "maxCharsPerLine": {
+                  "type": "integer",
+                  "minimum": 10,
+                  "maximum": 80
+                },
+                "fontSize": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 0.1
+                }
+              }
+            }
+          }
+        },
+        "9:16": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "description": "Šířka finálního videa v tomto poměru stran",
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "previewWidth": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "previewHeight": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 7680
+            },
+            "characters": {
+              "description": "Výšky postav pro tento formát (jinak z `characters`)",
+              "type": "object",
+              "properties": {
+                "wideHeight": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1.5
+                },
+                "mediumHeight": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1.5
+                },
+                "closeUpHeight": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 2.5
+                }
+              }
+            },
+            "subtitles": {
+              "description": "Titulky pro tento formát (užší řádky na výšku)",
+              "type": "object",
+              "properties": {
+                "maxCharsPerLine": {
+                  "type": "integer",
+                  "minimum": 10,
+                  "maximum": 80
+                },
+                "fontSize": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 0.1
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "16:9",
+        "9:16"
+      ]
+    },
     "boards": {
       "type": "object",
       "properties": {
