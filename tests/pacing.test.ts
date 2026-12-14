@@ -11,11 +11,11 @@ const LONG =
   "kasa je prázdná jako šatna po prohraném zápase a jestli si někdo myslí, že to vyřeší drát a lepicí páska, " +
   "tak ať si vezme koště a jde na led sám, protože já už opravdu nevím, co bych měl udělat jinak.";
 
-/** Díl ze šablony (ep-002) + nastavení kontroly tempa z aplikace. */
+/** Díl ze šablony (ep-001) + nastavení kontroly tempa z aplikace. */
 async function setup() {
   const t = await createTestApp();
   await t.app.closeRoundAndGenerate();
-  const episode = await t.app.getEpisode("ep-002");
+  const episode = await t.app.getEpisode("ep-001");
   const [characters, world] = await Promise.all([t.app.getCharacters(), t.app.ctx.repo.getWorld()]);
   const analyze = (ep: EpisodeScript): PacingReport =>
     analyzePacing({ episode: ep, characters, world, config: t.app.config.production.pacing, audio: t.app.config.audio, now: "2026-12-10T12:00:00.000Z" });
@@ -35,19 +35,35 @@ function withMonologue(ep: EpisodeScript): EpisodeScript {
 }
 
 describe("kontrola tempa a délky (Pacing & Length Guard)", () => {
-  it("díl ze šablony drží cílovou délku ~8 minut a projde kontrolou", async () => {
+  it("díl ze šablony má vždy aspoň 8 minut (cíl 9 min) a projde kontrolou", async () => {
     const { app, episode, dir } = await setup();
     // souhrn kontroly je v dílu hned po vygenerování scénáře
-    expect(episode.pacing).toMatchObject({ status: "pass", measured: false, targetSec: 480 });
-    const report = await app.checkPacing("ep-002");
+    expect(episode.pacing).toMatchObject({ status: "pass", measured: false, targetSec: 540 });
+    const report = await app.checkPacing("ep-001");
     expect(report.status).toBe("pass");
     expect(report.score).toBeGreaterThanOrEqual(90);
-    expect(report.stats.totalSec).toBeGreaterThan(480 * 0.85);
-    expect(report.stats.totalSec).toBeLessThan(480 * 1.15);
+    expect(report.stats.totalSec).toBeGreaterThanOrEqual(480); // pevné minimum
+    expect(report.stats.totalSec).toBeLessThan(540 * 1.15);
     expect(report.stats.scenes).toBeGreaterThanOrEqual(app.config.production.pacing.minScenes);
     expect(report.stats.longestStaticSec).toBeLessThanOrEqual(app.config.production.pacing.maxStaticSec);
     expect(report.issues.filter((i) => i.severity === "error")).toEqual([]);
-    for (const f of ["pacing-report.json", "pacing-report.md"]) expect(existsSync(path.join(dir, "output", "episodes", "ep-002", f)), f).toBe(true);
+    for (const f of ["pacing-report.json", "pacing-report.md"]) expect(existsSync(path.join(dir, "output", "episodes", "ep-001", f)), f).toBe(true);
+  });
+
+  it("pevné minimum 8 minut: díl v toleranci cíle, ale kratší než minSec, neprojde", async () => {
+    const { episode, characters, world, app } = await setup();
+    const cfg = { ...app.config.production.pacing, targetSec: 540, tolerance: 0.25, minSec: 480 };
+    const analyze = (ep: EpisodeScript) => analyzePacing({ episode: ep, characters, world, config: cfg, audio: app.config.audio, now: "2026-12-10T12:00:00.000Z" });
+    expect(analyze(episode).issues.filter((i) => i.code === "too_short")).toEqual([]);
+    // Ubere scény, dokud díl nespadne pod 8 minut (ale zůstane v toleranci ±25 % od 9 minut).
+    const short = structuredClone(episode);
+    const total = (ep: EpisodeScript) => episodeTimeline(ep, { charsPerSecond: cfg.charsPerSecond, audio: app.config.audio, characters, world }).total;
+    while (total(short) >= 480) short.scenes.splice(1, 1);
+    const r = analyze(short);
+    expect(r.stats.totalSec).toBeGreaterThan(540 * 0.75);
+    expect(r.status).toBe("fail");
+    expect(r.issues.find((i) => i.code === "too_short")).toMatchObject({ severity: "error" });
+    expect(r.issues.find((i) => i.code === "too_short")!.message).toMatch(/minimum/);
   });
 
   it("odhalí krátký díl, dlouhé repliky bez střihu, monolog a málo scén", async () => {
@@ -96,10 +112,13 @@ describe("kontrola tempa a délky (Pacing & Length Guard)", () => {
     expect(r.changes.length).toBeGreaterThan(0);
 
     // žádná replika ani záběr nepřesahují limity dělení
+    // (délka repliky podle tempa řeči konkrétní postavy – stejně jako při dělení i namlouvání)
     const cps = cfg.charsPerSecond;
+    const speed = (id: string) => characters.find((c) => c.id === id)?.voice.speed ?? 1;
     for (const s of r.episode.scenes) {
       s.shots.forEach((sh, i) => expect(sh.shotNumber).toBe(i + 1)); // přečíslováno
-      for (const sh of s.shots) for (const l of sh.dialogue) expect(estimateSpeechSec(l.text, cps)).toBeLessThanOrEqual(cfg.autoSplit.maxLineSec + 0.5);
+      for (const sh of s.shots)
+        for (const l of sh.dialogue) expect(estimateSpeechSec(l.text, cps, speed(l.characterId))).toBeLessThanOrEqual(cfg.autoSplit.maxLineSec + 0.5);
     }
 
     // text scény je zachovaný (jen rozdělený)
@@ -131,27 +150,27 @@ describe("kontrola tempa a délky (Pacing & Length Guard)", () => {
     app.config.production.pacing.enforce = "block";
     // repliky nad 3× limit = chyba
     await app.ctx.repo.commit({ episodes: [withMonologue(episode)] });
-    await expect(app.generateEpisodeAudio("ep-002")).rejects.toMatchObject({ code: "pacing_failed", status: 422 });
-    expect((await app.getEpisode("ep-002")).audio).toBeNull();
+    await expect(app.generateEpisodeAudio("ep-001")).rejects.toMatchObject({ code: "pacing_failed", status: 422 });
+    expect((await app.getEpisode("ep-001")).audio).toBeNull();
 
-    const fix = await app.fixPacing("ep-002");
+    const fix = await app.fixPacing("ep-001");
     expect(fix.resetProduction).toBe(false);
     expect(fix.after.score).toBeGreaterThan(fix.before.score);
     expect(fix.episode.pacing!.autoSplit!.lines).toBeGreaterThan(0);
-    const ep = await app.generateEpisodeAudio("ep-002");
+    const ep = await app.generateEpisodeAudio("ep-001");
     expect(ep.audio).not.toBeNull();
     // po namluvení je souhrn ze změřených časů
     expect(ep.pacing).toMatchObject({ measured: true });
-    expect((await app.readPacingReport("ep-002"))!.measured).toBe(true);
+    expect((await app.readPacingReport("ep-001"))!.measured).toBe(true);
   });
 
   it("--fix u dílu s audiem zahodí audio (nová časová osa)", async () => {
     const { app, episode } = await setup();
     await app.ctx.repo.commit({ episodes: [withMonologue(episode)] });
-    await app.generateEpisodeAudio("ep-002"); // enforce=warn → projde s varováním
-    const fix = await app.fixPacing("ep-002");
+    await app.generateEpisodeAudio("ep-001"); // enforce=warn → projde s varováním
+    const fix = await app.fixPacing("ep-001");
     expect(fix.resetProduction).toBe(true);
-    const ep = await app.getEpisode("ep-002");
+    const ep = await app.getEpisode("ep-001");
     expect(ep.audio).toBeNull();
     expect(ep.scenes[0]!.startTimeSeconds).toBeUndefined();
     expect(ep.production.status).toBe("script_only");
@@ -160,7 +179,7 @@ describe("kontrola tempa a délky (Pacing & Length Guard)", () => {
   it("odhad délky sedí na změřené audio (±10 %)", async () => {
     const { app, episode, characters, world } = await setup();
     const estimate = episodeTimeline(episode, { charsPerSecond: app.config.production.pacing.charsPerSecond, audio: app.config.audio, characters, world }).total;
-    const measured = (await app.generateEpisodeAudio("ep-002")).audio!.totalDurationSeconds;
+    const measured = (await app.generateEpisodeAudio("ep-001")).audio!.totalDurationSeconds;
     expect(Math.abs(estimate - measured) / measured).toBeLessThan(0.1);
   });
 });

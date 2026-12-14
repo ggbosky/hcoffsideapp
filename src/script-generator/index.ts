@@ -48,15 +48,39 @@ export async function generateEpisodeScript(input: ScriptGenerationInput, opts: 
     };
   }
 
-  const episode = assembleEpisode({
-    draft: generated.draft,
-    episodeNumber: input.episodeNumber,
-    round: input.round,
-    evaluation: input.evaluation,
-    characters: input.characters,
-    unlockableMilestoneIds: input.world.milestones.filter((m) => !m.reached).map((m) => m.id),
-    generatedBy,
-  });
+  const assemble = (g: GeneratedDraft, by: GeneratedBy) =>
+    assembleEpisode({
+      draft: g.draft,
+      episodeNumber: input.episodeNumber,
+      round: input.round,
+      evaluation: input.evaluation,
+      characters: input.characters,
+      unlockableMilestoneIds: input.world.milestones.filter((m) => !m.reached).map((m) => m.id),
+      generatedBy: by,
+    });
+  let episode = assemble(generated, generatedBy);
+  // Povinná minimální délka: když Claude napíše kratší díl, jednou ho přepíše s konkrétním pokynem.
+  const minSec = input.format?.minSec ?? null;
+  if (minSec && episode.estimatedDurationSec < minSec && generatedBy.mode === "claude" && !input.lengthFeedback) {
+    const missing = Math.ceil(input.format!.targetSec - episode.estimatedDurationSec);
+    try {
+      const longer = await opts.generator.generate({
+        ...input,
+        lengthFeedback: `Předchozí verze dílu měla jen ~${Math.round(episode.estimatedDurationSec)} s (${episode.scenes.length} scén), povinné minimum je ${minSec} s. Napiš díl znovu a delší: přidej zhruba ${missing} s děje – další scény, vedlejší linku a víc dialogů (ne delší monology).`,
+      });
+      const usage = longer.usage && generated.usage ? { inputTokens: generated.usage.inputTokens + longer.usage.inputTokens, outputTokens: generated.usage.outputTokens + longer.usage.outputTokens } : (longer.usage ?? generated.usage);
+      const retried = assemble(longer, { ...generatedBy, usage, note: [generatedBy.note, "Přepsáno kvůli minimální délce."].filter(Boolean).join(" ") });
+      if (retried.estimatedDurationSec > episode.estimatedDurationSec) {
+        episode = retried;
+        generated = longer;
+      }
+    } catch (err) {
+      console.warn(`[script-generator] Prodloužení dílu selhalo: ${(err as Error).message}`);
+    }
+  }
+  if (minSec && episode.estimatedDurationSec < minSec) {
+    episode = { ...episode, qa: { warnings: [...episode.qa.warnings, `Díl má odhadem ${Math.round(episode.estimatedDurationSec)} s – méně než povinné minimum ${minSec} s.`] } };
+  }
   const formatted = withFormat(episode, input);
   // Krok 8: ověř, že komunitní události v dílu opravdu jsou; zapiš je i použité nápady z katalogu.
   const briefs = input.community ?? [];

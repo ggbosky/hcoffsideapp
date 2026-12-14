@@ -45,11 +45,11 @@ jobs:
           npm run cli -- simulate 20
           npm run run-pipeline -- --close-now
           npm run cli -- pipeline
-          npm run cli -- approve ep-002 --by ci --note "smoke test"
+          npm run cli -- approve ep-001 --by ci --note "smoke test"
           npm run run-pipeline
-          npm run cli -- pipeline ep-002
-          test -f data/runtime/output/episodes/ep-002/publication/dry-run-receipt.json
-          grep -q '"uploaded": false' data/runtime/output/episodes/ep-002/publication/dry-run-receipt.json
+          npm run cli -- pipeline ep-001
+          test -f data/runtime/output/episodes/ep-001/publication/dry-run-receipt.json
+          grep -q '"uploaded": false' data/runtime/output/episodes/ep-001/publication/dry-run-receipt.json
         env:
           SCRIPT_GENERATOR: template
           TTS_PROVIDER: mock
@@ -57,16 +57,16 @@ jobs:
           VIDEO_QUALITY: draft
       - name: Smoke test kroku 6 (tempo, klipy, import hlasů, report)
         run: |
-          npm run cli -- pacing ep-002
-          npm run cli -- clips ep-002
-          ls data/runtime/output/episodes/ep-002/clips/
-          test -f data/runtime/output/episodes/ep-002/clips/clip-01.vertical.mp4
+          npm run cli -- pacing ep-001
+          npm run cli -- clips ep-001
+          ls data/runtime/output/episodes/ep-001/clips/
+          test -f data/runtime/output/episodes/ep-001/clips/clip-01.vertical.mp4
           npm run cli -- ingest-manual instagram like=120 comment=14 A=30 B=12
           npm run cli -- ingest --file data/examples/ingest-youtube.example.json
           npm run cli -- ingest --file data/examples/ingest-web-events.example.json
           npm run cli -- sources
-          npm run cli -- report ep-002
-          test -f data/runtime/output/episodes/ep-002/report.md
+          npm run cli -- report ep-001
+          test -f data/runtime/output/episodes/ep-001/report.md
         env:
           SCRIPT_GENERATOR: template
           TTS_PROVIDER: mock
@@ -75,8 +75,8 @@ jobs:
       - name: Smoke test kroku 7 (prostředí, rozpočet, zálohy a návrat, kontrola kvality)
         run: |
           npm run cli -- env
-          npm run cli -- gate ep-002
-          test -f data/runtime/output/episodes/ep-002/quality-gate.md
+          npm run cli -- gate ep-001
+          test -f data/runtime/output/episodes/ep-001/quality-gate.md
           npm run cli -- budget
           npm run cli -- snapshot --note "CI smoke"
           npm run cli -- close

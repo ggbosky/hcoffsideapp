@@ -41,12 +41,12 @@ describe("krátké klipy a upoutávky (clips)", () => {
     const { app } = await createTestApp();
     await app.closeRoundAndGenerate();
     const cfg = app.config.publish.settings.clips;
-    const plan = await app.planClips("ep-002");
+    const plan = await app.planClips("ep-001");
     expect(plan.measured).toBe(false);
     checkPlan(plan, cfg);
     expect(new Set(plan.clips.map((c) => c.kind))).toEqual(new Set(["humor", "twist", "vote"]));
 
-    const ep = await app.getEpisode("ep-002");
+    const ep = await app.getEpisode("ep-001");
     const vote = plan.clips.find((c) => c.kind === "vote")!;
     // výzva končí s koncem dílu a nese otázku i možnosti dalšího hlasování
     expect(vote.endTimeSeconds).toBeCloseTo(plan.totalSec, 1);
@@ -65,10 +65,10 @@ describe("krátké klipy a upoutávky (clips)", () => {
   it("po namluvení se výběr opírá o změřené časy; nastavení počtu a délek se dodrží", async () => {
     const { app, dir } = await createTestApp();
     await app.closeRoundAndGenerate();
-    const ep = await app.generateEpisodeAudio("ep-002");
+    const ep = await app.generateEpisodeAudio("ep-001");
     const [characters, world] = await Promise.all([app.getCharacters(), app.ctx.repo.getWorld()]);
     const base = app.config.publish.settings.clips;
-    const plan = await app.planClips("ep-002");
+    const plan = await app.planClips("ep-001");
     expect(plan.measured).toBe(true);
     expect(plan.totalSec).toBeCloseTo(ep.audio!.totalDurationSeconds, 1);
     checkPlan(plan, base);
@@ -81,20 +81,20 @@ describe("krátké klipy a upoutávky (clips)", () => {
     expect(planClips({ episode: ep, characters, world, config: { ...base, count: 0 }, timing: null }).clips).toEqual([]);
 
     // bez videa: klipy se jen naplánují (titulky + popisky na disk), MP4 nevznikne
-    await expect(app.generateClips("ep-002")).rejects.toMatchObject({ code: "video_missing" });
+    await expect(app.generateClips("ep-001")).rejects.toMatchObject({ code: "video_missing" });
     void dir;
   });
 
   it("popisky podle druhu klipu a zalomení hooku pro 9:16", async () => {
     const { app } = await createTestApp();
     await app.closeRoundAndGenerate();
-    const episode = await app.getEpisode("ep-002");
+    const episode = await app.getEpisode("ep-001");
     const config = app.config.publish.settings.clips;
     const common = { episode, seriesTitle: "HC Offside", sceneSummary: "Mirek čte v hospodě komentáře fanoušků.", voteUrl: "https://example.org/hlasuj", config };
     const humor = clipCaption({ ...common, kind: "humor", quote: { speaker: "Mirek", text: "Ponožky jsou nehlasovatelné." } });
     expect(humor.title).toContain("Ponožky");
     expect(humor.hook).toBe("Ponožky jsou nehlasovatelné.");
-    expect(humor.caption).toContain("HC Offside – díl 2");
+    expect(humor.caption).toContain("HC Offside – díl 1");
     const vote = clipCaption({ ...common, kind: "vote", quote: null });
     expect(vote.title).toMatch(/^Hlasuj:/);
     expect(vote.caption).toContain("https://example.org/hlasuj");
@@ -109,9 +109,9 @@ describe("krátké klipy a upoutávky (clips)", () => {
   e2e("vyříznutí z episode.mp4: 16:9 + 9:16 se správnou délkou, titulky, popisky; podruhé se znovu nestříhá", async () => {
     const { app, dir } = await createTestApp();
     await app.closeRoundAndGenerate();
-    await app.generateEpisodeAudio("ep-002");
-    await app.renderEpisodeVideo("ep-002");
-    const m = await app.generateClips("ep-002");
+    await app.generateEpisodeAudio("ep-001");
+    await app.renderEpisodeVideo("ep-001");
+    const m = await app.generateClips("ep-001");
     expect(m.rendered).toBe(true);
     expect(m.clips).toHaveLength(app.config.publish.settings.clips.count);
     const out = path.join(dir, "output");
@@ -130,15 +130,15 @@ describe("krátké klipy a upoutávky (clips)", () => {
       expect(await readFile(path.join(out, c.files.caption!), "utf8")).toContain(c.caption);
     };
     for (const c of m.clips) await check(c);
-    const manifest = JSON.parse(await readFile(path.join(out, "episodes", "ep-002", "clips", "clips.json"), "utf8"));
+    const manifest = JSON.parse(await readFile(path.join(out, "episodes", "ep-001", "clips", "clips.json"), "utf8"));
     expect(manifest.fingerprint).toBe(m.fingerprint);
 
     // stejný vstup → hotové klipy se použijí znovu
-    const again = await app.generateClips("ep-002");
+    const again = await app.generateClips("ep-001");
     expect(again.createdAt).toBe(m.createdAt);
     // balíček používá stejné klipy a odkazuje na ně
-    const pkg = await app.preparePublication("ep-002");
+    const pkg = await app.preparePublication("ep-001");
     expect(pkg.clips.map((c) => c.file)).toEqual(m.clips.map((c) => c.file));
-    expect((await app.readClips("ep-002"))!.createdAt).toBe(m.createdAt);
+    expect((await app.readClips("ep-001"))!.createdAt).toBe(m.createdAt);
   });
 });

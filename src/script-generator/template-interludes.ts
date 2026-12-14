@@ -746,6 +746,322 @@ export const INTERLUDES: Interlude[] = [
       };
     },
   },
+  // ── Další vedlejší linky: díl musí mít vždy aspoň 8 minut, šablona tak má z čeho brát ──
+  {
+    id: "jersey-laundry",
+    timeOfDay: "evening",
+    build: (x) => {
+      const { manager, captain, goalie } = x.cast;
+      return {
+        locationId: x.place("satna"),
+        timeOfDay: "evening",
+        summary: `Velké praní dresů: ${x.nm(manager)} vyzkouší novou pračku a z bílých dresů jsou růžové.`,
+        shots: [
+          shot({
+            shotType: "wide",
+            durationSec: 4,
+            charactersInFrame: ids(manager, captain),
+            action: `Šatna večer. ${x.nm(manager)} hrdě stojí vedle staré pračky, ze které se valí pára.`,
+            dialogue: [],
+            soundNotes: "Bzučení pračky, kapání vody.",
+            visualNotes: "Celek šatny, pára v protisvětle zářivky.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 9,
+            charactersInFrame: ids(manager, captain),
+            action: `${x.nm(captain)} vytáhne z pračky dres. Je jasně růžový.`,
+            dialogue: [
+              line(captain, "To jsou naše dresy? Proč jsou růžové?", "překvapení", "nevěřícně, s dresem v natažené ruce"),
+              line(manager, "Někdo tam nechal červenou ponožku. Já to nebyl.", "rozpaky", "rychle, uhýbá pohledem"),
+            ],
+            soundNotes: "Mokré plácnutí látky.",
+            visualNotes: "Polocelek, růžový dres v popředí, Haluška schovává ponožku za zády.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 5,
+            charactersInFrame: ids(goalie),
+            action: `${x.nm(goalie)} si růžový dres přiloží k tělu a otočí se k zrcadlu.`,
+            dialogue: [line(goalie, "Mně to sluší. Soupeř se bude smát a já mezitím chytím všechno.", "humor", "spokojeně, pózuje")],
+            soundNotes: "Krátký komický tón.",
+            visualNotes: "Detail v zrcadle, brankář se usmívá.",
+          }),
+          shot({
+            shotType: "over-the-shoulder",
+            durationSec: 9,
+            charactersInFrame: ids(captain, manager),
+            action: `${x.nm(captain)} si sedne na lavičku a začne psát na mobilu.`,
+            dialogue: [
+              line(captain, "Dám fanouškům anketu. Růžová jako nová klubová barva?", "humor", "s úšklebkem"),
+              line(manager, "Hlavně nepiš, kdo to pral.", "obavy", "šeptem, nakloněný k ní"),
+            ],
+            soundNotes: "Ťukání do displeje, cinknutí odeslané zprávy.",
+            visualNotes: "Přes rameno Halušky na displej s anketou.",
+          }),
+          ...mascotShot(x, "vyleze z koše na prádlo v růžovém dresu a zatančí.", "Vložený záběr, maskot v růžovém na pozadí šatny."),
+          shot({
+            shotType: "medium",
+            durationSec: 8,
+            charactersInFrame: ids(captain, goalie, manager),
+            action: "Všichni tři se dívají na mobil, kde přibývají hlasy.",
+            dialogue: [
+              line(goalie, "Dvacet hlasů za minutu. Lidi to milujou.", "nadšení", "nahlas, překvapeně"),
+              line(captain, "Tak to je jasné. Rozhodne komunita, jako vždycky.", "odhodlání", "pevně, s úsměvem"),
+            ],
+            soundNotes: "Rychlé cinkání notifikací.",
+            visualNotes: "Trojzáběr, tváře osvětlené displejem.",
+          }),
+        ],
+      };
+    },
+  },
+  {
+    id: "sponsor-butcher",
+    timeOfDay: "day",
+    build: (x) => {
+      const { treasurer, coach } = x.cast;
+      return {
+        locationId: x.place("kontejner-klubu"),
+        timeOfDay: "day",
+        summary: `${x.nm(treasurer)} sjedná sponzora: místní řeznictví chce logo na helmy – výměnou za klobásy.`,
+        shots: [
+          shot({
+            shotType: "establishing",
+            durationSec: 4,
+            charactersInFrame: [],
+            action: "Kontejner klubu v poledne, na dveřích visí cedule „Kancelář – klepat dvakrát“.",
+            dialogue: [],
+            soundNotes: "Ruch vesnice, štěkot psa.",
+            visualNotes: "Exteriér kontejneru, polední světlo.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 9,
+            charactersInFrame: ids(treasurer, coach),
+            action: `${x.nm(treasurer)} položí na stůl smlouvu a vedle ní obří balík klobás.`,
+            dialogue: [
+              line(treasurer, "Máme sponzora. Řeznictví Pospíšil. Logo na helmy, platba v naturáliích.", "hrdost", "slavnostně, jako by oznamoval přestup"),
+              line(coach, "V naturáliích? Kasa nebere klobásy, Mirku.", "pochybnosti", "suše, zvedne obočí"),
+            ],
+            soundNotes: "Šustění papíru, žuchnutí balíku na stůl.",
+            visualNotes: "Polocelek přes stůl, balík klobás v popředí.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 6,
+            charactersInFrame: ids(treasurer),
+            action: `${x.nm(treasurer)} poklepe na kalkulačku.`,
+            dialogue: [line(treasurer, "Ale hospoda je bere. Prodáme je po zápase a peníze půjdou do kasy.", "odhodlání", "chytře, s prstem na kalkulačce")],
+            soundNotes: "Pípání kalkulačky.",
+            visualNotes: "Detail tváře a kalkulačky.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 9,
+            charactersInFrame: ids(coach, treasurer),
+            action: `${x.nm(coach)} si přičichne ke klobáse a pomalu kývne.`,
+            dialogue: [
+              line(coach, "Dobře. Ale logo bude malé. Nechci, aby nás soupeř nazýval Uzeniny.", "humor", "vážně, s klobásou v ruce"),
+              line(treasurer, "Na pravé straně helmy. Na tu se stejně nikdo nedívá.", "spokojenost", "rychle, než si to trenér rozmyslí"),
+            ],
+            soundNotes: "Krátký smích, tikot hodin.",
+            visualNotes: "Dvojzáběr u stolu, smlouva mezi nimi.",
+          }),
+          shot({
+            shotType: "insert",
+            durationSec: 4,
+            charactersInFrame: [],
+            action: "Detail smlouvy: podpis trenéra a mastný otisk klobásy.",
+            dialogue: [],
+            soundNotes: "Škrábnutí pera.",
+            visualNotes: "Makro detail papíru.",
+          }),
+        ],
+      };
+    },
+  },
+  {
+    id: "power-outage",
+    timeOfDay: "night",
+    build: (x) => {
+      const { manager, coach, goalie } = x.cast;
+      return {
+        locationId: x.place("zimni-stadion"),
+        timeOfDay: "night",
+        summary: `Na stadionu vypadne proud uprostřed tréninku. ${x.nm(manager)} hledá jistič, tým trénuje při světle mobilů.`,
+        shots: [
+          shot({
+            shotType: "wide",
+            durationSec: 4,
+            charactersInFrame: ids(coach, goalie),
+            action: "Večerní trénink. Světla nad ledem zablikají a zhasnou.",
+            dialogue: [],
+            soundNotes: "Prasknutí, utichlé bzučení reflektorů, výkřiky v tmě.",
+            visualNotes: "Celek kluziště, náhlá tma, jen nouzové světlo u východu.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 8,
+            charactersInFrame: ids(coach, goalie),
+            action: `V tmě se rozsvítí baterky mobilů. ${x.nm(coach)} svítí brankáři do obličeje.`,
+            dialogue: [
+              line(coach, "Nikdo se nehne! Trénink pokračuje.", "odhodlání", "velitelsky, do tmy"),
+              line(goalie, "Trenére, já nevidím ani puk, ani vás.", "obavy", "polohlasně, mžourá do světla"),
+            ],
+            soundNotes: "Kroky bruslí v tichu, vzdálené kapání.",
+            visualNotes: "Polocelek, kužely světla z mobilů, siluety.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 8,
+            charactersInFrame: ids(manager),
+            action: `${x.nm(manager)} s čelovkou otevírá rozvodnou skříň plnou starých pojistek.`,
+            dialogue: [
+              line(manager, "Tahle pojistka je z roku osmdesát dva. Tahle taky. A tahle je drátek.", "zděšení", "mumlá si pro sebe"),
+            ],
+            soundNotes: "Vrzání plechových dvířek, bzučení.",
+            visualNotes: "Polocelek, čelovka osvětluje změť drátů.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 5,
+            charactersInFrame: ids(manager),
+            action: `${x.nm(manager)} zatáhne za páku a zavře oči.`,
+            dialogue: [line(manager, x.catchphrase(manager), "napětí", "šeptem")],
+            soundNotes: "Cvaknutí páky, chvíle ticha.",
+            visualNotes: "Detail tváře v kuželu čelovky.",
+          }),
+          shot({
+            shotType: "wide",
+            durationSec: 8,
+            charactersInFrame: ids(coach, goalie),
+            action: "Světla se rozsvítí. Na ledě stojí celý tým v podivných pózách, jak se v tmě srazili.",
+            dialogue: [
+              line(goalie, "Mimochodem, chytil jsem tři puky. Myslím.", "humor", "pyšně"),
+              line(coach, "Do zápisu to nepíšu. Ale do nového rozpočtu dáme elektrikáře.", "humor", "suše, rozhlíží se po stropě"),
+            ],
+            soundNotes: "Bzučení reflektorů, potlesk, smích.",
+            visualNotes: "Celek, ostré světlo, komické pózy hráčů.",
+          }),
+        ],
+      };
+    },
+  },
+  {
+    id: "fan-letter",
+    timeOfDay: "morning",
+    build: (x) => {
+      const { captain, treasurer, coach } = x.cast;
+      return {
+        locationId: x.place("kontejner-klubu"),
+        timeOfDay: "morning",
+        summary: `Do klubu dorazí dopis od nejstarší fanynky. ${x.nm(captain)} ho čte nahlas a všichni ztichnou.`,
+        shots: [
+          shot({
+            shotType: "medium",
+            durationSec: 6,
+            charactersInFrame: ids(treasurer, captain),
+            action: `${x.nm(treasurer)} třídí poštu: složenky, složenky, a jedna obálka psaná rukou.`,
+            dialogue: [line(treasurer, "Složenka, upomínka, složenka… a tohle je od paní Novákové. Je jí devadesát.", "překvapení", "zpomalí, zvedne obálku")],
+            soundNotes: "Šustění obálek.",
+            visualNotes: "Polocelek u stolu, hromádka pošty.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 9,
+            charactersInFrame: ids(captain),
+            action: `${x.nm(captain)} rozloží dopis a čte.`,
+            dialogue: [
+              line(captain, "Milí kluci a holky z Offsidu. Chodím na vás od roku šedesát.", "dojetí", "pomalu, tiše"),
+              line(captain, "Posílám dvě stovky do kasy. A ať Bohouš konečně vaří pořádný čaj.", "humor", "s úsměvem, který se láme"),
+            ],
+            soundNotes: "Tichý klavír, tikání hodin.",
+            visualNotes: "Detail tváře a rukopisu, měkké ranní světlo.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 5,
+            charactersInFrame: ids(coach),
+            action: `${x.nm(coach)} schovává termosku s čajem za záda.`,
+            dialogue: [line(coach, "Můj čaj je tradice. Ale pro paní Novákovou udělám výjimku.", "dojetí", "rozpačitě, odkašle si")],
+            soundNotes: "Krátký smích.",
+            visualNotes: "Polodetail trenéra, termoska vykukuje.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 9,
+            charactersInFrame: ids(treasurer, captain),
+            action: "Pokladník zapíše dar do knihy, kapitánka dopis připíchne na nástěnku.",
+            dialogue: [
+              line(treasurer, "Dvě stovky od paní Novákové. Zapisuju s velkým N.", "hrdost", "slavnostně"),
+              line(captain, "Pozveme ji na příští zápas. Čestné místo, deka a pořádný čaj.", "odhodlání", "rozhodně"),
+            ],
+            soundNotes: "Škrábání pera, připínáček do korku.",
+            visualNotes: "Dvojzáběr, nástěnka s dopisem v pozadí.",
+          }),
+        ],
+      };
+    },
+  },
+  {
+    id: "rival-spy",
+    timeOfDay: "evening",
+    build: (x) => {
+      const { goalie, captain } = x.cast;
+      const rival = x.cast.rival ?? x.cast.treasurer;
+      return {
+        locationId: x.place("hospoda-modra-cara"),
+        timeOfDay: "evening",
+        summary: `${x.nm(rival)} přijde do hospody v převleku a vyzvídá taktiku. Prozradí ho drahé hodinky.`,
+        shots: [
+          shot({
+            shotType: "wide",
+            durationSec: 4,
+            charactersInFrame: ids(goalie, captain, rival),
+            action: "Hospoda je plná. U okna sedí muž s nalepeným knírem a novinami vzhůru nohama.",
+            dialogue: [],
+            soundNotes: "Hospodský ruch, cinkání půllitrů.",
+            visualNotes: "Celek hospody, podezřelá postava u okna.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 8,
+            charactersInFrame: ids(goalie, captain),
+            action: `${x.nm(goalie)} kývne bradou k oknu.`,
+            dialogue: [
+              line(goalie, "Ten pán čte noviny vzhůru nohama a knír mu ujíždí doleva.", "podezření", "šeptem, nakloněný ke stolu"),
+              line(captain, "A má zlaté hodinky. Tady v hospodě má zlaté hodinky jen jeden člověk.", "humor", "šeptem, s úšklebkem"),
+            ],
+            soundNotes: "Tlumený hovor, vrzání židle.",
+            visualNotes: "Dvojzáběr u stolu, okno rozmazané v pozadí.",
+          }),
+          shot({
+            shotType: "medium",
+            durationSec: 8,
+            charactersInFrame: ids(captain, rival),
+            action: `${x.nm(captain)} si přisedne k převlečenému muži.`,
+            dialogue: [
+              line(captain, "Dobrý večer. Zajímá vás naše taktika? Je to tajné. Bránit a střílet góly.", "humor", "přátelsky, hlasitě"),
+              line(rival, "Netuším, o čem mluvíte. Jsem… turista.", "rozpaky", "hlubokým falešným hlasem"),
+            ],
+            soundNotes: "Hospoda ztichne, někdo se uchechtne.",
+            visualNotes: "Polocelek u okna, knír visí na jednom rohu.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 5,
+            charactersInFrame: ids(rival),
+            action: `Knír odpadne do piva. ${x.nm(rival)} se zvedne a odchází s hlavou vztyčenou.`,
+            dialogue: [line(rival, x.catchphrase(rival), "uražená pýcha", "důstojně, i když mu kape pivo z brady")],
+            soundNotes: "Žbluňknutí, potlesk celé hospody.",
+            visualNotes: "Detail, knír plave v půllitru.",
+          }),
+          ...mascotShot(x, "vyloví knír z piva a nalepí si ho pod čumák.", "Vložený záběr, maskot s knírem salutuje."),
+        ],
+      };
+    },
+  },
 ];
 
 /** Hrubý odhad délky scény (stejná logika jako kontrola tempa, bez konfigurace). */

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "series": {
     "id": "hc-offside",
     "title": "HC Offside",
@@ -7,7 +7,7 @@
     "tone": "laskavá komedie se sportovním napětím, slapstick a malé městské intriky",
     "audience": "rodiny a fanoušci hokeje, 10+",
     "language": "cs",
-    "targetEpisodeLengthSec": 480,
+    "targetEpisodeLengthSec": 540,
     "narrator": {
       "name": "Vypravěč",
       "voice": {
@@ -33,8 +33,8 @@
         "kind": "adjustment",
         "delta": 120,
         "balanceAfter": 120,
-        "reason": "Počáteční stav kasy (výtěžek z tomboly)",
-        "episode": 1,
+        "reason": "Počáteční stav kasy před 1. dílem (výtěžek z klubové tomboly)",
+        "episode": 0,
         "refId": null
       }
     ]
@@ -91,7 +91,7 @@
       "unlockFlag": "krajska_liga"
     }
   ],
-  "currentEpisode": 1,
+  "currentEpisode": 0,
   "locations": [
     {
       "id": "zimni-stadion",
@@ -174,13 +174,7 @@
     "rolba_bozena_funguje": "napůl"
   },
   "decisionHistory": [],
-  "storyLog": [
-    {
-      "episode": 1,
-      "title": "Pilot: Puk je placatej",
-      "summary": "Trenér Bohouš zachrání klub před zánikem tombolou, Dáša se stane kapitánkou a rival Rudolf Král začne po HC Offside pokukovat. Na konci dílu Král nabídne za brankáře Ivana tučnou sumu."
-    }
-  ],
+  "storyLog": [],
   "community": {
     "events": [
       {
@@ -341,6 +335,6 @@
     ],
     "libraryUsage": []
   },
-  "activeRoundId": "round-ep002-seed",
+  "activeRoundId": "round-ep001-seed",
   "updatedAt": "2026-12-01T10:00:00.000Z"
 }

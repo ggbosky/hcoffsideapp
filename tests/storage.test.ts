@@ -43,7 +43,7 @@ describe("JsonFileRepository – atomické ukládání", () => {
     const { dir, repo } = await freshRepo();
     await writeFile(path.join(dir, ".transaction.json"), '{"writes": [{"file": "world.js');
     await new JsonFileRepository(dir, SEED_DIR).init();
-    expect((await repo.getWorld()).currentEpisode).toBe(1);
+    expect((await repo.getWorld()).currentEpisode).toBe(0);
   });
 
   it("nenechává po sobě dočasné soubory", async () => {

@@ -80,6 +80,8 @@ export interface VideoGateInput {
   cfg: QualityGateConfig;
   /** Cílová délka dílu (s) – z config/operations.json, kontroly tempa nebo audia. */
   targetSec: number;
+  /** Pevné minimum délky (s) – kratší video kontrolou neprojde (hlavní díl: 480 s = 8 minut). */
+  minSec?: number | null;
   now: string;
 }
 
@@ -139,6 +141,10 @@ export async function runVideoGate(input: VideoGateInput): Promise<QualityGateRe
       status,
       `${sec(videoSec)} vs. cíl ${Math.round(input.targetSec)} s (${videoSec >= input.targetSec ? "+" : "−"}${Math.round(dev * 100)} %, varování nad ±${Math.round(cfg.duration.warnTolerance * 100)} %, chyba nad ±${Math.round(cfg.duration.failTolerance * 100)} %)`,
     );
+    if (input.minSec) {
+      const ok = videoSec >= input.minSec - 0.5;
+      c.add("video.minLength", "Minimální délka dílu", ok ? "pass" : "fail", `${sec(videoSec)} ${ok ? "≥" : "<"} povinné minimum ${Math.round(input.minSec)} s`);
+    }
   }
 
   // ── titulky ──

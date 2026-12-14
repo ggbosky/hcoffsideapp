@@ -10,7 +10,7 @@ render MP4 přes FFmpeg s titulky, tabulemi a pohybem kamery), **generátor stru
 opakováním selhaného kroku, `run-pipeline` pro cron / GitHub Actions, publikační balíček (název, popis se shrnutím
 hlasování a kasy, kapitoly z časové osy, tagy, klipy, náhledový obrázek, kontrola kvality), schvalování
 a adaptéry publikace – výchozí **`DryRunPublisher`** (nic nenahraje) a připravený **`YouTubePublisher`**.
-**Ladění kvality** (krok 6): kontrola tempa a délky dílu (cíl ~8 min) s automatickým dělením dlouhých replik
+**Ladění kvality** (krok 6): kontrola tempa a délky dílu (vždy aspoň 8 min, cíl 9 min) s automatickým dělením dlouhých replik
 na záběry se změnou výrazu a pozice, **automatický střih 2–4 krátkých klipů** (humor, zvrat, hlasovací výzva;
 16:9 + 9:16, titulky a popisky), **import hlasů a interakcí z reálného světa** (webhook, export/API, ruční
 formulář) a **přehled dílu** s náklady, časy kroků a historií hlasování. **Provoz** (krok 7): **rozpočtové stropy**
@@ -112,10 +112,10 @@ npm run cli -- show                # vypíše poslední scénář jako Markdown
 npm run cli -- pipeline            # stav pipeline: fáze dílů, kroky, chyby, schválení, publikace
 npm run run-pipeline               # posune díly co nejdál bez člověka (zastaví se u schválení)
 npm run cli -- package             # publikační balíček posledního dílu (metadata, kapitoly, klipy, kvalita)
-npm run cli -- approve ep-002      # schválí balíček k publikaci
-npm run cli -- publish ep-002      # publikace – výchozí DRY_RUN=true: jen účtenka, nic se nenahraje
+npm run cli -- approve ep-001      # schválí balíček k publikaci
+npm run cli -- publish ep-001      # publikace – výchozí DRY_RUN=true: jen účtenka, nic se nenahraje
 npm run cli -- retry               # zopakuje selhaný krok (hotové části zůstanou)
-npm run cli -- reset               # vrátí data do výchozího stavu ze seed souborů
+npm run cli -- reset               # začne seriál znovu 1. dílem (data ze seed souborů, předtím záloha)
 ```
 
 Ukázku výstupu najdeš v [`data/examples/ep-002.example.md`](data/examples/ep-002.example.md)
@@ -160,7 +160,7 @@ Bodová ekonomika se nastavuje v **jednom souboru** [`config/economy.json`](conf
    a hudební podkres (`ducking: true` + úseky řeči, kdy se hudba ztlumí).
 
 ```
-data/runtime/output/episodes/ep-002/
+data/runtime/output/episodes/ep-001/
 ├── audio/lines/s01-sh02-l01-trener-bohous.wav   # klip každé repliky
 ├── audio/narration/intro.wav, outro.wav         # vypravěč
 ├── audio/scene-001.wav …                        # dialogová stopa scény (přesně na délku scény)
@@ -206,7 +206,7 @@ data/runtime/output/episodes/ep-002/
    jako vypínatelná stopa. Výsledek se ověří čtením MP4 (délka, stopy).
 
 ```
-data/runtime/output/episodes/ep-002/
+data/runtime/output/episodes/ep-001/
 ├── visual-plan.json             # vizuální plán (segmenty, stavy, titulky, tabule, kamera; ukázka: data/examples/)
 ├── subtitles.srt, subtitles.vtt # titulky celého dílu
 ├── visual/storyboard/*.png      # náhled každého záběru (dashboard, přeskakování ve videu)
@@ -260,7 +260,7 @@ uzavře prošlé kolo → audio → video → balíček → **⏸ čeká na schv
 **Publikační balíček** (`npm run cli -- package`, tlačítko „📦 Připravit balíček“) – nic se nenahrává:
 
 ```
-data/runtime/output/episodes/ep-002/publish/
+data/runtime/output/episodes/ep-001/publish/
 ├── package.json          # vše strojově (metadata, kapitoly, klipy, kvalita, otisk)
 ├── title.txt, description.txt, tags.txt, chapters.txt
 ├── social.md             # krátký post (≤ 280), Instagram/TikTok/Shorts, komunita
@@ -269,7 +269,7 @@ data/runtime/output/episodes/ep-002/publish/
 └── thumbnail.png         # náhledový obrázek 1280×720 (snímek z videa + název + „DÍL N“)
 ```
 
-Krátké klipy vznikají při přípravě balíčku do `episodes/ep-002/clips/` (viz krok 6 níže).
+Krátké klipy vznikají při přípravě balíčku do `episodes/ep-001/clips/` (viz krok 6 níže).
 
 - **Název** ze šablony (`{title} | {series} – díl {n}`) + varianty, **popis** s loglinem, shrnutím hlasování
   (procenta, splněno/nouzově), stavem kasy, milníky, kapitolami a výzvou k dalšímu hlasování; limity YouTube
@@ -309,8 +309,8 @@ Co je potřeba pro ostré nahrávání (Google Cloud projekt, OAuth, `npm run yo
 | `PIPELINE_AUTORUN_SEC` | `0` | Plánovač serveru: run-pipeline každých N s |
 | `PIPELINE_TRIGGER` | `cli` / `ci` | Kdo běh spustil (historie, limit automatických pokusů) |
 
-V dashboardu: karta **„Pipeline a publikace“** (fáze všech dílů, ▶ Spustit pipeline, odznak DRY-RUN / ŽIVĚ)
-a v detailu dílu panel **„📤 Publikace“** – kroky, náhled balíčku (název, tagy, kapitoly a klipy s přeskočením
+V dashboardu: záložka **„📤 Výroba a publikace“** (fáze všech dílů, ▶ Spustit pipeline, odznak DRY-RUN / ŽIVĚ)
+a v detailu dílu podzáložka **„📤 Publikace“** – kroky, náhled balíčku (název, tagy, kapitoly a klipy s přeskočením
 ve videu, kontrola kvality, popis, texty pro sítě, náhledový obrázek) a tlačítka Připravit balíček / Schválit /
 Zamítnout / Publikovat (dry-run) / Zopakovat krok.
 
@@ -336,7 +336,7 @@ Nastavení je v **`config/production.json`** (tempo, zdroje hlasů, ceník) a v 
 **Krátké klipy / upoutávky** – `npm run cli -- clips [ep-XXX] [--plan] [--force]`, automaticky v kroku balíčku:
 
 ```
-data/runtime/output/episodes/ep-002/clips/
+data/runtime/output/episodes/ep-001/clips/
 ├── clips.json                 # výběr, časy, skóre, důvody, popisky, otisk (stejný vstup = nestříhá se znovu)
 ├── clip-01.mp4                # 16:9 z episode.mp4 (s vypálenými titulky dílu)
 ├── clip-01.vertical.mp4       # 9:16 pro Shorts/Reels/TikTok: rozmazané pozadí + hook nahoře + výzva dole
@@ -399,7 +399,7 @@ npm run cli -- snapshot --note "před experimentem"   # ruční záloha stavu sv
 npm run cli -- snapshots           # seznam záloh (nejnovější nahoře)
 npm run cli -- rollback latest     # NÁHLED: co by se vrátilo (díly, kola, kasa, hlasy)
 npm run cli -- rollback latest --yes   # návrat; předtím se uloží pojistná záloha before_rollback
-npm run cli -- gate ep-002         # kontrola kvality videa a balíčku (exit 1 = neprošlo)
+npm run cli -- gate ep-001         # kontrola kvality videa a balíčku (exit 1 = neprošlo)
 ```
 
 **Rozpočtové stropy (Budget Guard)** – `src/budget/`:
@@ -427,7 +427,7 @@ npm run cli -- gate ep-002         # kontrola kvality videa a balíčku (exit 1 
   (odstraněné/vrácené díly, znovu otevřená kola, kasa, hlasy), s `--yes` stav vrátí. Výstupy odstraněných dílů
   se nemažou, ale přesunou do `OUTPUT_DIR/rolled-back/`. Kolo, kterému mezitím vypršel termín, dostane
   `reopenGraceMinutes` navíc. Díl už **živě publikovaný** se vrátit nedá bez `--force`.
-- V dashboardu karta **„Provoz a zálohy“**: rozpočet dne, tlačítko „💾 Záloha teď“ a seznam záloh s ⏪ návratem.
+- V dashboardu záložka **„📈 Statistiky a provoz“**: rozpočet dne, tlačítko „💾 Záloha teď“ a seznam záloh s ⏪ návratem.
 
 **Kontrola kvality před publikací (Quality Gate)** – `src/quality-gate/`:
 
@@ -502,7 +502,7 @@ zálohy i návrat:
   napsání dílu se **zkontroluje**, že v něm opravdu je (`episode.community`, jinak QA varování „Komunita: …“).
 - Zapracované události se v téže transakci jako díl označí `used` (s číslem dílu). Limity: max. otevřených
   událostí, max. návrhů na diváka, délka textů – vše v `config/community.json`.
-- V dashboardu karta **„Komunita“**: co půjde do příštího dílu, hlasování s průběžnými výsledky, návrhy diváků,
+- V dashboardu záložka **„🤝 Komunita“**: co půjde do příštího dílu, hlasování s průběžnými výsledky, návrhy diváků,
   postup výzev, schválit/zamítnout, formulář pro novou událost a náhled katalogu nápadů. Seed obsahuje 4 ukázkové
   události (hlasování o nápisu na dresy, výzvu, milník „Křest nových dresů“ a nápad diváka).
 
@@ -543,8 +543,8 @@ v **[`config/visual.json`](config/visual.json) › `profiles`**, platformy a slo
 
 ```bash
 npm run cli -- formats                           # režimy, cílové délky, poměry stran, co dostane příští díl
-npm run cli -- close --mode daily_short          # krátký denní díl 45–75 s (9:16), kolo 24 h   (také --short)
-npm run cli -- close --mode full_episode         # hlavní ~8min díl (16:9) s rekapitulací krátkých dílů   (--full)
+npm run cli -- close --mode daily_short          # krátký denní díl 45–75 s (9:16), kolo 24 h – jen když je zapnutý (formats.daily_short.enabled)
+npm run cli -- close --mode full_episode         # hlavní díl ≥ 8 min (16:9) s rekapitulací krátkých dílů   (--full)
 npm run cli -- video ep-003                      # hlavní video v poměru podle formátu dílu
 npm run cli -- video ep-003 --format 9:16        # + varianta na výšku → episode-9x16.mp4 (stejné audio a titulky)
 npm run cli -- plan ep-003 --format 9:16         # vizuální plán varianty (rozložení, bezpečné zóny)
@@ -560,7 +560,8 @@ npm run cli -- distribution show ep-003:youtube:full_episode               # tex
 
 | | Hlavní díl (`full_episode`) | Krátký denní díl (`daily_short`) |
 |---|---|---|
-| Délka | ~8 min (`pacing.targetSec`, ±tolerance) | 45–75 s, cíl 60 s |
+| Délka | **nejméně 8 min** (`minSec` 480), cíl 9 min, max. 12 min | 45–75 s, cíl 60 s |
+| Výchozí stav | zapnutý (`enabled: true`) | **vypnutý** (`enabled: false`) – každý díl má mít aspoň 8 minut |
 | Hlavní poměr stran | 16:9 (1920×1080) | 9:16 (1080×1920) |
 | Děj | víc lokací a dialogů, zvrat, komunitní události, **rekapitulace** krátkých dílů od minulého hlavního dílu | max. 3 scény, rychlý spád (kratší repliky a záběry), max. 1 komunitní událost, na konci jasná volba A/B „Hlasujte hned“ |
 | Hlasovací kolo | `economy.round.durationHours` | 24 h (`formats.daily_short.roundHours`) |
@@ -584,13 +585,35 @@ npm run cli -- distribution show ep-003:youtube:full_episode               # tex
   `index.json`) a přehled do `output/distribution-calendar.md`: hlavní video = název s číslem dílu, synopse,
   rekapitulace, kapitoly, výzva k hlasování s odkazem (`publish.metadata.voteUrl`) a připnutý komentář; krátké
   video = háček + volba A/B + „Hlasujte hned“ + hashtagy. Délky názvů a popisků podle limitů platformy.
-- V dashboardu: **volba režimu** u tlačítka „Uzavřít kolo“, **volba poměru stran** u videa (hlavní / varianta,
-  plán i přehrávač) a karta **„📅 Publikační kalendář“** (stav podle platforem, naplánovat, zveřejnit, vynechat,
-  vrátit, texty).
+- V dashboardu: **volba režimu** u tlačítka „Uzavřít kolo“ (jen když je zapnutý víc než jeden režim), **volba poměru
+  stran** v záložce dílu 🎬 Video (hlavní / varianta, plán i přehrávač) a **„📅 Publikační kalendář“** v záložce
+  📤 Výroba a publikace (stav podle platforem, naplánovat, zveřejnit, vynechat, vrátit, texty).
 
 | Proměnná | Výchozí | Popis |
 |---|---|---|
 | `DISTRIBUTION_CONFIG` | `./config/distribution.json` | Platformy (co přijímají, poměr stran, max. délka, limity textů, hashtagy, sloty), časové pásmo, CTA |
+
+### Délka a kvalita dílu, start od 1. dílu, přehledný dashboard (krok 10)
+
+- **Každý díl má nejméně 8 minut** (`config/production.json` › `formats.full_episode`: `minSec` 480, cíl `targetSec` 540,
+  `maxSec` 720; `pacing.minSec` 480). Minimum hlídají tři místa:
+  - **scénář** – Claude dostane povinné minimum, počet scén a replik pro danou délku; když napíše kratší díl, aplikace ho
+    **jednou nechá přepsat** s konkrétním pokynem („přidej zhruba N s děje“) a ponechá delší verzi. Offline šablona
+    přidává vedlejší příběhy (15 různých), dokud díl nemá rezervu nad minimem;
+  - **kontrola tempa** – díl pod minimem je chyba (`too_short`, ❌) i tehdy, když je v toleranci od cíle;
+  - **kontrola kvality videa** – kontrola „Minimální délka dílu“ (`video.minLength`) zastaví díl kratší než 8 minut.
+- **Krátký denní díl je ve výchozím stavu vypnutý** (`formats.daily_short.enabled: false`) – nedá se zvolit
+  v dashboardu ani v CLI (`close --mode daily_short` vrátí srozumitelnou chybu). Zapneš ho přepsáním na `true`.
+  Svislé video 9:16 (upoutávky, varianta dílu) funguje dál.
+- **Seriál začíná 1. dílem** – výchozí data (`data/seed/`) mají prázdnou kroniku, kasu 120 puků z klubové tomboly
+  a otevřené hlasování „o 1. dílu“. Změna verze dat (`schemaVersion` 5) při prvním spuštění **sama** zazálohuje
+  stará data (`data/runtime.backup-v4-*`) a začne znovu; ručně kdykoli `npm run cli -- reset` nebo „↺ Začít znovu“.
+- **Dashboard v záložkách** – nahoře stav (díl, kasa, odpočet hlasování) a sekce:
+  🗳 **Hlasování** (otázka, volby, hlasy, uzavření kola; pro nový seriál krátký návod),
+  🎬 **Díly** (seznam dílů; detail má podzáložky 📋 Přehled · 📜 Scénář · 🎙 Zvuk · 🎬 Video · 📤 Publikace),
+  📤 **Výroba a publikace** (pipeline, kalendář), 🤝 **Komunita**, 🏒 **Klub** (kasa, milníky, historie, fanoušci,
+  postavy), 📈 **Statistiky a provoz** (analytika, rozpočet, zálohy). Vybraná záložka se pamatuje
+  (a jde odkázat adresou, např. `http://localhost:3000/#dily`); po uzavření kola se otevře nový díl.
 
 ## Proměnné prostředí (přehled)
 

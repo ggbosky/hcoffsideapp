@@ -766,7 +766,7 @@ export class SeriesApp {
     const cfg = this.config.operations.qualityGate;
     const now = this.ctx.clock().toISOString();
     const video = episode.video?.full
-      ? await runVideoGate({ episode, outputRoot: this.config.outputDir, cfg, targetSec: gateTargetSec(cfg, pacingFor(this.config.production, episodeFormat(episode)).targetSec, episode), now })
+      ? await runVideoGate({ episode, outputRoot: this.config.outputDir, cfg, targetSec: gateTargetSec(cfg, pacingFor(this.config.production, episodeFormat(episode)).targetSec, episode), minSec: pacingFor(this.config.production, episodeFormat(episode)).minSec ?? null, now })
       : null;
     const pkg = await readPublicationPackage(this.config.outputDir, episodeId);
     const pack = pkg

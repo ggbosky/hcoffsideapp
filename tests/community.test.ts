@@ -176,7 +176,7 @@ describe("komunitní události v pipeline (aplikace)", () => {
   it("ukázkové události ze seedu se posunou spolu se seed kolem na „teď“ (v ukázce hned běží)", async () => {
     const { app } = await createTestApp();
     const { events, nextEpisode } = await app.listCommunity();
-    expect(nextEpisode).toBe(2);
+    expect(nextEpisode).toBe(1);
     const poll = events.find((e) => e.kind === "detail_vote")!;
     expect(poll.status).toBe("open");
     expect(Date.parse(poll.poll!.closesAt)).toBeGreaterThan(T0); // hodiny testu začínají v T0
@@ -205,13 +205,13 @@ describe("komunitní události v pipeline (aplikace)", () => {
     await app.moderateCommunityEvent(idea.id, { approve: true, by: "editor" });
 
     const before = await app.listCommunity();
-    expect(before.nextEpisode).toBe(2);
+    expect(before.nextEpisode).toBe(1);
     expect(before.events.find((e) => e.id === ch.id)?.status).toBe("approved");
     expect(before.next.map((b) => b.id)).toEqual([ev.id, ch.id]);
 
     await app.castVote(SEED_ROUND, { voterId: "fanousek", optionId: "B", boost: 5 });
     const { episode } = await app.closeRoundAndGenerate();
-    expect(episode.id).toBe("ep-002");
+    expect(episode.id).toBe("ep-001");
     // Volba B (prodej Ivana) dorovná kasu na nové dresy → ukázkový seed milník „Křest nových dresů“
     // (priorita 3) jde do dílu přednostně, výzva počká na další díl (max. 2 události na díl).
     expect(episode.community?.events).toEqual([
@@ -226,14 +226,14 @@ describe("komunitní události v pipeline (aplikace)", () => {
 
     const s = await app.snapshot();
     const byId = new Map(s.world.community.events.map((e) => [e.id, e]));
-    expect(byId.get(ev.id)).toMatchObject({ status: "used", usedInEpisode: 2 });
-    expect(byId.get("ce-3-krest-novych-dresu")).toMatchObject({ status: "used", usedInEpisode: 2 });
+    expect(byId.get(ev.id)).toMatchObject({ status: "used", usedInEpisode: 1 });
+    expect(byId.get("ce-3-krest-novych-dresu")).toMatchObject({ status: "used", usedInEpisode: 1 });
     expect(byId.get(ch.id)?.status).toBe("approved");
     expect(byId.get(idea.id)?.status).toBe("approved");
-    expect(s.world.community.libraryUsage.filter((u) => u.episode === 2).map((u) => u.itemId).sort()).toEqual([...episode.community!.libraryIds].sort());
+    expect(s.world.community.libraryUsage.filter((u) => u.episode === 1).map((u) => u.itemId).sort()).toEqual([...episode.community!.libraryIds].sort());
 
     const after = await app.listCommunity();
-    expect(after.nextEpisode).toBe(3);
+    expect(after.nextEpisode).toBe(2);
     expect(after.next.map((b) => b.id)).toEqual([ch.id, idea.id]);
 
     // Další díl zapracuje výzvu (odměna) i nápad diváka.

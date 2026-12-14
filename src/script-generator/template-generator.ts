@@ -588,8 +588,10 @@ export class TemplateScriptGenerator implements ScriptGenerator {
     // Vedlejší příhody: nejdřív ty, které se v posledních dílech neobjevily (střídání místo opakování).
     const usage = world.community?.libraryUsage ?? [];
     const interludes = orderByFreshness(INTERLUDES.map((i) => ({ id: `interlude:${i.id}`, interlude: i })), usage, rng);
+    // Cíl, ale nikdy pod povinné minimum (+ rezerva, skutečné namluvení se od odhadu liší).
+    const enough = Math.max(target * 0.97, (input.format?.minSec ?? 0) * 1.08);
     for (const { id, interlude } of interludes) {
-      if (estimate >= target * 0.97) break;
+      if (estimate >= enough) break;
       add(interlude.timeOfDay, interlude.build(ictx));
       library.push({ itemId: id, kind: "interlude" });
     }

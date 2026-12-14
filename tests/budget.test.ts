@@ -75,14 +75,14 @@ describe("budget guard: rozhodnutí před placeným krokem", () => {
   });
 
   it("strop na díl a limity rozsahu (scény, znaky)", () => {
-    const ledger = ledgerWith([["llm", 0.9, "ep-002"]]);
-    const llm = checkBudget({ config: budgetCfg(), ledger, service: "llm", episodeId: "ep-002", estimate: 0.2, now: NOW, hasFallback: true });
+    const ledger = ledgerWith([["llm", 0.9, "ep-001"]]);
+    const llm = checkBudget({ config: budgetCfg(), ledger, service: "llm", episodeId: "ep-001", estimate: 0.2, now: NOW, hasFallback: true });
     expect(llm.action).toBe("fallback");
-    expect(llm.reasons[0]).toContain("Strop na díl ep-002 – Scénář (LLM)");
+    expect(llm.reasons[0]).toContain("Strop na díl ep-001 – Scénář (LLM)");
     // jiný díl stejný strop nevyčerpal
-    expect(checkBudget({ config: budgetCfg(), ledger, service: "llm", episodeId: "ep-003", estimate: 0.2, now: NOW, hasFallback: true }).action).toBe("proceed");
+    expect(checkBudget({ config: budgetCfg(), ledger, service: "llm", episodeId: "ep-002", estimate: 0.2, now: NOW, hasFallback: true }).action).toBe("proceed");
 
-    const scope = checkBudget({ config: budgetCfg(), ledger: emptyLedger("USD"), service: "tts", episodeId: "ep-002", estimate: 0.01, now: NOW, hasFallback: true, scope: { scenes: 30, chars: 20_000 } });
+    const scope = checkBudget({ config: budgetCfg(), ledger: emptyLedger("USD"), service: "tts", episodeId: "ep-001", estimate: 0.01, now: NOW, hasFallback: true, scope: { scenes: 30, chars: 20_000 } });
     expect(scope.action).toBe("fallback");
     expect(scope.reasons).toEqual(["Počet scén: 30 > limit 20", "Znaků k namluvení: 20000 > limit 10000"]);
 
@@ -104,26 +104,26 @@ describe("budget guard v aplikaci", () => {
     const paid = new PaidFakeTTS();
     const tight = await createTestApp({ tts: paid, config: { operations: ops((o) => (o.budget.perEpisode.ttsUsd = 0.01)) } });
     await tight.app.closeRoundAndGenerate();
-    const ep = await tight.app.generateEpisodeAudio("ep-002");
+    const ep = await tight.app.generateEpisodeAudio("ep-001");
     expect(ep.audio?.provider).toBe("mock");
     expect(paid.calls).toBe(0);
     const status = await tight.app.budgetStatus();
-    expect(status.decisions[0]).toMatchObject({ service: "tts", action: "fallback", episodeId: "ep-002" });
+    expect(status.decisions[0]).toMatchObject({ service: "tts", action: "fallback", episodeId: "ep-001" });
     expect(status.spentToday.total).toBe(0);
-    const view = await tight.app.pipelineView("ep-002");
+    const view = await tight.app.pipelineView("ep-001");
     expect(view.steps.find((s) => s.step === "audio")?.note).toContain("přepínám na mock hlasy");
 
     const roomy = await createTestApp({ tts: new PaidFakeTTS(), config: { operations: ops((o) => (o.budget.perEpisode.ttsUsd = 50)) } });
     await roomy.app.closeRoundAndGenerate();
-    const ep2 = await roomy.app.generateEpisodeAudio("ep-002");
+    const ep2 = await roomy.app.generateEpisodeAudio("ep-001");
     expect(ep2.audio?.provider).toBe("elevenlabs");
     const s2 = await roomy.app.budgetStatus();
     expect(s2.spentToday.byService.tts).toBeGreaterThan(0);
-    expect(s2.recent[0]).toMatchObject({ service: "tts", episodeId: "ep-002", provider: "elevenlabs", unit: "znaky" });
-    expect(s2.episodes).toEqual([{ episodeId: "ep-002", spent: expect.objectContaining({ total: s2.spentToday.total }) }]);
+    expect(s2.recent[0]).toMatchObject({ service: "tts", episodeId: "ep-001", provider: "elevenlabs", unit: "znaky" });
+    expect(s2.episodes).toEqual([{ episodeId: "ep-001", spent: expect.objectContaining({ total: s2.spentToday.total }) }]);
 
     // Druhé namluvení je celé z cache → odhad 0 → v limitu i při téměř vyčerpaném stropu
-    const again = await roomy.app.generateEpisodeAudio("ep-002");
+    const again = await roomy.app.generateEpisodeAudio("ep-001");
     expect(again.audio?.provider).toBe("elevenlabs");
   });
 
@@ -131,9 +131,9 @@ describe("budget guard v aplikaci", () => {
     const paid = new PaidFakeTTS();
     const t = await createTestApp({ tts: paid, config: { operations: ops((o) => Object.assign(o.budget, { mode: "block", limits: { ...o.budget.limits, maxScenes: 2 } })) } });
     await t.app.closeRoundAndGenerate();
-    await expect(t.app.generateEpisodeAudio("ep-002")).rejects.toMatchObject({ code: "budget_exceeded" });
+    await expect(t.app.generateEpisodeAudio("ep-001")).rejects.toMatchObject({ code: "budget_exceeded" });
     expect(paid.calls).toBe(0);
-    const view = await t.app.pipelineView("ep-002");
+    const view = await t.app.pipelineView("ep-001");
     expect(view.stage).toBe("failed");
     expect(view.failure).toMatchObject({ step: "audio", code: "budget_exceeded" });
     expect(view.failure?.reason).toContain("Počet scén");
@@ -155,6 +155,6 @@ describe("budget guard v aplikaci", () => {
     const s = await t2.app.budgetStatus();
     // 7000 × 4 $/M + 14000 × 20 $/M = 0,308 $
     expect(s.spentToday.byService.llm).toBeCloseTo(0.308, 4);
-    expect(s.recent[0]).toMatchObject({ service: "llm", episodeId: "ep-002", provider: "claude-opus-5-5" });
+    expect(s.recent[0]).toMatchObject({ service: "llm", episodeId: "ep-001", provider: "claude-opus-5-5" });
   });
 });

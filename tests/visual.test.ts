@@ -27,7 +27,7 @@ if (!ffmpeg && process.env.REQUIRE_FFMPEG === "1") throw new Error("REQUIRE_FFMP
 async function episodeWithAudio() {
   const ctx = await createTestApp();
   await ctx.app.closeRoundAndGenerate();
-  const ep = await ctx.app.generateEpisodeAudio("ep-002");
+  const ep = await ctx.app.generateEpisodeAudio("ep-001");
   const s = await ctx.app.snapshot();
   return { ...ctx, ep, world: s.world, characters: s.characters };
 }
@@ -187,7 +187,7 @@ describe("visual: vizuální plán dílu", () => {
   it("díl bez audia nejde naplánovat (časová osa je z kroku 3)", async () => {
     const { app } = await createTestApp();
     await app.closeRoundAndGenerate();
-    await expect(app.planEpisodeVisuals("ep-002")).rejects.toThrow(/audio/);
+    await expect(app.planEpisodeVisuals("ep-001")).rejects.toThrow(/audio/);
   });
 });
 
@@ -349,10 +349,10 @@ describe.skipIf(!ffmpeg)("renderer: MP4 přes FFmpeg (lokální/testovací reži
   it("rychlý náhled: prvních N sekund v nízkém rozlišení, s obrazem, zvukem i titulky", async () => {
     const { app, dir } = await createTestApp();
     await app.closeRoundAndGenerate();
-    const ep = await app.renderEpisodeVideo("ep-002", { preview: true }); // audio se doplní automaticky
+    const ep = await app.renderEpisodeVideo("ep-001", { preview: true }); // audio se doplní automaticky
     const p = app.config.visual.preview;
     const preview = ep.video!.preview!;
-    expect(preview).toMatchObject({ path: "episodes/ep-002/preview.mp4", width: p.width, height: p.height, fps: p.fps, fromSeconds: 0 });
+    expect(preview).toMatchObject({ path: "episodes/ep-001/preview.mp4", width: p.width, height: p.height, fps: p.fps, fromSeconds: 0 });
     expect(preview.durationSeconds).toBe(p.seconds);
     expect(ep.video!.full).toBeNull();
     expect(ep.production.status).not.toBe("produced");
@@ -371,13 +371,13 @@ describe.skipIf(!ffmpeg)("renderer: MP4 přes FFmpeg (lokální/testovací reži
   it("celý díl: episode.mp4 má délku audia, storyboard a titulky; díl je vyrobený", async () => {
     const { app, dir } = await createTestApp();
     await app.closeRoundAndGenerate();
-    await app.generateEpisodeAudio("ep-002");
+    await app.generateEpisodeAudio("ep-001");
     const stages: string[] = [];
-    const ep: EpisodeScript = await app.renderEpisodeVideo("ep-002", { onProgress: (_f, stage) => stages.push(stage) });
+    const ep: EpisodeScript = await app.renderEpisodeVideo("ep-001", { onProgress: (_f, stage) => stages.push(stage) });
     const total = ep.audio!.totalDurationSeconds;
     const full = ep.video!.full!;
     const v = app.config.visual.video;
-    expect(full).toMatchObject({ path: "episodes/ep-002/episode.mp4", width: v.width, height: v.height, fps: v.fps, fromSeconds: 0 });
+    expect(full).toMatchObject({ path: "episodes/ep-001/episode.mp4", width: v.width, height: v.height, fps: v.fps, fromSeconds: 0 });
     expect(ep.production.status).toBe("produced");
     expect(ep.production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "qa_video"]);
     expect(new Set(stages).size).toBeGreaterThan(1);
@@ -398,9 +398,9 @@ describe.skipIf(!ffmpeg)("renderer: MP4 přes FFmpeg (lokální/testovací reži
     expect(ep.video!.assets.placeholder).toBeGreaterThan(0);
 
     // Celá produkce: audio i video už existují → jen publikační balíček, pak čeká na schválení
-    const report = await app.produceEpisode("ep-002");
+    const report = await app.produceEpisode("ep-001");
     expect(report.episodes[0]!.steps.filter((s) => s.action === "done").map((s) => s.step)).toEqual(["package"]);
-    expect((await app.getEpisode("ep-002")).video?.full?.renderedAt).toBe(full.renderedAt);
+    expect((await app.getEpisode("ep-001")).video?.full?.renderedAt).toBe(full.renderedAt);
   });
 });
 
@@ -416,8 +416,8 @@ describe("renderer: bez FFmpeg", () => {
       },
     });
     await app.closeRoundAndGenerate();
-    await expect(app.renderEpisodeVideo("ep-002", { preview: true })).rejects.toMatchObject({ code: "renderer_unavailable" });
-    const ep = (await app.snapshot()).episodes.find((e) => e.id === "ep-002")!;
+    await expect(app.renderEpisodeVideo("ep-001", { preview: true })).rejects.toMatchObject({ code: "renderer_unavailable" });
+    const ep = (await app.snapshot()).episodes.find((e) => e.id === "ep-001")!;
     expect(ep.video).toBeNull();
   });
 });

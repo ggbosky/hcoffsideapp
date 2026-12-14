@@ -25,12 +25,12 @@ const ffmpeg = await findFfmpeg(process.env.FFMPEG_PATH ?? null);
 if (!ffmpeg && process.env.REQUIRE_FFMPEG === "1") throw new Error("REQUIRE_FFMPEG=1, ale FFmpeg nebyl nalezen.");
 const e2e = ffmpeg ? it : it.skip;
 
-/** Díl ep-002 s namluveným (mock) audiem – skutečná časová osa scén bez FFmpeg. */
+/** Díl ep-001 s namluveným (mock) audiem – skutečná časová osa scén bez FFmpeg. */
 async function episodeWithAudio() {
   const t = await createTestApp();
   await t.app.castVote(SEED_ROUND, { voterId: "fanousek", optionId: "B", boost: 5 });
   await t.app.closeRoundAndGenerate();
-  const episode = await t.app.generateEpisodeAudio("ep-002");
+  const episode = await t.app.generateEpisodeAudio("ep-001");
   const [world, characters] = await Promise.all([t.app.ctx.repo.getWorld(), t.app.getCharacters()]);
   const round = await t.app.ctx.repo.getRound(episode.basedOn.roundId);
   return { ...t, episode, world, characters, round, settings: t.app.config.publish.settings };
@@ -146,9 +146,9 @@ describe("publisher: metadata a klipy", () => {
 
 describe("automatizace: odvození fáze z faktů", () => {
   const run = (over: Partial<PipelineRun> = {}): PipelineRun => ({
-    id: "run-ep-002",
+    id: "run-ep-001",
     episodeNumber: 2,
-    episodeId: "ep-002",
+    episodeId: "ep-001",
     roundId: null,
     stage: "draft",
     steps: {},
@@ -163,7 +163,7 @@ describe("automatizace: odvození fáze z faktů", () => {
   const facts = (over: Partial<EpisodeFacts> = {}): EpisodeFacts => ({
     episodeNumber: 2,
     round: null,
-    episode: { id: "ep-002" } as EpisodeScript,
+    episode: { id: "ep-001" } as EpisodeScript,
     audioReady: true,
     videoReady: true,
     packageFingerprint: "fp1",
@@ -223,7 +223,7 @@ describe("publisher: YouTube adaptér (bez sítě)", () => {
 
   async function fixture() {
     const out = await mkdtemp(path.join(os.tmpdir(), "hc-offside-yt-"));
-    const dir = path.join(out, "episodes", "ep-002");
+    const dir = path.join(out, "episodes", "ep-001");
     await mkdir(path.join(dir, "publish"), { recursive: true });
     const video = Buffer.alloc(600 * KiB, 7);
     for (let i = 0; i < video.length; i += 997) video[i] = i % 251;
@@ -231,11 +231,11 @@ describe("publisher: YouTube adaptér (bez sítě)", () => {
     await writeFile(path.join(dir, "publish", "thumbnail.png"), Buffer.from("png"));
     await writeFile(path.join(dir, "subtitles.srt"), "1\n00:00:00,000 --> 00:00:01,000\nAhoj\n");
     const pkg = {
-      episodeId: "ep-002",
+      episodeId: "ep-001",
       episodeNumber: 2,
       fingerprint: "fp-yt",
       metadata: { title: "Díl 2", description: "Popis", tags: ["hokej"], language: "cs" },
-      files: { dir: "episodes/ep-002/publish", video: "episodes/ep-002/episode.mp4", subtitles: "episodes/ep-002/subtitles.srt", thumbnail: "episodes/ep-002/publish/thumbnail.png", review: "" },
+      files: { dir: "episodes/ep-001/publish", video: "episodes/ep-001/episode.mp4", subtitles: "episodes/ep-001/subtitles.srt", thumbnail: "episodes/ep-001/publish/thumbnail.png", review: "" },
     } as unknown as PublicationPackage;
     return { out, video, pkg, input: { pkg, episode: {} as EpisodeScript, outputRoot: out, now: new Date().toISOString() } };
   }
@@ -357,7 +357,7 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
     const { app } = await createTestApp({ renderer });
     await app.closeRoundAndGenerate({ trigger: "test" });
 
-    const manual = await app.runPipeline({ episodeId: "ep-002", trigger: "ui" });
+    const manual = await app.runPipeline({ episodeId: "ep-001", trigger: "ui" });
     expect(manual.ok).toBe(true); // ruční běh jen vysvětlí, proč se dál nejde
     const steps = manual.episodes[0]!.steps;
     expect(steps.map((s) => [s.step, s.action])).toEqual([
@@ -365,16 +365,16 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
       ["video", "blocked"],
     ]);
     expect(steps[1]!.note).toContain(detail);
-    const view = await app.pipelineView("ep-002");
+    const view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("audio_ready");
     expect(view.failure).toBeNull();
-    expect((await app.runs.get(2))!.steps.video?.attempts ?? 0).toBe(0);
+    expect((await app.runs.get(1))!.steps.video?.attempts ?? 0).toBe(0);
 
     // Plánovač / CI na chybějící nástroj upozorní (exit code), pořád bez „selhaného“ dílu.
     const auto = await app.runPipeline({ trigger: "scheduler" });
     expect(auto.ok).toBe(false);
     expect(auto.episodes[0]!.steps.at(-1)).toMatchObject({ step: "video", action: "blocked" });
-    expect((await app.pipelineView("ep-002")).stage).toBe("audio_ready");
+    expect((await app.pipelineView("ep-001")).stage).toBe("audio_ready");
   });
 
   it("selhaný krok → stav failed s krokem a důvodem; automat po maxAttempts přestane, retry pokračuje", async () => {
@@ -385,7 +385,7 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
     const r1 = await app.runPipeline({ until: "audio_ready", trigger: "scheduler" });
     expect(r1.ok).toBe(false);
     expect(r1.episodes[0]!.steps.at(-1)).toMatchObject({ step: "audio", action: "failed" });
-    let view = await app.pipelineView("ep-002");
+    let view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("failed");
     expect(view.failure).toMatchObject({ step: "audio", attempt: 1 });
     expect(view.failure!.reason).toMatch(/TTS služba neodpovídá/);
@@ -396,16 +396,16 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
     await app.runPipeline({ until: "audio_ready", trigger: "scheduler" });
     const blocked = await app.runPipeline({ until: "audio_ready", trigger: "scheduler" });
     expect(blocked.episodes[0]!.steps.at(-1)).toMatchObject({ step: "audio", action: "blocked" });
-    expect((await app.runs.get(2))!.steps.audio).toMatchObject({ attempts: 3, consecutiveFailures: 3, status: "failed" });
+    expect((await app.runs.get(1))!.steps.audio).toMatchObject({ attempts: 3, consecutiveFailures: 3, status: "failed" });
 
     // Služba zase běží → ruční retry zopakuje jen selhaný krok
     failures.n = 0;
-    const retried = await app.runPipeline({ episodeId: "ep-002", until: "audio_ready", retry: true, trigger: "cli" });
+    const retried = await app.runPipeline({ episodeId: "ep-001", until: "audio_ready", retry: true, trigger: "cli" });
     expect(retried.ok).toBe(true);
-    view = await app.pipelineView("ep-002");
+    view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("audio_ready");
     expect(view.failure).toBeNull();
-    const run = (await app.ctx.repo.listRuns()).find((r) => r.episodeNumber === 2)!;
+    const run = (await app.ctx.repo.listRuns()).find((r) => r.episodeNumber === 1)!;
     expect(run.steps.audio).toMatchObject({ status: "done", attempts: 4, consecutiveFailures: 0 });
     expect(run.history.filter((h) => h.step === "audio").map((h) => h.event)).toEqual(["started", "failed", "started", "failed", "started", "failed", "started", "done"]);
   });
@@ -421,7 +421,7 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
       config: { fallbackOnError: false },
     });
     await expect(app.closeRoundAndGenerate({ trigger: "test" })).rejects.toThrow(/přetížení/);
-    const view = await app.pipelineView("ep-002");
+    const view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("failed");
     expect(view.failure).toMatchObject({ step: "script" });
     expect((await app.ctx.repo.getRound(SEED_ROUND))!.status).toBe("open");
@@ -447,31 +447,31 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
 
       // 1) Uzavření kola + audio + selhaný render
       const r1 = await app.runPipeline({ closeNow: true, trigger: "test" });
-      expect(r1.closed).toMatchObject({ roundId: SEED_ROUND, episodeId: "ep-002" });
+      expect(r1.closed).toMatchObject({ roundId: SEED_ROUND, episodeId: "ep-001" });
       expect(r1.ok).toBe(false);
-      let view = await app.pipelineView("ep-002");
+      let view = await app.pipelineView("ep-001");
       expect(view).toMatchObject({ stage: "failed", failure: { step: "video", reason: "FFmpeg: došla paměť" } });
-      const audioAt = (await app.getEpisode("ep-002")).audio!.generatedAt;
+      const audioAt = (await app.getEpisode("ep-001")).audio!.generatedAt;
 
       // 2) Retry: audio zůstane, dorenderuje se video a připraví balíček → čeká na schválení
-      const r2 = await app.retryEpisode("ep-002", { trigger: "test" });
+      const r2 = await app.retryEpisode("ep-001", { trigger: "test" });
       expect(r2.ok).toBe(true);
       const steps = r2.episodes[0]!.steps;
       expect(steps.find((s) => s.step === "audio")!.action).toBe("skipped");
       expect(steps.filter((s) => s.action === "done").map((s) => s.step)).toEqual(["video", "package"]);
       expect(steps.at(-1)).toMatchObject({ step: "approval", action: "waiting" });
-      const ep = await app.getEpisode("ep-002");
+      const ep = await app.getEpisode("ep-001");
       expect(ep.audio!.generatedAt).toBe(audioAt);
-      view = await app.pipelineView("ep-002");
+      view = await app.pipelineView("ep-001");
       expect(view.stage).toBe("awaiting_approval");
 
       // Balíček na disku
-      const pub = path.join(dir, "output", "episodes", "ep-002", "publish");
+      const pub = path.join(dir, "output", "episodes", "ep-001", "publish");
       for (const f of ["package.json", "title.txt", "description.txt", "tags.txt", "chapters.txt", "social.md", "quality-report.md", "review.md", "thumbnail.png"]) {
         expect(existsSync(path.join(pub, f)), f).toBe(true);
       }
       // Krátké klipy (krok 6): episodes/<id>/clips – 16:9, 9:16, titulky a popisek
-      const clipsDir = path.join(dir, "output", "episodes", "ep-002", "clips");
+      const clipsDir = path.join(dir, "output", "episodes", "ep-001", "clips");
       for (const f of ["clips.json", "clip-01.mp4", "clip-01.vertical.mp4", "clip-01.srt", "clip-01.vtt", "clip-01.txt"]) {
         expect(existsSync(path.join(clipsDir, f)), f).toBe(true);
       }
@@ -485,39 +485,39 @@ describe("automatizace: stav běhu, chyby a opakování", () => {
       const renderedAt = ep.video!.full!.renderedAt;
       const r3 = await app.runPipeline({ trigger: "test" });
       expect(r3.episodes[0]!.steps.filter((s) => s.action === "done")).toHaveLength(0);
-      expect((await app.getEpisode("ep-002")).video!.full!.renderedAt).toBe(renderedAt);
+      expect((await app.getEpisode("ep-001")).video!.full!.renderedAt).toBe(renderedAt);
 
       // 4) Publikace bez schválení se odmítne a stav běhu nezmění
-      await expect(app.publishEpisode("ep-002", { trigger: "test" })).rejects.toMatchObject({ code: "approval_required" });
-      expect((await app.pipelineView("ep-002")).stage).toBe("awaiting_approval");
+      await expect(app.publishEpisode("ep-001", { trigger: "test" })).rejects.toMatchObject({ code: "approval_required" });
+      expect((await app.pipelineView("ep-001")).stage).toBe("awaiting_approval");
 
       // 5) Schválení → DryRunPublisher
-      view = await app.approveEpisode("ep-002", { by: "Redakce", note: "OK", trigger: "test" });
+      view = await app.approveEpisode("ep-001", { by: "Redakce", note: "OK", trigger: "test" });
       expect(view.stage).toBe("approved");
       const r4 = await app.runPipeline({ trigger: "test" });
       expect(r4.episodes[0]).toMatchObject({ before: "approved", after: "published" });
-      view = await app.pipelineView("ep-002");
+      view = await app.pipelineView("ep-001");
       expect(view.publication).toMatchObject({ publisher: "dry-run", dryRun: true, valid: true });
       expect(view.stageLabel).toMatch(/dry-run/);
       const receipt = JSON.parse(await readFile(path.join(dir, "output", view.publication!.receiptPath!), "utf8"));
-      expect(receipt).toMatchObject({ mode: "dry-run", uploaded: false, episodeId: "ep-002", privacyStatus: "private" });
+      expect(receipt).toMatchObject({ mode: "dry-run", uploaded: false, episodeId: "ep-001", privacyStatus: "private" });
       const sent = receipt.wouldSend.map((s: { step: string }) => s.step).join(" | ");
       for (const step of ["token", "videos.insert", "thumbnails.set", "captions.insert"]) expect(sent).toContain(step);
 
       // Záznam běhu v úložišti
-      const run = (await app.ctx.repo.listRuns()).find((r) => r.episodeNumber === 2)!;
-      expect(run).toMatchObject({ stage: "published", episodeId: "ep-002", roundId: SEED_ROUND });
+      const run = (await app.ctx.repo.listRuns()).find((r) => r.episodeNumber === 1)!;
+      expect(run).toMatchObject({ stage: "published", episodeId: "ep-001", roundId: SEED_ROUND });
       expect(run.approval).toMatchObject({ status: "approved", by: "Redakce", packageFingerprint: pkg.fingerprint });
       expect(run.history.map((h) => h.event)).toEqual(expect.arrayContaining(["failed", "approved", "published"]));
-      expect((await app.getEpisode("ep-002")).production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "qa_video", "package", "qa_package", "publish"]);
+      expect((await app.getEpisode("ep-001")).production.steps.map((s) => s.stage)).toEqual(["audio", "visual", "render", "qa_video", "package", "qa_package", "publish"]);
 
       // 6) Naostro (DRY_RUN=false): dry-run publikace neplatí, mock hlasy publikaci zablokují dřív, než se cokoli odešle
       app.config.publish.dryRun = false;
-      expect((await app.pipelineView("ep-002")).stage).toBe("approved");
-      await expect(app.publishEpisode("ep-002", { trigger: "test" })).rejects.toMatchObject({ code: "quality_blocked" });
-      expect((await app.pipelineView("ep-002")).failure).toMatchObject({ step: "publish", code: "quality_blocked" });
+      expect((await app.pipelineView("ep-001")).stage).toBe("approved");
+      await expect(app.publishEpisode("ep-001", { trigger: "test" })).rejects.toMatchObject({ code: "quality_blocked" });
+      expect((await app.pipelineView("ep-001")).failure).toMatchObject({ step: "publish", code: "quality_blocked" });
       app.config.publish.dryRun = true;
-      expect((await app.pipelineView("ep-002")).stage).toBe("published");
+      expect((await app.pipelineView("ep-001")).stage).toBe("published");
 
       // 7) Souborový zámek: souběžný run-pipeline z jiného procesu se odmítne
       await writeFile(path.join(dir, ".pipeline.lock"), JSON.stringify({ pid: process.pid, host: os.hostname(), startedAt: new Date().toISOString(), trigger: "cron" }));

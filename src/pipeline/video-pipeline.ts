@@ -217,6 +217,7 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
             outputRoot: outRoot,
             cfg: gateCfg,
             targetSec: gateTargetSec(gateCfg, pacingFor(ctx.config.production, episodeFormat(episode)).targetSec, episode),
+            minSec: pacingFor(ctx.config.production, episodeFormat(episode)).minSec ?? null,
             now: nowIso(ctx),
           })
         : null;

@@ -65,12 +65,11 @@ async function main() {
     .replace('href="styles.css"', 'href="site/styles.css"')
     .replace('<script src="app.js" type="module"></script>', '<script src="site/demo.js"></script>\n    <script src="site/app.js" type="module"></script>')
     .replace(
-      '<main class="layout">',
-      `<div class="demo-banner">🧪 Ukázka na GitHub Pages – aplikace běží celá v tvém prohlížeči (data se ukládají jen u tebe).
-      Scénáře píše offline šablona a zvukové studio dělá tiché zástupné klipy; Claude, ElevenLabs a render videa (FFmpeg) běží v lokální aplikaci – tady uvidíš vizuální plán dílu.</div>
-
-    <main class="layout">`,
+      '<nav class="tabs"',
+      `<div class="demo-banner" title="Scénáře píše offline šablona, zvukové studio dělá tiché zástupné klipy. Claude, ElevenLabs a render videa (FFmpeg) běží v PC verzi.">🧪 Ukázka v prohlížeči – data jsou jen u tebe · offline šablona a tiché hlasy · video renderuje jen PC verze</div>
+    <nav class="tabs"`,
     );
+  if (!html.includes("demo-banner")) throw new Error("public/index.html: nenalezen <nav class=\"tabs\"> – uprav build-pages.ts");
   if (!html.includes("site/demo.js")) throw new Error("public/index.html: nenalezen <script src=\"app.js\"> – uprav build-pages.ts");
   await writeFile(
     path.join(ROOT, "index.html"),

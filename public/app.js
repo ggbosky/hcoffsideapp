@@ -24,6 +24,45 @@ const linePlayer = new Audio();
 let state = null;
 let selectedEpisodeId = null;
 
+// ── Záložky (hlavní sekce + podzáložky detailu dílu) ─────────────────────────
+const TABS = ["hlasovani", "dily", "vyroba", "komunita", "klub", "provoz"];
+const EP_SUBS = ["prehled", "scenar", "zvuk", "video", "publikace"];
+let activeTab = TABS.find((t) => `#${t}` === location.hash) ?? localStorage.getItem("tab") ?? "hlasovani";
+if (!TABS.includes(activeTab)) activeTab = "hlasovani";
+let epSub = localStorage.getItem("epSub") ?? "prehled";
+if (!EP_SUBS.includes(epSub)) epSub = "prehled";
+
+function showTab(name) {
+  activeTab = TABS.includes(name) ? name : "hlasovani";
+  localStorage.setItem("tab", activeTab);
+  history.replaceState(null, "", `#${activeTab}`);
+  document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === activeTab)));
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === activeTab));
+}
+
+function showEpSub(name) {
+  epSub = EP_SUBS.includes(name) ? name : "prehled";
+  localStorage.setItem("epSub", epSub);
+  document.querySelectorAll(".subtabs [data-sub]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === epSub)));
+  document.querySelectorAll(".ep-sub").forEach((p) => p.classList.toggle("active", p.dataset.subpanel === epSub));
+}
+
+/** Otevře díl v záložce Díly (volitelně na konkrétní podzáložce). */
+function openEpisode(id, sub) {
+  selectedEpisodeId = id;
+  if (sub) epSub = sub;
+  showTab("dily");
+  renderEpisodeTabs();
+  return renderEpisode();
+}
+
+document.querySelectorAll(".tabs [data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+window.addEventListener("hashchange", () => {
+  const t = location.hash.slice(1);
+  if (TABS.includes(t) && t !== activeTab) showTab(t);
+});
+showTab(activeTab);
+
 /** ID relace prohlížeče – server podle něj brání vícenásobnému hlasování z jednoho zařízení. */
 const sessionId =
   localStorage.getItem("sessionId") ??
@@ -112,8 +151,32 @@ function renderHeader() {
   $("#series-logline").textContent = world.series.logline;
   $("#generator-badge").textContent =
     generator.mode === "claude" ? `✨ Claude · ${generator.model}` : "🧩 šablonový generátor (offline)";
-  $("#episode-badge").textContent = `Poslední díl: ${world.currentEpisode}`;
+  const next = state.formats?.nextEpisode ?? world.currentEpisode + 1;
+  $("#stat-episode").textContent = world.currentEpisode ? `${world.currentEpisode}. · další ${next}.` : `zatím žádný · další ${next}.`;
+  $("#stat-treasury").textContent = `${world.treasury.balance} ${cur()}`;
+  $("#count-episodes").textContent = state.episodes.length ? String(state.episodes.length) : "";
+  const failed = state.pipeline.runs.filter((r) => r.stage === "failed").length;
+  const pc = $("#count-pipeline");
+  pc.textContent = failed ? `${failed} ❌` : "";
+  pc.className = `tab-count${failed ? " alert" : ""}`;
   document.title = `${world.series.title} – režie seriálu`;
+}
+
+/** Úvod pro nový seriál: co dělat, než vznikne 1. díl. */
+function renderStartGuide() {
+  const el = $("#start-guide");
+  if (state.episodes.length) return (el.innerHTML = "");
+  const full = state.formats?.choices.find((c) => c.id === "full_episode");
+  const min = full?.minSec ? Math.round(full.minSec / 60) : 8;
+  el.innerHTML = `<section class="card guide">
+    <h2>Začínáme 1. dílem</h2>
+    <p class="small">Seriál je na začátku – zatím nevznikl žádný díl. Každý díl má nejméně ${min} minut.</p>
+    <ol>
+      <li><b>Hlasujte</b> o otázce níže (nebo klikni na „Simulovat hlasy“).</li>
+      <li><b>Uzavři kolo</b> – podle výsledku a stavu kasy vznikne scénář 1. dílu.</li>
+      <li>V záložce <b>🎬 Díly</b> vyrob <b>zvuk</b> a <b>video</b>, pak ho v <b>📤 Výrobě</b> schval a publikuj.</li>
+    </ol>
+  </section>`;
 }
 
 function renderTreasury() {
@@ -232,13 +295,23 @@ async function renderOps() {
 function renderCountdown() {
   const round = state?.activeRound;
   const el = $("#countdown");
-  if (!round) return (el.textContent = "");
+  const top = $("#stat-countdown");
+  if (!round) {
+    el.textContent = "";
+    top.textContent = state ? "žádné" : "–";
+    return;
+  }
   const ms = Date.parse(round.closesAt) - Date.now();
-  if (ms <= 0) return (el.textContent = "⏰ čas vypršel – kolo se uzavře");
+  if (ms <= 0) {
+    el.textContent = "⏰ čas vypršel – kolo se uzavře";
+    top.textContent = "končí";
+    return;
+  }
   const h = Math.floor(ms / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
   el.textContent = `⏳ konec za ${h} h ${String(m).padStart(2, "0")} min ${String(s).padStart(2, "0")} s`;
+  top.textContent = `${h} h ${String(m).padStart(2, "0")} min`;
 }
 
 function renderRound() {
@@ -312,10 +385,13 @@ function renderRound() {
     ${previewBox}
     ${renderIngestBox(round)}
     <p class="muted small">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)}</p>
-    <div class="row">
-      <button class="ghost" id="btn-simulate">🎲 Simulovat 10 hlasů</button>
-      ${formatSelect()}
-      <button class="gold" id="btn-close">🎬 Uzavřít kolo a vygenerovat další díl</button>
+    <div class="close-box">
+      <div class="row">
+        <button class="ghost" id="btn-simulate">🎲 Simulovat 10 hlasů</button>
+        ${formatSelect()}
+        <button class="gold" id="btn-close">🎬 Uzavřít kolo a napsat ${round.forEpisode}. díl</button>
+      </div>
+      <p class="muted small">${closeHint()}</p>
     </div>`;
 
   el.querySelectorAll("[data-vote]").forEach((btn) => {
@@ -421,15 +497,23 @@ function bindIngestBox(el, round) {
 
 /** Krok 9: režim dalšího dílu – hlavní díl 16:9, nebo krátký denní díl 9:16. */
 let closeMode = null;
+const enabledFormats = () => (state.formats?.choices ?? []).filter((c) => c.enabled !== false);
+const formatLen = (c) => (c.targetSec >= 120 ? `${c.minSec ? `min. ${Math.round(c.minSec / 60)} min, ` : ""}cíl ~${Math.round(c.targetSec / 60)} min` : `${c.minSec}–${c.maxSec} s`);
 function formatSelect() {
   const f = state.formats;
-  if (!f) return "";
+  const choices = enabledFormats();
+  if (!f || choices.length < 2) return ""; // jediný režim (výchozí: hlavní díl ≥ 8 min) → není co volit
   const current = closeMode ?? f.nextFormat;
-  const len = (c) => (c.targetSec >= 120 ? `~${Math.round(c.targetSec / 60)} min` : `${c.minSec}–${c.maxSec} s`);
   return `<label class="small muted" title="Výchozí podle config/production.json › formats (${esc(f.default)})">Režim dílu
-    <select id="close-mode">${f.choices
-      .map((c) => `<option value="${esc(c.id)}" ${c.id === current ? "selected" : ""}>${c.id === "daily_short" ? "📱" : "🖥"} ${esc(c.label)} · ${esc(c.aspect)} · ${len(c)}</option>`)
+    <select id="close-mode">${choices
+      .map((c) => `<option value="${esc(c.id)}" ${c.id === current ? "selected" : ""}>${c.id === "daily_short" ? "📱" : "🖥"} ${esc(c.label)} · ${esc(c.aspect)} · ${formatLen(c)}</option>`)
       .join("")}</select></label>`;
+}
+function closeHint() {
+  const choices = enabledFormats();
+  const c = choices.length === 1 ? choices[0] : null;
+  const what = c ? `${esc(c.label)} ${esc(c.aspect)} (${formatLen(c)})` : "díl ve zvoleném režimu";
+  return `Vyhodnotí hlasy a kasu a napíše ${what}. Díl pak najdeš v záložce 🎬 Díly.`;
 }
 
 function closeAndGenerate() {
@@ -440,6 +524,10 @@ function closeAndGenerate() {
     () => api("/api/episodes/generate", { method: "POST", body: format ? { format } : {} }),
     (r) => {
       selectedEpisodeId = r.episode?.id ?? selectedEpisodeId;
+      if (r.episode) {
+        epSub = "prehled";
+        showTab("dily");
+      }
       const ev = r.evaluation;
       return (
         `${ev.outcome === "funded" ? "✅ Splněno" : "🛠 Nouzové řešení"}: ${ev.applied.label}\n` +
@@ -454,9 +542,9 @@ function closeAndGenerate() {
 
 function renderEpisodeTabs() {
   const eps = state.episodes;
-  if (!selectedEpisodeId && eps.length) selectedEpisodeId = eps.at(-1).id;
+  if (!eps.some((e) => e.id === selectedEpisodeId)) selectedEpisodeId = eps.at(-1)?.id ?? null;
   $("#episode-tabs").innerHTML = eps
-    .map((e) => `<button class="small ghost ${e.id === selectedEpisodeId ? "active" : ""}" data-ep="${esc(e.id)}" title="${e.format === "daily_short" ? "Krátký denní díl (9:16)" : "Hlavní díl (16:9)"}">${e.format === "daily_short" ? "📱 " : ""}Díl ${e.episodeNumber}</button>`)
+    .map((e) => `<button class="small ghost ${e.id === selectedEpisodeId ? "active" : ""}" data-ep="${esc(e.id)}" title="${esc(e.title)} · ${e.format === "daily_short" ? "krátký denní díl (9:16)" : "hlavní díl (16:9)"}">${e.format === "daily_short" ? "📱 " : ""}${e.episodeNumber}. díl</button>`)
     .join("");
   $("#episode-tabs").querySelectorAll("[data-ep]").forEach((b) => {
     b.onclick = () => {
@@ -470,46 +558,60 @@ function renderEpisodeTabs() {
 async function renderEpisode() {
   const el = $("#episode");
   if (!selectedEpisodeId) {
-    el.innerHTML = `<p class="muted">Zatím nebyl vygenerován žádný díl. Klikni na „Uzavřít kolo a vygenerovat další díl“.</p>`;
+    el.innerHTML = `<div class="guide card"><p>Zatím nevznikl žádný díl. Seriál začíná <b>1. dílem</b>: v záložce 🗳 Hlasování nech fanoušky hlasovat a pak klikni na „Uzavřít kolo a napsat 1. díl“.</p>
+      <div class="row" style="margin-top:.6rem"><button class="small" id="btn-go-vote">🗳 Přejít na hlasování</button></div></div>`;
+    $("#btn-go-vote").onclick = () => showTab("hlasovani");
     return;
   }
   const ep = await api(`/api/episodes/${selectedEpisodeId}`);
   const gen = ep.generatedBy;
   const b = ep.basedOn;
+  const view = runOf(ep.id);
+  const min = state.formats?.choices.find((c) => c.id === (ep.format ?? "full_episode"))?.minSec ?? null;
+  const sub = (id, label) => `<button role="tab" data-sub="${id}" aria-selected="${id === epSub}">${label}</button>`;
+  const panel = (id, html) => `<div class="ep-sub ${id === epSub ? "active" : ""}" data-subpanel="${id}">${html}</div>`;
   el.innerHTML = `
-    <h3>Díl ${ep.episodeNumber}: ${esc(ep.title)}</h3>
+    <h3>${ep.episodeNumber}. díl: ${esc(ep.title)}</h3>
     <p><i>${esc(ep.logline)}</i></p>
     <div class="episode-meta">
-      <span class="badge">volba ${esc(b.winningOptionId)}: ${esc(b.winningLabel)}</span>
+      <span class="badge">⏱ ${ep.audio ? tc(ep.audio.totalDurationSeconds) : `~${tc(ep.estimatedDurationSec)}`}${min ? ` (min. ${Math.round(min / 60)} min)` : ""} · ${ep.scenes.length} scén</span>
       <span class="badge">${b.outcome === "funded" ? "✅ splněno" : `🛠 nouzově: ${esc(b.appliedLabel)}`}</span>
       <span class="badge">${gen.mode === "claude" ? `✨ ${esc(gen.model ?? "Claude")}` : "🧩 šablona"}</span>
-      <span class="badge">~${Math.round(ep.estimatedDurationSec)} s · ${ep.scenes.length} scén</span>
       <span class="badge">${PRODUCTION[ep.production.status] ?? ep.production.status}</span>
-      ${ep.audio ? `<span class="badge">🎙 ${tc(ep.audio.totalDurationSeconds)}</span>` : ""}
       ${ep.pacing ? `<span class="badge pacing-${ep.pacing.status}" title="Kontrola tempa a délky">${QUALITY_ICON[ep.pacing.status]} tempo ${ep.pacing.score}/100</span>` : ""}
       ${gateBadge(ep.qualityGate?.video, "video")}${gateBadge(ep.qualityGate?.package, "balíček")}
-      ${ep.community?.events.length ? `<span class="badge" title="Komunitní události zapracované v dílu">🤝 komunita ${ep.community.events.filter((c) => c.incorporated).length}/${ep.community.events.length}</span>` : ""}
-      <button class="small ghost" id="btn-markdown">📄 Markdown</button>
+      <button class="small ghost" id="btn-markdown">📄 Scénář (Markdown)</button>
     </div>
-    ${ep.community?.events.length ? `<p class="small">🤝 Od komunity: ${ep.community.events.map((c) => `${c.incorporated ? "✅" : "⚠️"} ${esc(c.title)}${c.value && c.value !== c.title ? ` („${esc(c.value)}“)` : ""}`).join(" · ")}</p>` : ""}
-    ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
-    <p>${esc(ep.synopsis)}</p>
-    ${renderGatePanel(ep)}
-    ${await renderPacingPanel(ep)}
-    ${await renderAudioPanel(ep)}
-    ${await renderVideoPanel(ep)}
-    ${await renderPublishPanel(ep)}
-    ${await renderReportPanel(ep)}
-    ${ep.scenes.map(renderScene).join("")}
-    <h4>Navazující hlasování</h4>
-    <p><b>${esc(ep.nextVote.question)}</b></p>
-    <ul>${ep.nextVote.options
-      .map((o) => `<li><b>${esc(o.id)}</b>: ${esc(o.label)} (cena ${o.cost}) – ${esc(o.description)}${o.cost > 0 ? `<br /><span class="muted small">nouzově: ${esc(o.fallback.label)}</span>` : ""}</li>`)
-      .join("")}</ul>
-    ${ep.qa.warnings.length ? `<h4>QA upozornění</h4><ul>${ep.qa.warnings.map((w) => `<li class="warning">${esc(w)}</li>`).join("")}</ul>` : ""}
-    ${ep.production.steps.length ? `<h4>Postprodukce</h4><ul>${ep.production.steps
-      .map((s) => `<li>${esc(s.stage)} · ${esc(s.provider)} · ${esc(s.status)} – ${esc(s.note)}</li>`)
-      .join("")}</ul>` : ""}`;
+    <nav class="subtabs" role="tablist" aria-label="Detail dílu">
+      ${sub("prehled", "📋 Přehled")}${sub("scenar", `📜 Scénář (${ep.scenes.length} scén)`)}${sub("zvuk", `🎙 Zvuk${ep.audio ? " ✅" : ""}`)}${sub("video", `🎬 Video${ep.video?.full ? " ✅" : ""}`)}${sub("publikace", "📤 Publikace")}
+    </nav>
+    ${panel(
+      "prehled",
+      `${view ? `<h4>Postup výroby</h4>${stepper(view)}<p class="small"><b>➜ ${esc(view.nextAction)}</b></p>` : ""}
+      ${gen.note ? `<p class="warning">⚠ ${esc(gen.note)}</p>` : ""}
+      <h4>O čem díl je</h4>
+      <p>${esc(ep.synopsis)}</p>
+      <p class="small">🗳 Rozhodnutí fanoušků: <b>${esc(b.winningOptionId)} – ${esc(b.winningLabel)}</b>${b.outcome === "funded" ? " (v kase bylo dost)" : ` → nouzové řešení „${esc(b.appliedLabel)}“`}</p>
+      ${ep.community?.events.length ? `<p class="small">🤝 Od komunity: ${ep.community.events.map((c) => `${c.incorporated ? "✅" : "⚠️"} ${esc(c.title)}${c.value && c.value !== c.title ? ` („${esc(c.value)}“)` : ""}`).join(" · ")}</p>` : ""}
+      ${renderGatePanel(ep)}
+      <h4>Navazující hlasování</h4>
+      <p><b>${esc(ep.nextVote.question)}</b></p>
+      <ul>${ep.nextVote.options
+        .map((o) => `<li><b>${esc(o.id)}</b>: ${esc(o.label)} (cena ${o.cost}) – ${esc(o.description)}${o.cost > 0 ? `<br /><span class="muted small">nouzově: ${esc(o.fallback.label)}</span>` : ""}</li>`)
+        .join("")}</ul>
+      ${ep.qa.warnings.length ? `<details class="plan"><summary>⚠ Upozornění ke scénáři (${ep.qa.warnings.length})</summary><ul>${ep.qa.warnings.map((w) => `<li class="warning">${esc(w)}</li>`).join("")}</ul></details>` : ""}`,
+    )}
+    ${panel("scenar", `${await renderPacingPanel(ep)}${ep.scenes.map(renderScene).join("")}`)}
+    ${panel("zvuk", await renderAudioPanel(ep))}
+    ${panel("video", await renderVideoPanel(ep))}
+    ${panel(
+      "publikace",
+      `${(await renderPublishPanel(ep)) || '<p class="muted">Publikace se otevře, až bude díl ve výrobě (pipeline).</p>'}${await renderReportPanel(ep)}
+      ${ep.production.steps.length ? `<details class="plan"><summary>🛠 Záznam postprodukce (${ep.production.steps.length})</summary><ul>${ep.production.steps
+        .map((s) => `<li>${esc(s.stage)} · ${esc(s.provider)} · ${esc(s.status)} – ${esc(s.note)}</li>`)
+        .join("")}</ul></details>` : ""}`,
+    )}`;
+  el.querySelectorAll(".subtabs [data-sub]").forEach((btn) => (btn.onclick = () => showEpSub(btn.dataset.sub)));
   $("#btn-markdown").onclick = () => openApi(`/api/episodes/${ep.id}/markdown`);
   bindPublishPanel(el, ep);
   bindPacingPanel(el, ep);
@@ -746,7 +848,7 @@ function renderPipeline() {
   const rows = p.runs
     .map(
       (v) => `<tr class="${v.stage === "failed" ? "row-failed" : ""}">
-        <td>${v.episodeId ? `<a href="#" data-goto="${esc(v.episodeId)}">${esc(v.episodeId)}</a>` : `díl ${v.episodeNumber}`}</td>
+        <td class="nowrap">${v.episodeId ? `<a href="#" data-goto="${esc(v.episodeId)}" title="${esc(v.episodeId)}">${v.episodeNumber}. díl</a>` : `${v.episodeNumber}. díl`}</td>
         <td><b>${esc(v.stageLabel)}</b>${v.failure ? `<br /><span class="warning small">❌ ${esc(v.failure.step)}: ${esc(v.failure.reason)}</span>` : ""}</td>
         <td>${stepper(v)}</td>
         <td class="small muted">${esc(v.nextAction)}</td>
@@ -761,9 +863,7 @@ function renderPipeline() {
   $("#pipeline").querySelectorAll("[data-goto]").forEach((a) => {
     a.onclick = (e) => {
       e.preventDefault();
-      selectedEpisodeId = a.dataset.goto;
-      renderEpisodeTabs();
-      renderEpisode().then(() => $("#publish-panel")?.scrollIntoView({ behavior: "smooth" }));
+      openEpisode(a.dataset.goto, "publikace");
     };
   });
 }
@@ -895,6 +995,7 @@ function bindPublishPanel(el, ep) {
     b.onclick = () => {
       const video = el.querySelector(".video-box video");
       if (!video) return toast("Video zatím není vyrenderované.", true);
+      showEpSub("video");
       video.currentTime = Number(b.dataset.seekVideo);
       video.scrollIntoView({ behavior: "smooth", block: "center" });
       video.play().catch(() => {});
@@ -1424,6 +1525,7 @@ async function refresh() {
   const typedUser = $("#voter-id")?.value;
   state = await api("/api/state");
   renderHeader();
+  renderStartGuide();
   renderTreasury();
   renderRound();
   renderCountdown();
@@ -1439,9 +1541,9 @@ async function refresh() {
 }
 
 $("#btn-reset").onclick = () => {
-  if (!confirm("Opravdu obnovit všechna data ze seed souborů? Vygenerované díly zmizí – současný stav se předtím uloží jako záloha (jde vrátit v panelu Provoz a zálohy).")) return;
+  if (!confirm("Začít seriál znovu od 1. dílu? Vygenerované díly, hlasy a kasa se vrátí na začátek – současný stav se předtím uloží jako záloha (jde vrátit v záložce Statistiky a provoz).")) return;
   selectedEpisodeId = null;
-  action(() => api("/api/reset", { method: "POST" }), "Data obnovena.");
+  action(() => api("/api/reset", { method: "POST" }), "Hotovo – seriál začíná znovu 1. dílem.").then(() => showTab("hlasovani"));
 };
 
 setInterval(renderCountdown, 1000);

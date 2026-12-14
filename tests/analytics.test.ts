@@ -23,9 +23,9 @@ describe("analytika – metriky kol", () => {
     const at = "2026-12-10T12:00:00.000Z";
     const ev = (step: string, event: string, trigger: string, note = "") => ({ at, step, event, note, trigger });
     const run = {
-      id: "run-ep-002",
+      id: "run-ep-001",
       episodeNumber: 2,
-      episodeId: "ep-002",
+      episodeId: "ep-001",
       roundId: SEED_ROUND,
       history: [
         ev("audio", "started", "cli"),
@@ -39,7 +39,7 @@ describe("analytika – metriky kol", () => {
         ev("approval", "rejected", "ui", "editor: špatný náhled"),
       ],
     } as unknown as PipelineRun;
-    const kinds = deriveInterventions(run, "ep-002").map((i) => [i.kind, i.area, i.derived]);
+    const kinds = deriveInterventions(run, "ep-001").map((i) => [i.kind, i.area, i.derived]);
     expect(kinds).toEqual([
       ["retry", "audio", true],
       ["rejection", "approval", true],
@@ -62,7 +62,7 @@ describe("analytika – záznam metrik epizody (aplikace)", () => {
     const stored = await readAnalytics(dir);
     const ep = stored.episodes.find((e) => e.episodeId === episode.id)!;
     expect(ep).toMatchObject({
-      episodeNumber: 2,
+      episodeNumber: 1,
       fromRoundId: SEED_ROUND,
       winnerLabel: episode.basedOn.winningLabel,
       outcome: episode.basedOn.outcome,
@@ -113,15 +113,15 @@ describe("analytika – záznam metrik epizody (aplikace)", () => {
     await app.rollback(snap.id, { force: true });
 
     const stored = await readAnalytics(dir);
-    expect(stored.episodes.find((e) => e.episodeId === "ep-002")?.removedAt).not.toBeNull();
+    expect(stored.episodes.find((e) => e.episodeId === "ep-001")?.removedAt).not.toBeNull();
     expect(stored.interventions.at(-1)).toMatchObject({ kind: "rollback", area: "world" });
 
     const report = buildAnalyticsReport({ rounds: stored.rounds, episodes: stored.episodes, interventions: stored.interventions, community: { events: [], libraryUsage: [] }, now: stored.updatedAt! });
     expect(report.totals.episodes).toBe(0);
-    expect(report.episodes.find((e) => e.episodeId === "ep-002")?.removed).toBe(true);
+    expect(report.episodes.find((e) => e.episodeId === "ep-001")?.removed).toBe(true);
 
     // Reset dat analytiku zachová.
     await app.reset({ force: true });
-    expect((await readAnalytics(dir)).episodes.some((e) => e.episodeId === "ep-002")).toBe(true);
+    expect((await readAnalytics(dir)).episodes.some((e) => e.episodeId === "ep-001")).toBe(true);
   });
 });

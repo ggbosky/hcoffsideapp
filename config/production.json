@@ -39,10 +39,11 @@
     "fullEvery": 4,
     "full_episode": {
       "label": "Hlavní díl",
+      "enabled": true,
       "aspect": "16:9",
-      "targetSec": null,
-      "minSec": null,
-      "maxSec": null,
+      "targetSec": 540,
+      "minSec": 480,
+      "maxSec": 720,
       "roundHours": null,
       "maxCommunityEvents": null,
       "maxScenes": null,
@@ -51,6 +52,7 @@
     },
     "daily_short": {
       "label": "Krátký denní díl",
+      "enabled": false,
       "aspect": "9:16",
       "targetSec": 60,
       "minSec": 45,

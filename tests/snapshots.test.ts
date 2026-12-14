@@ -19,19 +19,19 @@ describe("zálohy stavu světa a návrat zpět (rollback)", () => {
     await app.castVote(SEED_ROUND, { voterId: "fan", optionId: "B", boost: 3 });
     const before = await app.ctx.repo.exportState();
     const closed = await app.closeRoundAndGenerate();
-    await app.generateEpisodeAudio(closed.episode.id); // výstupy v OUTPUT_DIR/episodes/ep-002
+    await app.generateEpisodeAudio(closed.episode.id); // výstupy v OUTPUT_DIR/episodes/ep-001
 
     const list = await app.listSnapshots();
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ reason: "before_close", summary: { episodes: 0, activeRoundId: SEED_ROUND, activeRoundStatus: "open" } });
 
     const preview = await app.previewRollback("latest");
-    expect(preview.diff).toMatchObject({ episodesRemoved: ["ep-002"], roundsReopened: [SEED_ROUND], roundsRemoved: [closed.nextRound.id], identical: false });
+    expect(preview.diff).toMatchObject({ episodesRemoved: ["ep-001"], roundsReopened: [SEED_ROUND], roundsRemoved: [closed.nextRound.id], identical: false });
 
     const r = await app.rollback("latest");
     expect(r.safety?.reason).toBe("before_rollback");
-    expect(r.movedOutputs).toEqual([{ episodeId: "ep-002", to: expect.stringMatching(/^rolled-back\/.+\/ep-002$/) }]);
-    expect(existsSync(path.join(dir, "output", "episodes", "ep-002"))).toBe(false);
+    expect(r.movedOutputs).toEqual([{ episodeId: "ep-001", to: expect.stringMatching(/^rolled-back\/.+\/ep-001$/) }]);
+    expect(existsSync(path.join(dir, "output", "episodes", "ep-001"))).toBe(false);
     expect(existsSync(path.join(dir, "output", r.movedOutputs[0]!.to, "audio-manifest.json"))).toBe(true);
 
     const after = await app.ctx.repo.exportState();
@@ -45,7 +45,7 @@ describe("zálohy stavu světa a návrat zpět (rollback)", () => {
     // … a zpět: bezpečnostní záloha vrátí díl i nové kolo
     await app.rollback(r.safety!.id);
     const again = await app.ctx.repo.exportState();
-    expect(again.episodes.map((e) => e.id)).toEqual(["ep-002"]);
+    expect(again.episodes.map((e) => e.id)).toEqual(["ep-001"]);
     expect(again.world.activeRoundId).toBe(closed.nextRound.id);
   });
 
@@ -66,14 +66,14 @@ describe("zálohy stavu světa a návrat zpět (rollback)", () => {
     const { app } = await createTestApp();
     await app.closeRoundAndGenerate();
     const runs = await app.ctx.repo.listRuns();
-    const run = runs.find((x) => x.episodeNumber === 2)!;
+    const run = runs.find((x) => x.episodeNumber === 1)!;
     await app.ctx.repo.commit({
       runs: [{ ...run, publication: { publisher: "youtube", dryRun: false, at: new Date().toISOString(), packageFingerprint: "x", url: "https://youtu.be/x", externalId: "x", receiptPath: null, note: "" } }],
     });
     await expect(app.rollback("latest")).rejects.toMatchObject({ code: "rollback_published" });
     expect((await app.ctx.repo.listEpisodes()).length).toBe(1);
     const forced = await app.rollback("latest", { force: true });
-    expect(forced.diff.livePublished).toEqual(["ep-002"]);
+    expect(forced.diff.livePublished).toEqual(["ep-001"]);
     expect(await app.ctx.repo.listEpisodes()).toEqual([]);
   });
 
@@ -106,7 +106,7 @@ describe("zálohy stavu světa a návrat zpět (rollback)", () => {
     expect(await app.ctx.repo.listEpisodes()).toEqual([]);
     // reset jde vrátit
     await app.rollback("latest");
-    expect((await app.ctx.repo.listEpisodes()).map((e) => e.id)).toEqual(["ep-002"]);
+    expect((await app.ctx.repo.listEpisodes()).map((e) => e.id)).toEqual(["ep-001"]);
   });
 
   it("vypnuté zálohy (SNAPSHOTS=false) se nevytváří", async () => {

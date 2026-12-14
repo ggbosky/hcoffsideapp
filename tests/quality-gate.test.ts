@@ -29,22 +29,22 @@ describe("quality gate", () => {
   e2e("render → kontrola projde; poškozené titulky / plán → video přestane být „hotové“", async () => {
     const { app, dir } = await createTestApp();
     await app.closeRoundAndGenerate();
-    const ep = await app.renderEpisodeVideo("ep-002");
+    const ep = await app.renderEpisodeVideo("ep-001");
     const gate = ep.qualityGate?.video;
     expect(gate).toMatchObject({ stage: "video", status: "pass", enforce: "block", subject: ep.video!.full!.renderedAt });
     expect(gate!.checks.map((c) => c.id)).toEqual(
-      expect.arrayContaining(["audio.manifest", "audio.mix", "audio.lines", "video.file", "video.tracks", "video.drift", "video.length", "subtitles.file", "subtitles.timeline", "metadata.plan", "timeline.scenes", "timeline.order"]),
+      expect.arrayContaining(["audio.manifest", "audio.mix", "audio.lines", "video.file", "video.tracks", "video.drift", "video.length", "video.minLength", "subtitles.file", "subtitles.timeline", "metadata.plan", "timeline.scenes", "timeline.order"]),
     );
-    expect(existsSync(path.join(dir, "output", "episodes", "ep-002", "quality-gate.md"))).toBe(true);
-    expect((await app.pipelineView("ep-002")).stage).toBe("video_ready");
+    expect(existsSync(path.join(dir, "output", "episodes", "ep-001", "quality-gate.md"))).toBe(true);
+    expect((await app.pipelineView("ep-001")).stage).toBe("video_ready");
 
     // Prázdné titulky → kontrola selže a díl už není „video hotové“ (další běh video přerenderuje)
     const out = path.join(dir, "output");
     await writeFile(path.join(out, ep.video!.subtitlesPath!), "");
-    let r = await app.runQualityGate("ep-002");
+    let r = await app.runQualityGate("ep-001");
     expect(r.video?.status).toBe("fail");
     expect(r.video?.checks.find((c) => c.id === "subtitles.file")?.detail).toContain("prázdný");
-    let view = await app.pipelineView("ep-002");
+    let view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("audio_ready");
     expect(view.nextStep).toBe("video");
 
@@ -53,27 +53,27 @@ describe("quality gate", () => {
     const plan = JSON.parse(await readFile(planFile, "utf8"));
     plan.segments = plan.segments.filter((s: { sceneNumber: number | null }) => s.sceneNumber !== 2);
     await writeFile(planFile, JSON.stringify(plan));
-    r = await app.runQualityGate("ep-002");
+    r = await app.runQualityGate("ep-001");
     const scenes = r.video!.checks.find((c) => c.id === "timeline.scenes")!;
     expect(scenes.status).toBe("fail");
     expect(scenes.detail).toMatch(/scénář \d+, vizuální plán \d+, zvuková osa \d+/);
     expect(r.video!.checks.find((c) => c.id === "timeline.order")?.detail).toContain("scéna 2 ve vizuálním plánu chybí");
 
     // Po přerenderování je vše zase v pořádku
-    await app.renderEpisodeVideo("ep-002");
-    view = await app.pipelineView("ep-002");
+    await app.renderEpisodeVideo("ep-001");
+    view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("video_ready");
   });
 
   e2e("délka mimo cíl při renderu: block → krok video selže; warn → jen zapíše", async () => {
     const blocking = await createTestApp({ config: { operations: ops((o) => (o.qualityGate.duration = { targetSec: 60, warnTolerance: 0.1, failTolerance: 0.5 })) } });
     await blocking.app.closeRoundAndGenerate();
-    await expect(blocking.app.renderEpisodeVideo("ep-002")).rejects.toMatchObject({ code: "quality_gate_failed" });
-    const view = await blocking.app.pipelineView("ep-002");
+    await expect(blocking.app.renderEpisodeVideo("ep-001")).rejects.toMatchObject({ code: "quality_gate_failed" });
+    const view = await blocking.app.pipelineView("ep-001");
     expect(view.stage).toBe("failed");
     expect(view.failure).toMatchObject({ step: "video", code: "quality_gate_failed" });
     expect(view.failure?.reason).toContain("Celková délka dílu");
-    const ep = await blocking.app.getEpisode("ep-002");
+    const ep = await blocking.app.getEpisode("ep-001");
     expect(ep.video?.full).not.toBeNull(); // video zůstane k prohlédnutí
     expect(ep.production.steps.find((s) => s.stage === "qa_video")?.status).toBe("failed");
 
@@ -81,20 +81,20 @@ describe("quality gate", () => {
       config: { operations: ops((o) => Object.assign(o.qualityGate, { enforce: "warn", duration: { targetSec: 60, warnTolerance: 0.1, failTolerance: 0.5 } })) },
     });
     await warn.app.closeRoundAndGenerate();
-    const ok = await warn.app.renderEpisodeVideo("ep-002");
+    const ok = await warn.app.renderEpisodeVideo("ep-001");
     expect(ok.qualityGate?.video?.status).toBe("fail");
-    expect((await warn.app.pipelineView("ep-002")).stage).toBe("video_ready");
+    expect((await warn.app.pipelineView("ep-001")).stage).toBe("video_ready");
   });
 
   e2e("balíček: chybějící/poškozený soubor → nečeká na schválení, krok balíček selže", async () => {
     const { app } = await createTestApp({ config: { operations: ops((o) => (o.qualityGate.minBytes.image = 50_000_000)) } });
     await app.closeRoundAndGenerate();
-    await app.renderEpisodeVideo("ep-002");
-    await expect(app.preparePublication("ep-002")).rejects.toMatchObject({ code: "quality_gate_failed" });
-    const view = await app.pipelineView("ep-002");
+    await app.renderEpisodeVideo("ep-001");
+    await expect(app.preparePublication("ep-001")).rejects.toMatchObject({ code: "quality_gate_failed" });
+    const view = await app.pipelineView("ep-001");
     expect(view.stage).toBe("failed");
     expect(view.failure).toMatchObject({ step: "package" });
-    const ep = await app.getEpisode("ep-002");
+    const ep = await app.getEpisode("ep-001");
     expect(ep.qualityGate?.package?.checks.find((c) => c.id === "package.thumbnail")?.status).toBe("fail");
     expect(ep.qualityGate?.video?.status).toBe("pass");
   });

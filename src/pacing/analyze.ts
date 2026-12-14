@@ -110,7 +110,15 @@ export function analyzePacing(input: PacingInput): PacingReport {
   // ── 1. délka dílu ──
   const total = timeline.total;
   const ratio = target > 0 ? total / target : 1;
-  if (ratio < 1 - config.tolerance) {
+  const minSec = config.minSec ?? null;
+  if (minSec !== null && total < minSec) {
+    add({
+      code: "too_short",
+      severity: "error",
+      message: `Díl je kratší než povinné minimum: ${mmss(total)} z nejméně ${mmss(minSec)} (cíl ${mmss(target)}).`,
+      suggestion: `Přidej aspoň ${Math.ceil(minSec - total)} s děje – vedlejší linku, reakce postav, další scénu; nebo vygeneruj díl znovu.`,
+    });
+  } else if (ratio < 1 - config.tolerance) {
     const hard = ratio < 1 - config.hardTolerance;
     add({
       code: "too_short",

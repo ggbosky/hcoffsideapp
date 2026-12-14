@@ -175,7 +175,7 @@ describe("layout: vizuální plán dílu v obou poměrech stran", () => {
   it("stejný díl → plán 16:9 i 9:16; obličeje ve všech stavech v bezpečné zóně a titulky zalomené podle formátu", async () => {
     const { app } = await createTestApp();
     await app.closeRoundAndGenerate();
-    const ep = await app.generateEpisodeAudio("ep-002");
+    const ep = await app.generateEpisodeAudio("ep-001");
     const { world, characters } = await app.snapshot();
 
     const plans = new Map<AspectRatio, ReturnType<typeof buildEpisodeVisualPlan>>();

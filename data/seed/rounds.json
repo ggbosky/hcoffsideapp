@@ -1,9 +1,9 @@
 [
   {
-    "id": "round-ep002-seed",
-    "forEpisode": 2,
+    "id": "round-ep001-seed",
+    "forEpisode": 1,
     "question": "Rudolf Král nabízí za brankáře Ivana 150 puků. Udržíme ho, nebo prodáme?",
-    "context": "Udržet Ivana stojí 150 puků (odměna, aby neodešel) – v kase je ale jen 120. Pokud komunita chce, aby zůstal, musí přispět. Jinak přijde nouzové řešení.",
+    "context": "Začíná sezóna. Rudolf Král, majitel bohatého Zlatého Puku, chce za brankáře Ivana 150 puků. Udržet Ivana stojí 150 puků (odměna, aby neodešel) – v kase je ale jen 120 z klubové tomboly. Pokud komunita chce, aby zůstal, musí přispět. Jinak přijde nouzové řešení. O tom bude 1. díl.",
     "options": [
       {
         "id": "A",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recapSince } from "../src/pipeline/episode-pipeline";
-import { defaultFormatFor, lengthRangeFor, loadProductionConfig, pacingFor } from "../src/production-config";
+import { assertFormatEnabled, defaultFormatFor, lengthRangeFor, loadProductionConfig, pacingFor } from "../src/production-config";
 import { buildUserPrompt } from "../src/script-generator/prompt";
 import { episodeFormat, type EpisodeScript } from "../src/domain";
 import { createTestApp, SEED_ROUND } from "./helpers";
@@ -16,14 +16,26 @@ describe("režimy dílů – konfigurace", () => {
     expect(short.maxLineSec).toBe(6);
     const world = { series: { targetEpisodeLengthSec: 480 } } as never;
     expect(lengthRangeFor(production, world, "daily_short")).toEqual({ targetSec: 60, minSec: 45, maxSec: 75 });
-    expect(lengthRangeFor(production, world, "full_episode").targetSec).toBe(480);
+    expect(lengthRangeFor(production, world, "full_episode")).toEqual({ targetSec: 540, minSec: 480, maxSec: 720 });
+    expect(pacingFor(production, "full_episode").minSec).toBe(480); // hlavní díl má vždy aspoň 8 minut
+    expect(pacingFor(production, "daily_short").minSec).toBe(45); // krátký díl má vlastní minimum
     expect(production.formats.daily_short.aspect).toBe("9:16");
     expect(production.formats.full_episode.aspect).toBe("16:9");
   });
 
+  it("krátký denní díl je ve výchozím nastavení vypnutý: každý díl je hlavní díl ≥ 8 min", () => {
+    expect(production.formats.daily_short.enabled).toBe(false);
+    expect(production.formats.full_episode.enabled).toBe(true);
+    expect([1, 2, 5].map((n) => defaultFormatFor(production, n))).toEqual(["full_episode", "full_episode", "full_episode"]);
+    expect(() => assertFormatEnabled(production, "daily_short")).toThrow(/vypnutý/);
+    expect(() => assertFormatEnabled(production, "full_episode")).not.toThrow();
+  });
+
   it("výchozí formát: pevný, nebo auto = každý N-tý díl hlavní", () => {
     expect(defaultFormatFor(production, 5)).toBe(production.formats.default === "auto" ? "daily_short" : production.formats.default);
-    const auto = { formats: { ...production.formats, default: "auto" as const, fullEvery: 4 } };
+    const auto = {
+      formats: { ...production.formats, default: "auto" as const, fullEvery: 4, daily_short: { ...production.formats.daily_short, enabled: true } },
+    };
     expect([1, 2, 3, 4, 5, 8].map((n) => defaultFormatFor(auto, n))).toEqual(["daily_short", "daily_short", "daily_short", "full_episode", "daily_short", "full_episode"]);
   });
 
@@ -65,20 +77,20 @@ describe("režimy dílů – generátor a pipeline nad společným světem", () 
     const r2 = await app.closeRoundAndGenerate({ format: "daily_short" });
     const r3 = await app.closeRoundAndGenerate({ format: "full_episode" });
     const full = r3.episode!;
-    expect([short.episodeNumber, r2.episode!.episodeNumber, full.episodeNumber]).toEqual([2, 3, 4]);
+    expect([short.episodeNumber, r2.episode!.episodeNumber, full.episodeNumber]).toEqual([1, 2, 3]);
     expect(full.format).toBe("full_episode");
-    expect(full.recap!.map((r) => r.episode)).toEqual([2, 3]);
+    expect(full.recap!.map((r) => r.episode)).toEqual([1, 2]);
     expect(full.estimatedDurationSec).toBeGreaterThan(300);
     // Navazuje na výsledek posledního krátkého dílu (stejné kolo, stejný svět).
     expect(full.basedOn.roundId).toBe(r2.nextRound.id);
     expect(r2.episode!.basedOn.roundId).toBe(r1.nextRound.id);
 
     const world = await app.ctx.repo.getWorld();
-    expect(world.currentEpisode).toBe(4);
+    expect(world.currentEpisode).toBe(3);
     expect(world.storyLog.slice(-3).map((s) => [s.episode, s.format])).toEqual([
+      [1, "daily_short"],
       [2, "daily_short"],
-      [3, "daily_short"],
-      [4, "full_episode"],
+      [3, "full_episode"],
     ]);
     expect(world.storyLog.length).toBe(worldAfterShort.storyLog.length + 2);
 
@@ -92,7 +104,7 @@ describe("režimy dílů – generátor a pipeline nad společným světem", () 
 
     // Prompt pro Claude dostává pravidla formátu.
     const prompt = buildUserPrompt({
-      episodeNumber: 5,
+      episodeNumber: 4,
       world,
       characters: await app.getCharacters(),
       round: (await app.listRounds()).at(-1)!,
@@ -110,7 +122,7 @@ describe("režimy dílů – generátor a pipeline nad společným světem", () 
       ["full_episode", "16:9"],
       ["daily_short", "9:16"],
     ]);
-    expect(f.nextEpisode).toBe(2);
+    expect(f.nextEpisode).toBe(1);
     expect((await app.snapshot()).formats.choices).toHaveLength(2);
   });
 });

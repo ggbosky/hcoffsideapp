@@ -44,14 +44,14 @@ describe("přehled dílu: náklady, časy kroků, hlasování a milníky", () =>
     await app.castVote(SEED_ROUND, { voterId: "fanousek", optionId: "B", boost: 3 });
     await app.ingestManual({ source: "instagram", interactions: { like: 40 }, votes: { B: 6 } });
     await app.closeRoundAndGenerate();
-    await app.generateEpisodeAudio("ep-002");
+    await app.generateEpisodeAudio("ep-001");
     const next = (await app.ctx.repo.getWorld()).activeRoundId!;
     await app.ingestManual({ source: "youtube", roundId: next, interactions: { like: 100 }, votes: { A: 10 } });
 
-    const { report, path: file } = await app.writeEpisodeReport("ep-002");
+    const { report, path: file } = await app.writeEpisodeReport("ep-001");
     expect(existsSync(file)).toBe(true);
     expect(existsSync(file.replace(/\.json$/, ".md"))).toBe(true);
-    expect(file).toBe(path.join(dir, "output", "episodes", "ep-002", "report.json"));
+    expect(file).toBe(path.join(dir, "output", "episodes", "ep-001", "report.json"));
 
     // náklady: 4 položky; šablona = 0 tokenů, mock TTS = 0, render zatím ne
     expect(report.costs.lines.map((l) => l.item)).toEqual(["claude", "tts", "images", "render"]);
@@ -88,7 +88,7 @@ describe("přehled dílu: náklady, časy kroků, hlasování a milníky", () =>
     expect(await readFile(file.replace(/\.json$/, ".md"), "utf8")).toBe(md);
 
     // balíček report automaticky obnoví (časy kroků i klipy z výběru)
-    await app.preparePublication("ep-002").catch(() => undefined); // bez videa selže – report se nepíše
+    await app.preparePublication("ep-001").catch(() => undefined); // bez videa selže – report se nepíše
     expect(JSON.parse(await readFile(file, "utf8")).generatedAt).toBe(report.generatedAt);
   });
 });

@@ -19,14 +19,66 @@ h1 { font-size: 1.5rem; }
 h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .muted { color: var(--muted); margin: 0; }
 .topbar {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
-  padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--panel);
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem 1.5rem; flex-wrap: wrap;
+  padding: 0.8rem 1.5rem; background: var(--panel);
 }
-.topbar-meta { display: flex; gap: 0.5rem; align-items: center; }
+.topbar-title { min-width: 0; flex: 1 1 280px; }
+.topbar-title h1 { margin: 0; }
+.topbar-title p { max-width: 60ch; }
+.topbar-meta { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.stats { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.stat {
+  display: flex; flex-direction: column; min-width: 7.5rem; padding: 0.35rem 0.8rem;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+}
+.stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.stat b { font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#stat-treasury { color: var(--gold); }
+
+/* ── Záložky ─────────────────────────────────────────────── */
+.tabs {
+  position: sticky; top: 0; z-index: 10; display: flex; gap: 0.25rem; overflow-x: auto;
+  padding: 0 1.5rem; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  background: transparent; color: var(--muted); border-radius: 0; padding: 0.75rem 0.9rem; white-space: nowrap;
+  border-bottom: 3px solid transparent; font-weight: 600;
+}
+.tabs button:hover { color: var(--text); filter: none; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tab-count:empty { display: none; }
+.tab-count { margin-left: 0.25rem; font-size: 0.75rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 0 0.45rem; }
+.tab-count.alert { background: var(--danger); border-color: var(--danger); color: #fff; }
+main { padding: 1rem 1.5rem 3rem; max-width: 1200px; margin: 0 auto; }
+.tab-panel { display: none; flex-direction: column; gap: 1rem; }
+.tab-panel.active { display: flex; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.mt { margin-top: 1.2rem; }
+
+/* Podzáložky detailu dílu */
+.subtabs { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 0.8rem 0 0.4rem; }
+.subtabs button { background: transparent; color: var(--muted); border-radius: 8px 8px 0 0; padding: 0.45rem 0.8rem; border-bottom: 2px solid transparent; }
+.subtabs button:hover { color: var(--text); filter: none; }
+.subtabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); background: var(--panel-2); }
+.ep-sub { display: none; }
+.ep-sub.active { display: block; }
+.episode-list button.active { outline: none; background: var(--accent); color: #04131c; border-color: var(--accent); }
+
+/* Postup výroby dílu (přehled) */
+.steps { list-style: none; padding: 0; margin: 0.8rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; }
+.steps li { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.7rem; }
+.steps li.done { border-color: var(--ok); }
+.steps li.next { border-color: var(--gold); }
+.steps li b { display: block; }
+.steps li a { color: var(--accent); }
+
+/* Úvodní průvodce (nový seriál) */
+.guide { border: 1px solid var(--accent); background: #12283a; }
+.guide ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; list-style: none; padding: 0; margin: 0.6rem 0 0; counter-reset: g; }
+.guide li { counter-increment: g; background: var(--panel-2); border-radius: 10px; padding: 0.6rem 0.8rem 0.6rem 2.4rem; position: relative; font-size: 0.92rem; }
+.guide li::before { content: counter(g); position: absolute; left: 0.7rem; top: 0.55rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--accent); color: #04131c; font-weight: 800; font-size: 0.8rem; display: grid; place-items: center; }
+.close-box { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
 .badge { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.85rem; }
-.layout { display: grid; grid-template-columns: 320px 1fr; gap: 1rem; padding: 1rem 1.5rem 3rem; }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-.col-side, .col-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
@@ -125,7 +177,7 @@ ul, ol { padding-left: 1.1rem; margin: 0; }
 .audio-panel a { color: var(--accent); }
 
 /* Ukázka na GitHub Pages */
-.demo-banner { margin: 1rem 1.5rem 0; padding: 10px 16px; background: #2a2440; border: 1px solid #5b4c99; border-radius: 10px; color: #ddd6ff; font-size: 0.9rem; }
+.demo-banner { padding: 0.35rem 1.5rem; background: #2a2440; border-top: 1px solid #5b4c99; color: #ddd6ff; font-size: 0.8rem; }
 
 /* Vizuály a video */
 .video-box { margin: 0.6rem 0; }
@@ -248,3 +300,9 @@ code { background: var(--panel-2); padding: 0 0.3rem; border-radius: 4px; }
 .dist-caption { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.85rem; }
 .video-panel.portrait .video-box video { max-height: 70vh; width: auto; max-width: 100%; display: block; margin: 0 auto; }
 #close-mode, #video-aspect, #dist-episode { margin-left: 0.3rem; }
+
+@media (max-width: 700px) {
+  .topbar, .tabs, main { padding-left: 0.8rem; padding-right: 0.8rem; }
+  .stat { min-width: 0; flex: 1; }
+}
+.nowrap { white-space: nowrap; }

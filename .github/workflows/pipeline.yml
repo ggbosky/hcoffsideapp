@@ -24,7 +24,7 @@ on:
         type: boolean
         default: true
       episode:
-        description: "Jen tento díl (např. ep-002); prázdné = všechny rozpracované"
+        description: "Jen tento díl (např. ep-001); prázdné = všechny rozpracované"
         type: string
         default: ""
       approve:

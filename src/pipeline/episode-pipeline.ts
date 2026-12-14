@@ -4,7 +4,7 @@ import { generateEpisodeScript, type ScriptGenerator } from "../script-generator
 import { closeVotingRound, type CloseVotingRoundResult } from "../voting";
 import { buildCommunityBriefs, eventsForEpisode, markEventsUsed, refreshCommunity } from "../community-events";
 import { episodeFormat, type CommunityState, type EpisodeFormat, type EpisodeScript, type LibraryUsage, type RecapItem, type WorldState } from "../domain";
-import { defaultFormatFor, lengthRangeFor, type FormatsConfig } from "../production-config";
+import { assertFormatEnabled, defaultFormatFor, lengthRangeFor, type FormatsConfig } from "../production-config";
 import { LIBRARY_SECTIONS, pickFromLibrary, recordLibraryUsage, type StoryLibrary } from "../story-library";
 import { prepareScriptPacing } from "./pacing-pipeline";
 
@@ -29,6 +29,7 @@ export async function closeRoundAndGenerateEpisode(
   deps: EpisodePipelineDeps,
   opts: { roundId?: string; format?: EpisodeFormat } = {},
 ): Promise<EpisodeCloseResult> {
+  if (opts.format) assertFormatEnabled(ctx.config.production, opts.format);
   const roundId = opts.roundId ?? (await activeRoundId(ctx));
   const episodes = await ctx.repo.listEpisodes();
   const result = await closeVotingRound(ctx, roundId, {
@@ -115,7 +116,7 @@ export function recapSince(episodes: Pick<EpisodeScript, "episodeNumber" | "titl
 
 /** Formáty pro UI/CLI (popisky a hlavní poměr stran). */
 export const formatChoices = (formats: FormatsConfig) =>
-  (["full_episode", "daily_short"] as const).map((id) => ({ id, label: formats[id].label, aspect: formats[id].aspect, targetSec: formats[id].targetSec, minSec: formats[id].minSec, maxSec: formats[id].maxSec }));
+  (["full_episode", "daily_short"] as const).map((id) => ({ id, enabled: formats[id].enabled, label: formats[id].label, aspect: formats[id].aspect, targetSec: formats[id].targetSec, minSec: formats[id].minSec, maxSec: formats[id].maxSec }));
 
 async function activeRoundId(ctx: ServiceContext): Promise<string> {
   const world = await ctx.repo.getWorld();

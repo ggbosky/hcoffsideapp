@@ -153,7 +153,7 @@ stav dílu = state.ts › deriveStage(facts)       ← nikdy se neukládá „na
 
 | Pole | Popis |
 |---|---|
-| `id`, `episodeNumber`, `episodeId`, `roundId` | `run-ep-002`; díl a kolo, ze kterého vznikl |
+| `id`, `episodeNumber`, `episodeId`, `roundId` | `run-ep-001`; díl a kolo, ze kterého vznikl |
 | `stage` | poslední odvozená fáze (pro přehled; rozhoduje vždy `deriveStage`) |
 | `steps.<krok>` | `{status: running\|done\|failed, attempts, consecutiveFailures, startedAt, finishedAt, note}` |
 | `failure` | `{step, reason, code, at, attempt}` – zobrazuje se, dokud krok nedoběhne |
@@ -297,10 +297,17 @@ po videu / balíčku / publikaci (autoPlan)  |  distribution plan <id>
 **Jeden svět, dva formáty.** Krátký i hlavní díl vznikají ze stejného uzavření kola nad stejným `WorldState` –
 sdílí číslování dílů, kasu, příznaky, kroniku i hlasovací kola, takže na sebe navazují bez rozporů. Liší se jen
 „režií“: krátký díl má 45–75 s (cíl 60 s), nejvýš 3 scény, rychlejší tempo (`formats.daily_short.pacing` přepíše
-`pacing`), nejvýš 1 komunitní událost, kolo 24 h a na konci jasnou volbu A/B („Hlasujte hned“). Hlavní díl (~8 min)
+`pacing`), nejvýš 1 komunitní událost, kolo 24 h a na konci jasnou volbu A/B („Hlasujte hned“). Hlavní díl (≥ 8 min)
 navíc dostane **rekapitulaci** krátkých dílů od posledního hlavního dílu (`episode.recap`): generátor ji zapracuje
 do úvodu, vypravěč ji řekne („Minule jste viděli…“) a objeví se v popisku na YouTube. Tempo, kontrola kvality,
 report i analytika berou cílovou délku podle formátu (`pacingFor`, `targetSecForFormat`).
+
+**Povinné minimum délky.** Hlavní díl má `minSec` 480 (`formats.full_episode`, cíl 540 s). `pacingFor` ho předá
+kontrole tempa (díl pod minimem = chyba `too_short` bez ohledu na toleranci), `runVideoGate` dostane `minSec`
+(kontrola `video.minLength`) a `generateEpisodeScript` při kratším scénáři od Clauda jednou zavolá generátor
+znovu s `lengthFeedback` (pokyn v promptu „OPRAVA DÉLKY“) a ponechá delší verzi; když ani ta nestačí, přidá
+QA varování. Formát jde vypnout (`formats.<režim>.enabled`) – `assertFormatEnabled` pak volbu odmítne (409
+`format_disabled`) a `defaultFormatFor` vrací `full_episode`. Ve výchozím stavu je `daily_short` vypnutý.
 
 **Rozložení podle poměru stran (`src/visual/layout.ts`)** – čisté funkce, souřadnice jako zlomky šířky/výšky:
 

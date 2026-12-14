@@ -4,7 +4,7 @@ import { CommunityStateSchema } from "./community";
 import { FlagValueSchema, IsoDateSchema, SlugSchema } from "./common";
 import { OptionIdSchema, ResolutionMethodSchema, RoundOutcomeSchema } from "./voting";
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 export const LedgerKindSchema = z.enum(["contribution", "boost", "cost", "effect", "adjustment"]);
 

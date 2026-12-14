@@ -24,6 +24,8 @@ export interface ScriptGenerationInput {
   format?: FormatBrief;
   /** Krok 9: hlavní díl – krátké díly od posledního hlavního dílu, které má rekapitulovat. */
   recap?: RecapItem[];
+  /** Opakovaný pokus: předchozí verze byla kratší než povinné minimum – o kolik ji prodloužit. */
+  lengthFeedback?: string;
 }
 
 export interface FormatBrief {

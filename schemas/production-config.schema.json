@@ -21,6 +21,18 @@
           ],
           "description": "Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"
         },
+        "minSec": {
+          "description": "Pevná minimální délka dílu (s); kratší díl = chyba bez ohledu na toleranci (480 = 8 minut)",
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "tolerance": {
           "type": "number",
           "minimum": 0,
@@ -354,6 +366,7 @@
         "fullEvery": 4,
         "full_episode": {
           "label": "Hlavní díl",
+          "enabled": true,
           "aspect": "16:9",
           "targetSec": null,
           "minSec": null,
@@ -369,6 +382,7 @@
         },
         "daily_short": {
           "label": "Krátký denní díl",
+          "enabled": true,
           "aspect": "9:16",
           "targetSec": 60,
           "minSec": 45,
@@ -413,6 +427,11 @@
           "properties": {
             "label": {
               "type": "string"
+            },
+            "enabled": {
+              "default": true,
+              "description": "false = režim nejde zvolit (např. když každý díl musí mít aspoň 8 minut)",
+              "type": "boolean"
             },
             "aspect": {
               "type": "string",
@@ -528,6 +547,18 @@
                     }
                   ],
                   "description": "Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"
+                },
+                "minSec": {
+                  "description": "Pevná minimální délka dílu (s); kratší díl = chyba bez ohledu na toleranci (480 = 8 minut)",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "tolerance": {
                   "type": "number",
@@ -613,6 +644,11 @@
             "label": {
               "type": "string"
             },
+            "enabled": {
+              "default": true,
+              "description": "false = režim nejde zvolit (např. když každý díl musí mít aspoň 8 minut)",
+              "type": "boolean"
+            },
             "aspect": {
               "type": "string",
               "enum": [
@@ -727,6 +763,18 @@
                     }
                   ],
                   "description": "Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"
+                },
+                "minSec": {
+                  "description": "Pevná minimální délka dílu (s); kratší díl = chyba bez ohledu na toleranci (480 = 8 minut)",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "tolerance": {
                   "type": "number",

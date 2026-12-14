@@ -5,6 +5,7 @@ import type { WorldState } from "./domain";
 import { IngestionConfigSchema } from "./ingestion/config";
 import { PacingConfigSchema, type PacingConfig } from "./pacing/config";
 import { CostsConfigSchema } from "./reporting/config";
+import { AppError } from "./shared/errors";
 
 /**
  * Ladění produkce (krok 6) – config/production.json (jiná cesta: PRODUCTION_CONFIG):
@@ -15,6 +16,7 @@ import { CostsConfigSchema } from "./reporting/config";
  */
 const FormatSettingsSchema = z.object({
   label: z.string(),
+  enabled: z.boolean().default(true).describe("false = režim nejde zvolit (např. když každý díl musí mít aspoň 8 minut)"),
   aspect: AspectRatioSchema.describe("Hlavní poměr stran (render episode.mp4)"),
   targetSec: z.number().positive().nullable().describe("Cílová délka; null = pacing.targetSec / world.series.targetEpisodeLengthSec"),
   minSec: z.number().positive().nullable().describe("Spodní hranice délky (jinak cíl × (1 − tolerance))"),
@@ -34,6 +36,7 @@ const DEFAULT_FORMATS = {
   fullEvery: 4,
   full_episode: {
     label: "Hlavní díl",
+    enabled: true,
     aspect: "16:9" as const,
     targetSec: null,
     minSec: null,
@@ -46,6 +49,7 @@ const DEFAULT_FORMATS = {
   },
   daily_short: {
     label: "Krátký denní díl",
+    enabled: true,
     aspect: "9:16" as const,
     targetSec: 60,
     minSec: 45,
@@ -100,12 +104,24 @@ export function pacingFor(production: Pick<ProductionConfig, "pacing" | "formats
   const f = production.formats[format];
   const base: PacingConfig = { ...production.pacing, ...f.pacing, autoSplit: production.pacing.autoSplit, enforce: production.pacing.enforce };
   const targetSec = f.targetSec ?? base.targetSec;
+  // Pevné minimum: formát (např. hlavní díl 480 s), jinak pacing.minSec; krátký díl má vlastní minimum.
+  base.minSec = f.minSec ?? (format === "full_episode" ? (production.pacing.minSec ?? null) : null);
   if (targetSec && f.minSec && f.maxSec) {
     // 45–75 s kolem 60 s → tolerance ±25 %
     const tolerance = Math.max((targetSec - f.minSec) / targetSec, (f.maxSec - targetSec) / targetSec);
     return { ...base, targetSec, tolerance: Math.round(tolerance * 1000) / 1000 };
   }
   return { ...base, targetSec };
+}
+
+/** Ověří, že režim dílu jde zvolit (config/production.json › formats.<režim>.enabled). */
+export function assertFormatEnabled(production: Pick<ProductionConfig, "formats">, format: EpisodeFormat): void {
+  if (production.formats[format].enabled) return;
+  throw new AppError(
+    `Režim „${production.formats[format].label}“ je vypnutý (config/production.json › formats.${format}.enabled) – každý díl je hlavní díl s minimální délkou ${production.formats.full_episode.minSec ?? 480} s.`,
+    409,
+    "format_disabled",
+  );
 }
 
 /** Cílová délka dílu daného formátu v sekundách. */
@@ -127,6 +143,7 @@ export function lengthRangeFor(production: Pick<ProductionConfig, "pacing" | "fo
  */
 export function defaultFormatFor(production: Pick<ProductionConfig, "formats">, episodeNumber: number): EpisodeFormat {
   const f = production.formats;
-  if (f.default !== "auto") return f.default;
+  if (!f.daily_short.enabled) return "full_episode";
+  if (f.default !== "auto") return f.default === "daily_short" ? "daily_short" : "full_episode";
   return episodeNumber % f.fullEvery === 0 ? "full_episode" : "daily_short";
 }

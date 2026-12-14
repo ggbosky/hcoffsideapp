@@ -55,6 +55,11 @@ export async function createTestApp(
         clips: { ...base.publish.settings.clips, vertical: { ...base.publish.settings.clips.vertical, width: 180, height: 320 } },
       },
     },
+    // Krátký denní díl je v config/production.json vypnutý (každý díl ≥ 8 min); testy formátů ho potřebují.
+    production: {
+      ...base.production,
+      formats: { ...base.production.formats, daily_short: { ...base.production.formats.daily_short, enabled: true } },
+    },
     ...opts.config,
   };
   const app = new SeriesApp({
@@ -70,7 +75,7 @@ export async function createTestApp(
   return { app, dir, clock };
 }
 
-export const SEED_ROUND = "round-ep002-seed";
+export const SEED_ROUND = "round-ep001-seed";
 
 export function option(id: string, cost: number, extra: Partial<VoteOption> = {}): VoteOption {
   return {
@@ -94,7 +99,7 @@ export function makeRound(votes: [optionId: string, weight: number][], over: Par
   const at = new Date(T0).toISOString();
   return {
     id: "round-test",
-    forEpisode: 2,
+    forEpisode: 1,
     question: "?",
     context: "",
     options: [option("A", 100), option("B", 0)],

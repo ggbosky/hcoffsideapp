@@ -9,76 +9,65 @@
   </head>
   <body>
     <header class="topbar">
-      <div>
+      <div class="topbar-title">
         <h1 id="series-title">Načítám…</h1>
-        <p id="series-logline" class="muted"></p>
+        <p id="series-logline" class="muted small"></p>
+      </div>
+      <div class="stats" aria-label="Stav seriálu">
+        <div class="stat"><span class="stat-label">Díl</span><b id="stat-episode">–</b></div>
+        <div class="stat"><span class="stat-label">Kasa</span><b id="stat-treasury">–</b></div>
+        <div class="stat"><span class="stat-label">Hlasování</span><b id="stat-countdown">–</b></div>
       </div>
       <div class="topbar-meta">
         <span class="badge env-badge" id="env-badge"></span>
         <span class="badge" id="generator-badge"></span>
-        <span class="badge" id="episode-badge"></span>
-        <button class="ghost" id="btn-reset" title="Obnoví data ze seed souborů (předtím se uloží záloha)">Reset dat</button>
+        <button class="ghost small" id="btn-reset" title="Smaže díly a začne znovu od 1. dílu (předtím se uloží záloha)">↺ Začít znovu</button>
       </div>
     </header>
 
-    <div class="demo-banner">🧪 Ukázka na GitHub Pages – aplikace běží celá v tvém prohlížeči (data se ukládají jen u tebe).
-      Scénáře píše offline šablona a zvukové studio dělá tiché zástupné klipy; Claude, ElevenLabs a render videa (FFmpeg) běží v lokální aplikaci – tady uvidíš vizuální plán dílu.</div>
+    <div class="demo-banner" title="Scénáře píše offline šablona, zvukové studio dělá tiché zástupné klipy. Claude, ElevenLabs a render videa (FFmpeg) běží v PC verzi.">🧪 Ukázka v prohlížeči – data jsou jen u tebe · offline šablona a tiché hlasy · video renderuje jen PC verze</div>
+    <nav class="tabs" role="tablist" aria-label="Sekce">
+      <button role="tab" data-tab="hlasovani">🗳 Hlasování</button>
+      <button role="tab" data-tab="dily">🎬 Díly <span class="tab-count" id="count-episodes"></span></button>
+      <button role="tab" data-tab="vyroba">📤 Výroba a publikace <span class="tab-count" id="count-pipeline"></span></button>
+      <button role="tab" data-tab="komunita">🤝 Komunita</button>
+      <button role="tab" data-tab="klub">🏒 Klub</button>
+      <button role="tab" data-tab="provoz">📈 Statistiky a provoz</button>
+    </nav>
 
-    <main class="layout">
-      <aside class="col-side">
-        <section class="card">
-          <h2>Klubová kasa</h2>
-          <div class="balance" id="treasury-balance"></div>
-          <p class="muted small" id="treasury-totals"></p>
-          <ul class="milestones" id="milestones"></ul>
-        </section>
-        <section class="card" id="ops-card">
-          <h2>Provoz a zálohy</h2>
-          <div id="ops"></div>
-        </section>
-        <section class="card">
-          <h2>Pohyby v kase</h2>
-          <ol class="ledger" id="ledger"></ol>
-        </section>
-        <section class="card">
-          <h2>Příznaky světa</h2>
-          <ul class="flags" id="flags"></ul>
-        </section>
-        <section class="card">
-          <h2>Historie rozhodnutí</h2>
-          <ol class="history" id="history"></ol>
-        </section>
-        <section class="card">
-          <h2>Nejaktivnější fanoušci</h2>
-          <ol class="voters" id="voters"></ol>
-        </section>
-      </aside>
-
-      <div class="col-main">
+    <main>
+      <!-- 🗳 Hlasování: otevřené kolo, hlasy, uzavření kola → nový díl -->
+      <section class="tab-panel" data-panel="hlasovani">
+        <div id="start-guide"></div>
         <section class="card" id="round-card">
           <div class="row-between">
-            <h2>Hlasování</h2>
+            <h2>Hlasování o dalším dílu</h2>
             <span class="badge" id="countdown"></span>
           </div>
           <div id="round"></div>
         </section>
+      </section>
 
-        <section class="card" id="community-card">
+      <!-- 🎬 Díly: seznam dílů a detail vybraného dílu -->
+      <section class="tab-panel" data-panel="dily">
+        <section class="card">
           <div class="row-between">
-            <h2>Komunita – výzvy, hlasování o detailech, nápady</h2>
-            <div class="row" id="community-head"></div>
+            <h2>Díly</h2>
+            <div class="row episode-list" id="episode-tabs"></div>
           </div>
-          <div id="community"></div>
+          <div id="episode"></div>
         </section>
+      </section>
 
+      <!-- 📤 Výroba a publikace: pipeline a kalendář -->
+      <section class="tab-panel" data-panel="vyroba">
         <section class="card" id="pipeline-card">
           <div class="row-between">
-            <h2>Pipeline a publikace</h2>
+            <h2>Výroba dílů (pipeline)</h2>
             <div class="row" id="pipeline-head"></div>
           </div>
           <div id="pipeline"></div>
         </section>
-
         <section class="card" id="distribution-card">
           <div class="row-between">
             <h2>📅 Publikační kalendář</h2>
@@ -86,7 +75,51 @@
           </div>
           <div id="distribution"></div>
         </section>
+      </section>
 
+      <!-- 🤝 Komunita -->
+      <section class="tab-panel" data-panel="komunita">
+        <section class="card" id="community-card">
+          <div class="row-between">
+            <h2>Komunita – výzvy, hlasování o detailech, nápady</h2>
+            <div class="row" id="community-head"></div>
+          </div>
+          <div id="community"></div>
+        </section>
+      </section>
+
+      <!-- 🏒 Klub: kasa, milníky, historie, postavy -->
+      <section class="tab-panel" data-panel="klub">
+        <div class="grid-2">
+          <section class="card">
+            <h2>Klubová kasa</h2>
+            <div class="balance" id="treasury-balance"></div>
+            <p class="muted small" id="treasury-totals"></p>
+            <ul class="milestones" id="milestones"></ul>
+          </section>
+          <section class="card">
+            <h2>Historie rozhodnutí</h2>
+            <ol class="history" id="history"></ol>
+            <h2 class="mt">Nejaktivnější fanoušci</h2>
+            <ol class="voters" id="voters"></ol>
+          </section>
+          <section class="card">
+            <h2>Pohyby v kase</h2>
+            <ol class="ledger" id="ledger"></ol>
+          </section>
+          <section class="card">
+            <h2>Stav světa (příznaky)</h2>
+            <ul class="flags" id="flags"></ul>
+          </section>
+        </div>
+        <section class="card">
+          <h2>Postavy</h2>
+          <div class="characters" id="characters"></div>
+        </section>
+      </section>
+
+      <!-- 📈 Statistiky a provoz -->
+      <section class="tab-panel" data-panel="provoz">
         <section class="card" id="analytics-card">
           <div class="row-between">
             <h2>📈 Analytika epizod</h2>
@@ -94,20 +127,11 @@
           </div>
           <div id="analytics"></div>
         </section>
-
-        <section class="card">
-          <div class="row-between">
-            <h2>Díly</h2>
-            <div class="row" id="episode-tabs"></div>
-          </div>
-          <div id="episode"></div>
+        <section class="card" id="ops-card">
+          <h2>Provoz, rozpočet a zálohy</h2>
+          <div id="ops"></div>
         </section>
-
-        <section class="card">
-          <h2>Postavy</h2>
-          <div class="characters" id="characters"></div>
-        </section>
-      </div>
+      </section>
     </main>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

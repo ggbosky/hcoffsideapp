@@ -103,7 +103,7 @@ Plánovaný běh přes cron nebo systemd je v `deploy/cron.example`.
 2. Do prostředí `production` přidej secrets `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` a `YOUTUBE_REFRESH_TOKEN`.
    Volitelně do repozitáře `ANTHROPIC_API_KEY` a `ELEVENLABS_API_KEY`.
 3. **Actions → Pipeline epizod → Run workflow**:
-   - `episode` = `ep-002`,
+   - `episode` = `ep-001`,
    - `approve` = ✔ (schválí aktuální balíček; ten si předtím stáhni jako artefakt z dry-run běhu a zkontroluj),
    - `dry_run` = ✘.
 4. Plánovaný běh (každých 6 h) je vždy dry-run. Data se mezi běhy přenášejí přes `actions/cache`

@@ -8,6 +8,7 @@ const Sec = z.number().min(0);
  */
 export const PacingConfigSchema = z.object({
   targetSec: z.number().positive().nullable().describe("Cílová délka dílu; null = world.series.targetEpisodeLengthSec (480 s)"),
+  minSec: z.number().positive().nullable().optional().describe("Pevná minimální délka dílu (s); kratší díl = chyba bez ohledu na toleranci (480 = 8 minut)"),
   tolerance: z.number().min(0).max(1).describe("Odchylka od cíle, kterou ještě tolerujeme bez varování (0,15 = ±15 %)"),
   hardTolerance: z.number().min(0).max(5).describe("Odchylka, nad kterou je to chyba (0,5 = méně než 50 % nebo víc než 150 % cíle)"),
   charsPerSecond: z.number().positive().describe("Odhad rychlosti řeči pro díl bez audia (znaky za sekundu)"),

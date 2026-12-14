@@ -24,7 +24,7 @@ async function inputFromSeed(balance = 120): Promise<ScriptGenerationInput> {
   const before = withBalance(await app.ctx.repo.getWorld(), balance);
   const evaluation = evaluateRound(round, before, AT);
   const { world } = applyEvaluation(before, round, evaluation, AT);
-  return { episodeNumber: 2, round, evaluation, world, characters: await app.getCharacters() };
+  return { episodeNumber: 1, round, evaluation, world, characters: await app.getCharacters() };
 }
 
 const generatedBy = { mode: "template" as const, model: null, generatedAt: AT, note: null, usage: null };
@@ -36,7 +36,7 @@ describe("šablonový generátor", () => {
     const input = await inputFromSeed(120);
     const ep = assemble(input, (await new TemplateScriptGenerator().generate(input)).draft);
     EpisodeScriptSchema.parse(ep);
-    expect(ep.id).toBe("ep-002");
+    expect(ep.id).toBe("ep-001");
     expect(ep.basedOn).toMatchObject({ winningOptionId: "A", outcome: "fallback", appliedLabel: "Ivan zůstane za slib a guláš" });
     expect(ep.scenes.length).toBeGreaterThanOrEqual(3);
     expect(ep.nextVote.options.length).toBeGreaterThanOrEqual(2);
@@ -147,6 +147,34 @@ describe("Claude generátor", () => {
     const out = await gen.generate(input);
     expect(out.draft.title).toBe(draft.title);
     expect(out.usage).toEqual({ inputTokens: 10, outputTokens: 20 });
+  });
+
+  it("díl kratší než povinné minimum (8 min) → Claude ho jednou přepíše s pokynem k délce", async () => {
+    const base = await inputFromSeed();
+    const input: ScriptGenerationInput = { ...base, format: { kind: "full_episode", targetSec: 540, minSec: 480, maxSec: 720, maxScenes: null } };
+    const { draft: full } = await new TemplateScriptGenerator().generate(input);
+    const short = { ...full, scenes: full.scenes.slice(0, 3) };
+    const calls: ScriptGenerationInput[] = [];
+    const claude = {
+      mode: "claude" as const,
+      async generate(i: ScriptGenerationInput) {
+        calls.push(i);
+        return { draft: calls.length === 1 ? short : full, model: "claude-opus-5-5", usage: { inputTokens: 10, outputTokens: 20 } };
+      },
+    };
+    const ep = await generateEpisodeScript(input, { generator: claude, fallback: null, now: AT });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.lengthFeedback).toBeUndefined();
+    expect(calls[1]!.lengthFeedback).toMatch(/povinné minimum je 480 s/);
+    expect(ep.estimatedDurationSec).toBeGreaterThanOrEqual(480);
+    expect(ep.generatedBy.note).toMatch(/minimální délce/);
+    expect(ep.generatedBy.usage).toEqual({ inputTokens: 20, outputTokens: 40 });
+    expect(ep.qa.warnings.filter((w) => w.includes("minimum"))).toEqual([]);
+
+    // Když ani přepis nestačí, díl dostane varování (a kontrola tempa ho zastaví).
+    const stubborn = { mode: "claude" as const, generate: async () => ({ draft: short, model: "claude-opus-5-5", usage: null }) };
+    const still = await generateEpisodeScript(input, { generator: stubborn, fallback: null, now: AT });
+    expect(still.qa.warnings.some((w) => /méně než povinné minimum 480 s/.test(w))).toBe(true);
   });
 
   it("odmítnutí → ScriptGenerationError → záložní šablona", async () => {

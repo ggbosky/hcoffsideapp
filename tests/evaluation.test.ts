@@ -84,7 +84,7 @@ describe("closeVotingRound() – celý průběh nad úložištěm", () => {
 
     // d) navazující kolo je založené a aktivní
     expect(r.nextRound.status).toBe("open");
-    expect(r.nextRound.forEpisode).toBe(3);
+    expect(r.nextRound.forEpisode).toBe(2);
     expect(r.world.activeRoundId).toBe(r.nextRound.id);
     const stored = await app.ctx.repo.getRound(SEED_ROUND);
     expect(stored?.status).toBe("closed");

@@ -123,7 +123,7 @@ describe("zvukové studio v mock režimu (generateEpisodeAudio)", () => {
   async function episodeWithAudio() {
     const ctx = await createTestApp();
     await ctx.app.closeRoundAndGenerate();
-    const ep = await ctx.app.generateEpisodeAudio("ep-002");
+    const ep = await ctx.app.generateEpisodeAudio("ep-001");
     return { ...ctx, ep };
   }
 
@@ -161,10 +161,10 @@ describe("zvukové studio v mock režimu (generateEpisodeAudio)", () => {
     const outro = ep.audio!.narration.find((n) => n.kind === "outro")!;
     expect(ep.audio!.totalDurationSeconds).toBeCloseTo(outro.startTimeSeconds + outro.durationSeconds, SUM);
     expect(await duration(ep.audio!.fullMixPath!)).toBeCloseTo(ep.audio!.totalDurationSeconds, 3);
-    expect(ep.audio).toMatchObject({ provider: "mock", silent: true, targetDurationSeconds: 480 });
+    expect(ep.audio).toMatchObject({ provider: "mock", silent: true, targetDurationSeconds: 540 });
 
     // scénář s časováním je uložený v úložišti
-    const stored = await app.getEpisode("ep-002");
+    const stored = await app.getEpisode("ep-001");
     expect(stored.scenes[0]!.startTimeSeconds).toBe(ep.scenes[0]!.startTimeSeconds);
     expect(stored.production.steps.find((st) => st.stage === "audio")?.status).toBe("done");
   });
@@ -186,7 +186,7 @@ describe("zvukové studio v mock režimu (generateEpisodeAudio)", () => {
 
   it("opakované generování bere klipy z cache a dá stejnou časovou osu", async () => {
     const { app, ep } = await episodeWithAudio();
-    const again = await app.generateEpisodeAudio("ep-002");
+    const again = await app.generateEpisodeAudio("ep-001");
     expect(again.audio!.cachedLines).toBe(again.audio!.lines);
     expect(again.audio!.totalDurationSeconds).toBe(ep.audio!.totalDurationSeconds);
   });
@@ -203,9 +203,9 @@ describe("zvukové studio v mock režimu (generateEpisodeAudio)", () => {
     chars.find((c) => c.id === "trener-bohous")!.voice.voiceId = null;
     await app.ctx.repo.commit({ characters: chars });
 
-    await expect(app.generateEpisodeAudio("ep-002")).rejects.toThrow(/trener-bohous.*voiceId/);
+    await expect(app.generateEpisodeAudio("ep-001")).rejects.toThrow(/trener-bohous.*voiceId/);
     expect(calls).toBe(0);
-    const ep = await app.getEpisode("ep-002");
+    const ep = await app.getEpisode("ep-001");
     expect(ep.audio).toBeNull();
     expect(ep.production.steps.find((s) => s.stage === "audio")?.status).toBe("failed");
   });

@@ -62,7 +62,11 @@ export function buildUserPrompt(input: ScriptGenerationInput): string {
   const recentLog = world.storyLog.slice(-8);
   const recentDecisions = world.decisionHistory.slice(-5);
 
-  return `Napiš díl č. ${episodeNumber}.
+  return `Napiš díl č. ${episodeNumber}.${
+    episodeNumber === 1 || world.storyLog.length === 0
+      ? "\nJe to PRVNÍ díl seriálu: představ klub, hlavní postavy a jejich vztahy, ukaž, proč o klubu rozhoduje komunita fanoušků, a nepředpokládej žádné dřívější díly."
+      : ""
+  }
 
 ## Rozhodnutí komunity (osa dílu)
 Otázka: ${round.question}
@@ -94,7 +98,9 @@ ${recentLog.map((e) => `- Díl ${e.episode}${e.format === "daily_short" ? " (kr�
 
 ## Poslední rozhodnutí komunity
 ${recentDecisions.map((d) => `- Díl ${d.episode}: ${d.question} → ${d.winningLabel}${d.outcome === "fallback" ? ` (nouzově: ${d.appliedLabel})` : ""}`).join("\n") || "- (zatím žádná)"}
-${formatSection(input)}${communitySection(input)}${inspirationSection(input)}
+${formatSection(input)}${communitySection(input)}${inspirationSection(input)}${
+    input.lengthFeedback ? `\n## OPRAVA DÉLKY (povinné)\n${input.lengthFeedback}\n` : ""
+  }
 Vrať celý díl ve strukturovaném formátu.`;
 }
 
@@ -119,7 +125,9 @@ export function formatSection(input: ScriptGenerationInput): string {
   const recap = input.recap ?? [];
   return `
 ## Formát: HLAVNÍ DÍL (16:9, ${Math.round(f.targetSec / 60)} min)
-- Délka ${f.minSec}–${f.maxSec} s (cíl ${f.targetSec} s), 3–5 scén na více lokacích, víc dialogů a hlubší děj.
+- Délka ${f.minSec}–${f.maxSec} s (cíl ${f.targetSec} s). MINIMUM ${f.minSec} s (${Math.round(f.minSec / 60)} minut) JE POVINNÉ – kratší díl se zahodí a píše se znovu.
+- To je zhruba ${Math.max(6, Math.round(f.targetSec / 75))}–${Math.max(8, Math.round(f.targetSec / 55))} scén na více lokacích a ${Math.round(f.targetSec / 6)}–${Math.round(f.targetSec / 4.5)} replik: hlavní linka podle hlasování, aspoň jedna vedlejší linka, humor, emoce a gradace ke cliffhangeru.
+- Každá scéna má jasný cíl, konflikt a pointu; postavy mluví každá po svém (viz povahy a hlášky), žádná vata ani opakování.
 ${
   recap.length
     ? `- Na začátku krátce zrekapituluj krátké denní díly od minulého hlavního dílu (jedna scéna nebo rozhovor postav), ať na sebe formáty plynule navazují:
