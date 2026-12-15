@@ -67,6 +67,7 @@ describe("assembleEpisode", () => {
     const draft: EpisodeDraft = {
       title: "T",
       logline: "L",
+      hook: "H",
       synopsis: "S",
       scenes: [
         {

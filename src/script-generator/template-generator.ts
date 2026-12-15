@@ -304,6 +304,7 @@ export class TemplateScriptGenerator implements ScriptGenerator {
       if (estimateOf(shortScenes) > target * 1.5) shortScenes.splice(1, middle.length);
       const draft: EpisodeDraft = {
         title: applied.label,
+        hook: funded ? `Je rozhodnuto: ${winner.label}!` : `Kasa nestačila – a klub musí improvizovat!`,
         logline: `Krátce: ${funded ? `klub uskuteční „${winner.label}“` : `místo „${winner.label}“ přichází „${applied.label}“`} – a hned další volba.`,
         synopsis: `Krátký denní díl. Komunita rozhodla: ${winner.label}. ${funded ? applied.description : `Kasa nestačila, nastalo nouzové řešení „${applied.label}“.`} ${moneyLine} Na konci nové dilema: ${nextVote.context}`,
         scenes: shortScenes,
@@ -323,7 +324,7 @@ export class TemplateScriptGenerator implements ScriptGenerator {
         shots: [
           shot({
             shotType: "establishing",
-            durationSec: 5,
+            durationSec: 3,
             charactersInFrame: [],
             action: `Ranní záběr na lokaci. Je cítit, že dnes se něco změní.`,
             dialogue: [],
@@ -547,6 +548,141 @@ export class TemplateScriptGenerator implements ScriptGenerator {
       },
     ];
 
+    // Retence: cold open (ochutnávka nejsilnějšího momentu) a u pilotu představení klubu a postav.
+    const pilot = episodeNumber === 1 || world.storyLog.length === 0;
+    const prefix: EpisodeDraft["scenes"] = [coldOpenScene(), ...(pilot ? pilotScenes() : [])];
+
+    function coldOpenScene(): EpisodeDraft["scenes"][number] {
+      const panic = funded ? "Tohle je největší rozhodnutí v historii klubu!" : `Chybí nám ${ev.shortfall} ${cur}! Co teď?!`;
+      const shock = twist ? `${twist.title}?! To snad ne!` : antagonist ? `${nm(antagonist)}? Co ten tady dělá?!` : "Klid! Hlavně klid! Něco vymyslíme!";
+      return {
+        locationId: loc(0),
+        timeOfDay: "night",
+        summary: "Cold open: ochutnávka toho nejnapínavějšího z dílu – pak střih zpátky na začátek dne.",
+        shots: [
+          shot({
+            shotType: "close-up",
+            durationSec: 3,
+            charactersInFrame: ids(third),
+            action: `${nm(third)} vtrhne do záběru, v ruce papír s čísly.`,
+            dialogue: [line(third, panic, funded ? "nadšení" : "panika", "rychle, zadýchaně")],
+            soundNotes: "Napětí, prudký úder.",
+            visualNotes: "Detail, ruční kamera, ostré noční světlo.",
+          }),
+          shot({
+            shotType: "close-up",
+            durationSec: 3,
+            charactersInFrame: ids(lead),
+            action: `${nm(lead)} ztuhne a otočí se ke dveřím.`,
+            dialogue: [line(lead, shock, "šok", "nahlas, nevěřícně")],
+            soundNotes: "Komický akcent, ticho.",
+            visualNotes: "Rychlý nájezd na tvář, zmrazený obraz.",
+          }),
+          shot({
+            shotType: "insert",
+            durationSec: 2,
+            charactersInFrame: [],
+            action: "Obraz se zastaví a přetočí zpátky. Titulek: O DEN DŘÍV…",
+            dialogue: [],
+            soundNotes: "Přetáčení, švih.",
+            visualNotes: "Zmrazený snímek, titulek přes celý obraz.",
+          }),
+        ],
+      };
+    }
+
+    function pilotScenes(): EpisodeDraft["scenes"] {
+      const team = active.filter((c) => c.canSpeak && c.role !== "antagonist");
+      const firstSentence = (text: string) => (text.split(/(?<=[.!?])\s/)[0] ?? text).replace(/[.!?]$/, "");
+      // Každá postava: polocelek s představením + detail s typickou hláškou (střih drží tempo).
+      const intro = (c: Character): DraftShot[] => [
+        shot({
+          shotType: "medium",
+          durationSec: 6,
+          charactersInFrame: ids(c),
+          action: `${nm(c)} se představí přímo do kamery, za zády ruch klubu.`,
+          dialogue: [line(c, `${c.name}${c.nickname ? `, říkají mi ${c.nickname}` : ""}. ${firstSentence(c.description)}.`, "humor", "do kamery, sebevědomě")],
+          soundNotes: "Podkres znělky, ruch stadionu.",
+          visualNotes: "Polocelek, postava uprostřed, jméno a role jako popisek.",
+        }),
+        ...(c.catchphrases.length
+          ? [
+              shot({
+                shotType: "close-up",
+                durationSec: 3,
+                charactersInFrame: ids(c),
+                action: `${nm(c)} mrkne do kamery.`,
+                dialogue: [line(c, c.catchphrases[0]!, "humor", "s typickou intonací postavy")],
+                soundNotes: "Krátký hudební akcent.",
+                visualNotes: "Detail tváře.",
+              }),
+            ]
+          : []),
+      ];
+      const shots: DraftShot[] = [
+        shot({
+          shotType: "wide",
+          durationSec: 4,
+          charactersInFrame: ids(...team.slice(0, 4)),
+          action: `${world.series.title}: rozpadlý stadion, stará rolba a parta nadšenců, která to nevzdává.`,
+          dialogue: [line(lead, `Vítejte v ${world.series.title}. Klub bez peněz, ale s fanoušky.`, "odhodlání", "do kamery, hrdě")],
+          soundNotes: "Znělka seriálu, potlesk.",
+          visualNotes: "Celek celého týmu na ledě, pomalý posun kamery.",
+        }),
+        ...team.flatMap(intro),
+        ...(silent[0]
+          ? [
+              shot({
+                shotType: "insert",
+                durationSec: 3,
+                charactersInFrame: ids(silent[0]),
+                action: `${nm(silent[0])} zamává a předvede piruetu – a hned spadne.`,
+                dialogue: [],
+                emotions: [{ characterId: silent[0].id, emotion: "nadšení" }],
+                soundNotes: "Komický zvuk, pád, smích.",
+                visualNotes: "Vložený záběr maskota, výrazné barvy.",
+              }),
+            ]
+          : []),
+      ];
+      const stadium = world.locations.some((l) => l.id === "zimni-stadion") ? "zimni-stadion" : loc(0);
+      const club = world.locations.some((l) => l.id === "kontejner-klubu") ? "kontejner-klubu" : loc(1);
+      const stakes: DraftShot[] = [
+        ...(antagonist
+          ? [
+              shot({
+                shotType: "over-the-shoulder",
+                durationSec: 6,
+                charactersInFrame: ids(antagonist, lead),
+                action: `Za oknem stojí ${nm(antagonist)} a pozoruje je s úšklebkem.`,
+                dialogue: [
+                  line(antagonist, `${antagonist.name}. ${firstSentence(antagonist.description)}.`, "povýšenost", "líně, s úšklebkem"),
+                  ...(antagonist.catchphrases.length ? [line(antagonist, antagonist.catchphrases[0]!, "škodolibost", "potichu")] : []),
+                ],
+                soundNotes: "Temný hudební akord.",
+                visualNotes: "Přes rameno trenéra na rivala za plotem.",
+              }),
+            ]
+          : []),
+        shot({
+          shotType: "medium",
+          durationSec: 7,
+          charactersInFrame: ids(lead, second, third),
+          action: "Tým se sesedne kolem mobilu s otevřeným hlasováním.",
+          dialogue: [
+            line(lead, "A teď to hlavní: o všem, co se v klubu stane, rozhodujete vy. Hlasováním.", "odhodlání", "do kamery, důrazně"),
+            line(third, "Každý hlas pomáhá i klubové kase. A ta to fakt potřebuje!", "naléhavost", "rychle"),
+          ],
+          soundNotes: "Cinknutí notifikace, znělka hlasování.",
+          visualNotes: "Polocelek, displej mobilu s hlasováním v popředí.",
+        }),
+      ];
+      return [
+        { locationId: stadium, timeOfDay: "morning", summary: `Pilot: seznamte se s klubem ${world.series.title} a jeho lidmi.`, shots },
+        { locationId: club, timeOfDay: "morning", summary: "Pilot: o co jde – bohatý rival, prázdná kasa a fanoušci, kteří o všem rozhodují.", shots: stakes },
+      ];
+    }
+
     // Vedlejší příhody, dokud odhad délky nedosáhne cíle dílu (~480 s).
     const target = input.format?.targetSec ?? world.series.targetEpisodeLengthSec;
     const by = (id: string, fallback: Character) => active.find((c) => c.id === id && c.canSpeak) ?? fallback;
@@ -561,7 +697,7 @@ export class TemplateScriptGenerator implements ScriptGenerator {
     };
     const place = (id: string) => (world.locations.some((l) => l.id === id) ? id : loc(0));
     const ictx = { cast, world, winner, evaluation: ev, milestone, place, nm, catchphrase };
-    let estimate = NARRATION_SEC + scenes.reduce((s, sc) => s + roughSceneSec(sc), 0);
+    let estimate = NARRATION_SEC + [...prefix, ...scenes].reduce((s, sc) => s + roughSceneSec(sc), 0);
     const extra: { timeOfDay: keyof typeof TIME_ORDER; scene: EpisodeDraft["scenes"][number] }[] = [];
     const add = (timeOfDay: keyof typeof TIME_ORDER, scene: EpisodeDraft["scenes"][number]) => {
       extra.push({ timeOfDay, scene });
@@ -602,9 +738,17 @@ export class TemplateScriptGenerator implements ScriptGenerator {
     const nightPart = ordered.filter((e) => e.timeOfDay === "night").map((e) => e.scene);
     scenes.splice(2, 0, ...dayPart);
     scenes.splice(scenes.length - 1, 0, ...eveningPart, ...nightPart);
+    scenes.unshift(...prefix);
 
     const draft: EpisodeDraft = {
       title: applied.label,
+      hook: pilot
+        ? `Malý hokejový klub, prázdná kasa a bohatý rival. A o všem rozhodujete vy.`
+        : twist
+          ? `${twist.title} – a to je teprve začátek.`
+          : funded
+            ? `Fanoušci chtěli „${winner.label}“. Teď to klub musí ustát.`
+            : `Fanoušci chtěli „${winner.label}“. Kasa řekla ne.`,
       logline: funded
         ? `Klub ${world.series.title} uskuteční rozhodnutí „${winner.label}“ a čelí novému dilematu.`
         : `Komunita chtěla „${winner.label}“, ale kasa nestačila – klub improvizuje.`,

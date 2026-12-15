@@ -306,3 +306,33 @@ code { background: var(--panel-2); padding: 0 0.3rem; border-radius: 4px; }
   .stat { min-width: 0; flex: 1; }
 }
 .nowrap { white-space: nowrap; }
+
+/* 🏠 Studio: krokový průvodce a jedno velké tlačítko */
+.more-sub { display: none; flex-direction: column; gap: 1rem; }
+.more-sub.active { display: flex; }
+.more-tabs { margin-top: 0; }
+.studio-hero { border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
+.studio-hero h2 { font-size: 1.5rem; margin: 0.7rem 0 0.3rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+.studio-episode h2 { text-transform: none; letter-spacing: 0; color: var(--text); font-size: 1.15rem; }
+.studio-hero p { margin: 0 0 0.9rem; max-width: 60rem; }
+.studio-steps { display: flex; list-style: none; padding: 0; margin: 0 0 0.4rem; gap: 0; counter-reset: s; }
+.studio-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; position: relative; color: var(--muted); font-size: 0.85rem; text-align: center; }
+.studio-steps li::before { content: ""; position: absolute; top: 1rem; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
+.studio-steps li:first-child::before { display: none; }
+.studio-steps li.ss-done::before, .studio-steps li.ss-now::before { background: var(--ok); }
+.ss-dot { position: relative; z-index: 1; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--panel-2); border: 2px solid var(--line); }
+.ss-done .ss-dot { background: var(--ok); border-color: var(--ok); color: #06251c; }
+.ss-now .ss-dot { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 25%, transparent); }
+.ss-now .ss-label { color: var(--text); font-weight: 700; }
+.ss-done .ss-label { color: var(--ok); }
+.studio-actions { gap: 0.6rem; flex-wrap: wrap; }
+button.big { font-size: 1.1rem; padding: 0.85rem 1.4rem; border-radius: 12px; }
+.voices.warn { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.voices.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.voices .row-between { gap: 1rem; flex-wrap: wrap; }
+.studio-video { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; margin-top: 0.6rem; }
+@media (max-width: 700px) {
+  .studio-steps .ss-label { font-size: 0.7rem; }
+  .studio-hero h2 { font-size: 1.15rem; }
+  button.big { width: 100%; }
+}

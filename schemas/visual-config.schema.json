@@ -140,6 +140,20 @@
           "minimum": 1,
           "maximum": 1.5,
           "description": "Přiblížení při bočním posunu (aby byl kam posouvat)"
+        },
+        "punchInZoom": {
+          "default": 1.14,
+          "description": "Střihový „punch-in“ na emotivní repliky (1 = vypnuto)",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.4
+        },
+        "punchInGapSec": {
+          "default": 7,
+          "description": "Nejmenší odstup dvou punch-inů (aby nebyly otravné)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
         }
       },
       "required": [

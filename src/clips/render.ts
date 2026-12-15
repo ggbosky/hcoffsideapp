@@ -96,7 +96,8 @@ export async function renderEpisodeClips(input: RenderClipsInput): Promise<Clips
           const filter = [
             "[0:v]split=2[a][b]",
             `[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=20:2,eq=brightness=-0.12[bg]`,
-            `[b]scale=${W}:-2[fg]`,
+            // Obraz přiblížený na střed (postavy jsou uprostřed) – na mobilu větší než celý 16:9 pruh.
+            `[b]scale=-2:${fgHeight(W, H)},crop=min(iw\\,${W}):ih[fg]`,
             "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
             "[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]",
           ].join(";");
@@ -128,6 +129,11 @@ export async function renderEpisodeClips(input: RenderClipsInput): Promise<Clips
   };
   await writeFile(path.join(dir, "clips.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
+}
+
+/** Výška obrazu ve svislé verzi: 16:9 zvětšené tak, že se ořízne ~12 % z každé strany. */
+export function fgHeight(W: number, H: number): number {
+  return Math.min(Math.round(H * 0.5), Math.round(((W / 0.76) * 9) / 16 / 2) * 2);
 }
 
 /** Hook do max. 2 řádků po ~26 znacích (šířka 9:16 při velkém písmu); delší text se zkrátí. */

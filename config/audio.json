@@ -12,9 +12,10 @@
   "narration": {
     "intro": true,
     "outro": true,
-    "introTemplate": "{series}. Díl {number}: {title}.",
-    "outroTemplate": "Jak to bude dál? {question} Rozhodněte v hlasování: {options}.",
-    "shortIntroTemplate": "{series}, krátký díl {number}: {title}.",
+    "introTemplate": "{hook} {series}, díl {number}: {title}.",
+    "pilotIntroTemplate": "{hook} {series}, pilotní díl: {title}.",
+    "outroTemplate": "Jak to bude dál? {question} Rozhodněte v hlasování: {options}. Pište do komentářů a odebírejte, ať vám neuteče další díl!",
+    "shortIntroTemplate": "{hook} {series}, krátký díl {number}: {title}.",
     "shortOutroTemplate": "{question} Hlasujte hned: {options}!",
     "recapTemplate": "Minule jste viděli: {recap}."
   },
@@ -39,6 +40,49 @@
       "outputFormat": "wav_24000",
       "timeoutSec": 60,
       "maxRetries": 3
+    },
+    "piper": {
+      "dir": "./tools/piper",
+      "model": "cs_CZ-jirka-medium",
+      "sampleRate": 24000,
+      "timeoutSec": 60,
+      "noiseScale": 0.667,
+      "noiseW": 0.8,
+      "sentenceSilenceSec": 0.15,
+      "voices": {
+        "narrator": {
+          "pitch": 0,
+          "lengthScale": 1.05
+        },
+        "trener-bohous": {
+          "pitch": -1.5,
+          "lengthScale": 0.95,
+          "gainDb": 1
+        },
+        "brankar-ivan": {
+          "pitch": -4,
+          "lengthScale": 1.15
+        },
+        "kapitanka-dasa": {
+          "pitch": 4.5,
+          "formant": "shifted",
+          "lengthScale": 0.95
+        },
+        "pokladnik-mirek": {
+          "pitch": 2,
+          "lengthScale": 0.97
+        },
+        "spravce-haluska": {
+          "pitch": -3,
+          "lengthScale": 1.1,
+          "gainDb": -1
+        },
+        "rival-kral": {
+          "pitch": -1,
+          "lengthScale": 1.08,
+          "gainDb": 1
+        }
+      }
     },
     "mock": {
       "sampleRate": 16000,

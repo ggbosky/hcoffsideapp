@@ -1,4 +1,4 @@
-import { createTTSProvider, estimateEpisodeSpeech, MockTTSProvider, type TTSProvider } from "./audio";
+import { createTTSProvider, estimateEpisodeSpeech, installPiper, MockTTSProvider, piperStatus, type PiperStatus, type TTSProvider } from "./audio";
 import { AudioManifestSchema } from "./audio/manifest";
 import { actualImages, actualLlm, actualTts, BudgetKeeper, estimateImages, estimateLlm, estimateTts, type BudgetDecision, type BudgetStatus } from "./budget";
 import { claimDirectory } from "./environment";
@@ -102,7 +102,7 @@ export interface StateSnapshot {
   formats: Awaited<ReturnType<SeriesApp["formats"]>>;
   topVoters: Voter[];
   generator: { mode: ScriptGenerator["mode"]; model: string | null };
-  tts: { provider: string; silent: boolean };
+  tts: { provider: string; silent: boolean; piper: { installed: boolean; canInstall: boolean; installing: boolean; model: string } };
   video: { renderer: string; ok: boolean; detail: string; images: string; previewSeconds: number };
   pipeline: PipelineStatus;
 }
@@ -137,7 +137,12 @@ export class SeriesApp {
   readonly config: AppConfig;
   readonly ctx: ServiceContext;
   readonly generator: ScriptGenerator;
-  readonly tts: TTSProvider;
+  /** Hlasy: pevně dané (testy) nebo vybrané podle konfigurace – po stažení Piperu se vyberou znovu. */
+  private readonly fixedTts: TTSProvider | null;
+  private ttsCache: TTSProvider | null = null;
+  private voicesInstall: Promise<PiperStatus> | null = null;
+  /** Průběh poslední instalace hlasů (pro dashboard). */
+  private voicesLog: { lines: string[]; error: string | null } = { lines: [], error: null };
   readonly renderer: VideoRenderer;
   private readonly assets: () => VisualAssetProvider;
   /** Záznamy běhů pipeline (stav dílu, pokusy, chyby, schválení, publikace). */
@@ -159,6 +164,43 @@ export class SeriesApp {
   /** Krok 9: publikační kalendář (výstupy dílu × platformy, stavy a texty). */
   readonly distribution: DistributionService;
 
+  get tts(): TTSProvider {
+    if (this.fixedTts) return this.fixedTts;
+    this.ttsCache ??= createTTSProvider(this.config);
+    return this.ttsCache;
+  }
+
+  /** Stav offline českých hlasů (Piper). */
+  voices(): PiperStatus & { active: string; installing: boolean; log: string[]; error: string | null } {
+    return {
+      ...piperStatus(this.config.tts.piperDir, this.config.audio.tts.piper.model),
+      active: this.tts.name,
+      installing: this.voicesInstall !== null,
+      log: this.voicesLog.lines.slice(-8),
+      error: this.voicesLog.error,
+    };
+  }
+
+  /** Spustí stažení hlasů na pozadí (dashboard) a hned vrátí stav; průběh: GET /api/voices. */
+  startVoicesInstall(): ReturnType<SeriesApp["voices"]> {
+    if (!this.voicesInstall) {
+      this.voicesLog = { lines: [], error: null };
+      this.installVoices((m) => this.voicesLog.lines.push(m)).catch((err: unknown) => {
+        this.voicesLog.error = err instanceof Error ? err.message : String(err);
+      });
+    }
+    return this.voices();
+  }
+
+  /** Stáhne Piper + český hlas (≈ 90 MB) a přepne namlouvání na něj (pokud není ElevenLabs). */
+  async installVoices(log: (msg: string) => void = () => undefined): Promise<PiperStatus> {
+    this.voicesInstall ??= installPiper({ dir: this.config.tts.piperDir, models: [this.config.audio.tts.piper.model], log }).finally(() => {
+      this.voicesInstall = null;
+      this.ttsCache = null;
+    });
+    return this.voicesInstall;
+  }
+
   constructor(opts: AppOptions = {}) {
     this.config = opts.config ?? loadConfig();
     this.ctx = {
@@ -169,7 +211,7 @@ export class SeriesApp {
     this.generator = opts.generator ?? createScriptGenerator(this.config);
     this.publisherFactory = opts.publisher ?? ((o) => createEpisodePublisher(this.config, o));
     this.runs = new RunStore(this.ctx, (fn) => this.lock.run(fn), () => ({ dryRun: this.config.publish.dryRun, settings: this.config.publish.settings }));
-    this.tts = opts.tts ?? createTTSProvider(this.config);
+    this.fixedTts = opts.tts ?? null;
     this.renderer = opts.renderer ?? createVideoRenderer(this.config);
     this.assets = opts.assets ?? (() => createVisualAssetProvider(this.config));
     this.budget = new BudgetKeeper(this.ctx, (fn) => this.lock.run(fn));
@@ -262,7 +304,11 @@ export class SeriesApp {
         mode: this.generator.mode,
         model: this.generator.mode === "claude" ? this.config.claude.model : null,
       },
-      tts: { provider: this.tts.name, silent: this.tts.silent },
+      tts: {
+        provider: this.tts.name,
+        silent: this.tts.silent,
+        piper: (({ installed, canInstall, installing, model }) => ({ installed, canInstall, installing, model }))(this.voices()),
+      },
       video: {
         renderer: this.renderer.name,
         ok: render.ok,

@@ -25,6 +25,10 @@
     "logline": {
       "type": "string"
     },
+    "hook": {
+      "description": "Háček – první věta vypravěče (teaser dílu); starší díly ho nemají",
+      "type": "string"
+    },
     "synopsis": {
       "type": "string"
     },
@@ -674,6 +678,13 @@
             },
             "fullMixPath": {
               "description": "Celá dialogová stopa dílu (WAV)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mixPath": {
+              "description": "Finální mix dílu: hlasy + hudba + efekty (WAV) – z něj se renderuje video",
               "type": [
                 "string",
                 "null"

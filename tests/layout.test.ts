@@ -58,7 +58,7 @@ describe("layout: profily a zóny", () => {
 
     const v = computeLayout("9:16", config);
     expect(v.ratio).toBeCloseTo(9 / 16);
-    expect(v.subtitle.maxCharsPerLine).toBe(26);
+    expect(v.subtitle.maxCharsPerLine).toBe(24); // krok 11: větší titulky na mobilu;
     expect(v.platformUi.map((p) => p.id)).toEqual(["top", "right", "bottom"]);
   });
 

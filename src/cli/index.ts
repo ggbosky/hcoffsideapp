@@ -37,7 +37,8 @@ Použití: npm run cli -- <příkaz> [argumenty]
                                   bez --mode podle config/production.json › formats.default
   tick [--mode …]                 Totéž, ale jen pokud aktivnímu kolu vypršel čas (pro cron)
   show [episodeId]                Vypíše scénář dílu (výchozí poslední) jako Markdown
-  audio [episodeId]               Vygeneruje audio pro epizodu (TTS → stopáž → časová osa → audio-manifest.json)
+  audio [episodeId]               Vygeneruje audio pro epizodu (hlasy → časová osa → hudba + efekty → episode-mix.wav)
+  voices [status|install]         Offline české hlasy zdarma (Piper, ≈ 90 MB do tools/piper); bez nich jsou repliky tiché
   plan [episodeId] [--format 16:9|9:16]
                                   Vizuální plán dílu: segmenty, kamera, kdo mluví, tabule, titulky (bez renderu)
   video [episodeId] [--preview] [--seconds N] [--from S] [--format 16:9|9:16]
@@ -521,6 +522,20 @@ async function main(argv: string[]) {
       const b = c.operations.budget;
       console.log(`   Rozpočet: režim ${b.mode}, denně ${b.daily.totalUsd ?? "∞"} / na díl ${b.perEpisode.totalUsd ?? "∞"} ${c.production.costs.currency} (násobek profilu ${e.budgetScale})`);
       console.log(`   Zálohy: ${c.operations.snapshots.enabled ? `zapnuté, ponechat ${c.operations.snapshots.keep} automatických` : "VYPNUTÉ"} · kontrola kvality: ${c.operations.qualityGate.enforce}`);
+      return;
+    }
+
+    case "voices": {
+      const sub = args[0] ?? "status";
+      if (sub === "install") {
+        console.log(`⬇ Stahuji Piper + český hlas ${app.config.audio.tts.piper.model} do ${app.config.tts.piperDir} (≈ 90 MB)…`);
+        await app.installVoices((m) => console.log(`   ${m}`));
+      } else if (sub !== "status") throw new AppError("Použití: voices [status|install]");
+      const v = app.voices();
+      console.log(`🎙  Piper: ${v.installed ? "✔ nainstalovaný" : "✖ chybí"} (${v.dir})`);
+      console.log(`   Program: ${v.executableFound ? "✔" : "✖"} ${v.executable}`);
+      console.log(`   Hlas:    ${v.modelFound ? "✔" : "✖"} ${v.modelPath}`);
+      console.log(`   Namlouvání teď: ${v.active}${v.active === "mock" && !v.installed ? " – spusť: npm run voices:install" : ""}`);
       return;
     }
 

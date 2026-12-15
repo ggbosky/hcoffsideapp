@@ -137,6 +137,7 @@ export function assembleEpisode({
     episodeNumber,
     title: draft.title,
     logline: draft.logline,
+    ...(draft.hook?.trim() ? { hook: draft.hook.trim() } : {}),
     synopsis: draft.synopsis,
     basedOn: {
       roundId: round.id,

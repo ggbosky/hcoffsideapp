@@ -27,15 +27,19 @@
 
     <div class="demo-banner" title="Scénáře píše offline šablona, zvukové studio dělá tiché zástupné klipy. Claude, ElevenLabs a render videa (FFmpeg) běží v PC verzi.">🧪 Ukázka v prohlížeči – data jsou jen u tebe · offline šablona a tiché hlasy · video renderuje jen PC verze</div>
     <nav class="tabs" role="tablist" aria-label="Sekce">
+      <button role="tab" data-tab="studio">🏠 Studio</button>
       <button role="tab" data-tab="hlasovani">🗳 Hlasování</button>
       <button role="tab" data-tab="dily">🎬 Díly <span class="tab-count" id="count-episodes"></span></button>
-      <button role="tab" data-tab="vyroba">📤 Výroba a publikace <span class="tab-count" id="count-pipeline"></span></button>
-      <button role="tab" data-tab="komunita">🤝 Komunita</button>
-      <button role="tab" data-tab="klub">🏒 Klub</button>
-      <button role="tab" data-tab="provoz">📈 Statistiky a provoz</button>
+      <button role="tab" data-tab="vyroba">📤 Publikace <span class="tab-count" id="count-pipeline"></span></button>
+      <button role="tab" data-tab="vice">⚙️ Další</button>
     </nav>
 
     <main>
+      <!-- 🏠 Studio: kde jsem, co udělat teď (jedno velké tlačítko), hlasy, poslední díl -->
+      <section class="tab-panel" data-panel="studio">
+        <div id="studio"></div>
+      </section>
+
       <!-- 🗳 Hlasování: otevřené kolo, hlasy, uzavření kola → nový díl -->
       <section class="tab-panel" data-panel="hlasovani">
         <div id="start-guide"></div>
@@ -77,8 +81,14 @@
         </section>
       </section>
 
-      <!-- 🤝 Komunita -->
-      <section class="tab-panel" data-panel="komunita">
+      <!-- ⚙️ Další: komunita, klub, statistiky a provoz (méně časté věci) -->
+      <section class="tab-panel" data-panel="vice">
+        <nav class="subtabs more-tabs" role="tablist" aria-label="Další">
+          <button role="tab" data-more="komunita">🤝 Komunita</button>
+          <button role="tab" data-more="klub">🏒 Klub a postavy</button>
+          <button role="tab" data-more="provoz">📈 Statistiky a provoz</button>
+        </nav>
+      <div class="more-sub" data-more-panel="komunita">
         <section class="card" id="community-card">
           <div class="row-between">
             <h2>Komunita – výzvy, hlasování o detailech, nápady</h2>
@@ -86,10 +96,11 @@
           </div>
           <div id="community"></div>
         </section>
-      </section>
+
+      </div>
 
       <!-- 🏒 Klub: kasa, milníky, historie, postavy -->
-      <section class="tab-panel" data-panel="klub">
+      <div class="more-sub" data-more-panel="klub">
         <div class="grid-2">
           <section class="card">
             <h2>Klubová kasa</h2>
@@ -116,10 +127,11 @@
           <h2>Postavy</h2>
           <div class="characters" id="characters"></div>
         </section>
-      </section>
+
+      </div>
 
       <!-- 📈 Statistiky a provoz -->
-      <section class="tab-panel" data-panel="provoz">
+      <div class="more-sub" data-more-panel="provoz">
         <section class="card" id="analytics-card">
           <div class="row-between">
             <h2>📈 Analytika epizod</h2>
@@ -131,6 +143,7 @@
           <h2>Provoz, rozpočet a zálohy</h2>
           <div id="ops"></div>
         </section>
+      </div>
       </section>
     </main>
 

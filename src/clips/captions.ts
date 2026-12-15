@@ -32,7 +32,8 @@ export function clipCaption(input: CaptionInput): { title: string; hook: string;
       break;
     case "twist":
       title = `Zvrat: ${truncate(ytText(input.sceneSummary), 70)}`;
-      hook = "Tohle nikdo nečekal!";
+      // Háček dílu je psaný jako teaser – na zvrat sedí nejlíp (když se vejde).
+      hook = episode.hook && episode.hook.length <= 42 ? ytText(episode.hook) : "Tohle nikdo nečekal!";
       body = `${truncate(ytText(input.sceneSummary), 120)}${q ? ` ${q}.` : ""} Celý díl: ${ep}.`;
       break;
     case "vote": {

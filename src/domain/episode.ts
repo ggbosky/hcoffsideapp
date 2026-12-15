@@ -108,6 +108,7 @@ export const EpisodeAudioSchema = z.object({
   cachedLines: z.number().int().describe("Kolik replik se vzalo z cache (bez nového volání TTS)"),
   narration: z.array(NarrationSegmentSchema),
   fullMixPath: z.string().nullable().describe("Celá dialogová stopa dílu (WAV)"),
+  mixPath: z.string().nullable().optional().describe("Finální mix dílu: hlasy + hudba + efekty (WAV) – z něj se renderuje video"),
   manifestPath: z.string().describe("audio-manifest.json, relativně k OUTPUT_DIR"),
   warnings: z.array(z.string()),
 });
@@ -207,6 +208,7 @@ export const EpisodeScriptSchema = z.object({
   format: EpisodeFormatSchema.optional().describe("full_episode = hlavní ~8min díl (16:9), daily_short = krátký denní díl 45–75 s (9:16); chybí = full_episode"),
   title: z.string(),
   logline: z.string(),
+  hook: z.string().optional().describe("Háček – první věta vypravěče (teaser dílu); starší díly ho nemají"),
   synopsis: z.string(),
   basedOn: z.object({
     roundId: z.string(),

@@ -72,10 +72,30 @@ export function planCues(
     music.push(musicCue("music-theme-intro", m.themeLabel, null, 0, end));
   }
 
+  let first = true;
   for (const scene of episode.scenes) {
     const st = timeline.scenes.find((s) => s.sceneNumber === scene.sceneNumber);
     if (!st) continue;
+    const sceneStart = sec(st.startFrame);
     const sceneEnd = sec(st.startFrame + st.frames);
+    const musicBefore = music.length;
+    // Střih: krátký „švih“ těsně před začátkem každé další scény (drží tempo a pozornost).
+    if (!first && config.sfx.transitions) {
+      const start = Math.max(0, round3(sceneStart - 0.35));
+      sfx.push({
+        id: `sfx-transition-s${pad(scene.sceneNumber)}`,
+        sceneNumber: scene.sceneNumber,
+        shotNumber: 0,
+        description: "Přechod mezi scénami",
+        kind: "one-shot",
+        gainDb: config.sfx.transitionGainDb,
+        audioFilePath: null,
+        startTimeSeconds: start,
+        endTimeSeconds: round3(start + 0.7),
+        durationSeconds: 0.7,
+      });
+    }
+    first = false;
     let open: MusicCue | null = null;
     const closeOpen = (at: number) => {
       if (open) {
@@ -117,12 +137,32 @@ export function planCues(
       });
     }
     closeOpen(sceneEnd);
+    // Scéna bez vlastní hudby dostane tichý podkres (napětí / klidný podle obsahu scény).
+    if (config.music.bedUnderScenes && music.length === musicBefore && sceneEnd > sceneStart) {
+      const desc = `Podkres scény – ${scene.timeOfDay === "night" ? "noc, " : ""}${scene.summary}`;
+      music.push({ ...musicCue(`music-bed-s${pad(scene.sceneNumber)}`, desc, scene.sceneNumber, sceneStart, sceneEnd), gainDb: config.music.bedGainDb });
+    }
   }
 
   if (timeline.outro) {
     const lastScene = timeline.scenes.at(-1);
     const start = lastScene ? sec(lastScene.startFrame + lastScene.frames) : sec(timeline.outro.startFrame);
     music.push(musicCue("music-theme-outro", m.themeLabel, null, start, sec(timeline.totalFrames)));
+    if (config.sfx.voteDing) {
+      const at = sec(timeline.outro.startFrame);
+      sfx.push({
+        id: "sfx-vote",
+        sceneNumber: lastScene?.sceneNumber ?? 0,
+        shotNumber: 0,
+        description: "Cink – výzva k hlasování",
+        kind: "one-shot",
+        gainDb: config.sfx.gainDb - 4,
+        audioFilePath: null,
+        startTimeSeconds: at,
+        endTimeSeconds: round3(at + 1.4),
+        durationSeconds: 1.4,
+      });
+    }
   }
 
   return { sfx, music, duckingRegions: mergeRegions(speech, config.music.releaseSec) };

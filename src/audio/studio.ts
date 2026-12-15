@@ -7,6 +7,7 @@ import type { AudioConfig } from "./config";
 import { AudioManifestSchema, type AudioManifest, type DialogueCue, type NarrationCue } from "./manifest";
 import { measureAudioFile } from "./measure";
 import { planCues } from "./sound-design";
+import { renderSoundtrack } from "./soundtrack";
 import { buildTimeline, lineKey, type Timeline } from "./timeline";
 import { TTSError, type TTSProvider, type TTSRequest } from "./tts-provider";
 import { VoiceRegistry, type ResolvedVoice } from "./voices";
@@ -183,7 +184,24 @@ export async function renderEpisodeAudio(input: StudioInput): Promise<StudioResu
 
   // 6) Zvukové efekty, hudba, ducking.
   const speech = [...narration, ...dialogue].map((c) => ({ startTimeSeconds: c.startTimeSeconds, endTimeSeconds: c.endTimeSeconds }));
-  const cues = planCues(updated, timeline, config, speech);
+  let cues = planCues(updated, timeline, config, speech);
+
+  // 7) Hudba a efekty: vygenerují se a smíchají s dialogem do finální stopy (episode-mix.wav).
+  let mixPath: string | null = null;
+  if (config.export.soundtrackMix && format.channels === 1) {
+    const sound = await renderSoundtrack({
+      dialoguePcm: mixdown(0, timeline.totalFrames, format, placements(timeline, byKey, null)),
+      sampleRate: format.sampleRate,
+      music: cues.music,
+      sfx: cues.sfx,
+      duckingRegions: cues.duckingRegions,
+      config,
+      audioDir,
+      rel,
+    });
+    cues = { ...cues, music: sound.music, sfx: sound.sfx };
+    mixPath = sound.mixPath;
+  }
 
   const total = sec(timeline.totalFrames);
   const target = input.targetSec ?? input.world.series.targetEpisodeLengthSec;
@@ -211,6 +229,7 @@ export async function renderEpisodeAudio(input: StudioInput): Promise<StudioResu
       respectScriptedShotDuration: config.timeline.respectScriptedShotDuration,
     },
     fullMixPath,
+    mixPath,
     scenes: timeline.scenes.map((st) => ({
       sceneNumber: st.sceneNumber,
       locationId: episode.scenes.find((s) => s.sceneNumber === st.sceneNumber)!.locationId,
@@ -252,6 +271,7 @@ export async function renderEpisodeAudio(input: StudioInput): Promise<StudioResu
     cachedLines: clips.filter((c) => c.cached && c.job.key !== "intro" && c.job.key !== "outro").length,
     narration: narrationSegments,
     fullMixPath,
+    mixPath,
     manifestPath: rel(manifestFile),
     warnings,
   };
@@ -271,16 +291,16 @@ export function cleanTextForTts(text: string): string {
 
 /** Texty vypravěče (úvod, výzva k hlasování) – null, když je vypravěč vypnutý. */
 export function narrationTexts(
-  episode: Pick<EpisodeScript, "episodeNumber" | "title" | "logline" | "nextVote" | "format" | "recap">,
+  episode: Pick<EpisodeScript, "episodeNumber" | "title" | "logline" | "nextVote" | "format" | "recap"> & { hook?: string },
   world: Pick<WorldState, "series">,
   config: { narration: Pick<AudioConfig["narration"], "intro" | "outro" | "introTemplate" | "outroTemplate"> & Partial<AudioConfig["narration"]> },
 ): { intro: string | null; outro: string | null } {
   const n = config.narration;
   const short = episode.format === "daily_short";
   const options = episode.nextVote.options.map((o) => o.label).join(", nebo ");
-  const introTpl = short ? (n.shortIntroTemplate ?? n.introTemplate) : n.introTemplate;
+  const introTpl = short ? (n.shortIntroTemplate ?? n.introTemplate) : episode.episodeNumber === 1 && n.pilotIntroTemplate ? n.pilotIntroTemplate : n.introTemplate;
   const outroTpl = short ? (n.shortOutroTemplate ?? n.outroTemplate) : n.outroTemplate;
-  let intro = n.intro ? fillTemplate(introTpl, { series: world.series.title, number: episode.episodeNumber, title: episode.title, logline: episode.logline }) : null;
+  let intro = n.intro ? fillTemplate(introTpl, { hook: hookSentence(episode.hook), series: world.series.title, number: episode.episodeNumber, title: episode.title, logline: episode.logline }) : null;
   // Hlavní díl: vypravěč připomene krátké díly od posledního hlavního dílu (kontinuita mezi formáty).
   const recap = !short && episode.recap?.length ? episode.recap.map((r) => r.summary.replace(/[.!?…]+$/, "")).join("; ") : null;
   if (intro && recap && n.recapTemplate) intro = `${intro} ${fillTemplate(n.recapTemplate, { recap })}`;
@@ -288,6 +308,13 @@ export function narrationTexts(
     intro,
     outro: n.outro ? fillTemplate(outroTpl, { question: episode.nextVote.question, options }) : null,
   };
+}
+
+/** Háček jako samostatná věta (s tečkou na konci); bez háčku prázdný řetězec. */
+function hookSentence(hook: string | undefined): string {
+  const h = hook?.trim();
+  if (!h) return "";
+  return /[.!?…]$/.test(h) ? h : `${h}.`;
 }
 
 function fillTemplate(template: string, vars: Record<string, string | number>): string {

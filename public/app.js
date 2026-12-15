@@ -25,20 +25,39 @@ let state = null;
 let selectedEpisodeId = null;
 
 // ── Záložky (hlavní sekce + podzáložky detailu dílu) ─────────────────────────
-const TABS = ["hlasovani", "dily", "vyroba", "komunita", "klub", "provoz"];
+const TABS = ["studio", "hlasovani", "dily", "vyroba", "vice"];
+const MORE = ["komunita", "klub", "provoz"];
 const EP_SUBS = ["prehled", "scenar", "zvuk", "video", "publikace"];
-let activeTab = TABS.find((t) => `#${t}` === location.hash) ?? localStorage.getItem("tab") ?? "hlasovani";
-if (!TABS.includes(activeTab)) activeTab = "hlasovani";
+let moreSub = localStorage.getItem("moreSub") ?? "komunita";
+if (!MORE.includes(moreSub)) moreSub = "komunita";
+// Staré odkazy (#komunita, #klub, #provoz) vedou do „Další“.
+const hashTab = location.hash.slice(1);
+if (MORE.includes(hashTab)) moreSub = hashTab;
+let activeTab = MORE.includes(hashTab) ? "vice" : (TABS.find((t) => t === hashTab) ?? localStorage.getItem("tab") ?? "studio");
+if (!TABS.includes(activeTab)) activeTab = "studio";
 let epSub = localStorage.getItem("epSub") ?? "prehled";
 if (!EP_SUBS.includes(epSub)) epSub = "prehled";
 
 function showTab(name) {
-  activeTab = TABS.includes(name) ? name : "hlasovani";
+  if (MORE.includes(name)) {
+    moreSub = name;
+    name = "vice";
+  }
+  activeTab = TABS.includes(name) ? name : "studio";
   localStorage.setItem("tab", activeTab);
   history.replaceState(null, "", `#${activeTab}`);
   document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === activeTab)));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === activeTab));
+  showMore(moreSub);
 }
+
+function showMore(name) {
+  moreSub = MORE.includes(name) ? name : "komunita";
+  localStorage.setItem("moreSub", moreSub);
+  document.querySelectorAll(".more-tabs [data-more]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.more === moreSub)));
+  document.querySelectorAll(".more-sub").forEach((p) => p.classList.toggle("active", p.dataset.morePanel === moreSub));
+}
+document.querySelectorAll(".more-tabs [data-more]").forEach((b) => (b.onclick = () => showMore(b.dataset.more)));
 
 function showEpSub(name) {
   epSub = EP_SUBS.includes(name) ? name : "prehled";
@@ -59,7 +78,7 @@ function openEpisode(id, sub) {
 document.querySelectorAll(".tabs [data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 window.addEventListener("hashchange", () => {
   const t = location.hash.slice(1);
-  if (TABS.includes(t) && t !== activeTab) showTab(t);
+  if ((TABS.includes(t) || MORE.includes(t)) && t !== activeTab) showTab(t);
 });
 showTab(activeTab);
 
@@ -160,6 +179,184 @@ function renderHeader() {
   pc.textContent = failed ? `${failed} ❌` : "";
   pc.className = `tab-count${failed ? " alert" : ""}`;
   document.title = `${world.series.title} – režie seriálu`;
+}
+
+// ── 🏠 Studio: kde jsem a co udělat teď ─────────────────────────────────────
+const isDemo = () => Boolean(window.HCO_DEMO);
+const latestEpisode = () => state.episodes.at(-1) ?? null;
+
+/** Kroky výroby dílu pro hlavní přehled (jednoduše: hotovo / teď / čeká). */
+function studioSteps(ep) {
+  const published = ep?.production.status === "published";
+  const steps = [
+    { id: "vote", icon: "🗳", label: "Hlasování", done: Boolean(ep) },
+    { id: "script", icon: "📜", label: "Scénář", done: Boolean(ep) },
+    { id: "audio", icon: "🎙", label: "Zvuk", done: Boolean(ep?.audio) },
+    { id: "video", icon: "🎬", label: "Video", done: Boolean(ep?.video?.full) },
+    { id: "publish", icon: "📤", label: "Publikace", done: published },
+  ];
+  const current = steps.find((s) => !s.done);
+  return steps.map((s) => ({ ...s, state: s.done ? "done" : s === current ? "now" : "todo" }));
+}
+
+/** Co je teď nejdůležitější – jedno velké tlačítko. */
+function studioNext(ep) {
+  const round = state.activeRound;
+  const n = state.formats?.nextEpisode ?? state.world.currentEpisode + 1;
+  if (!ep || ep.production.status === "published") {
+    return {
+      title: ep ? `Díl ${ep.episodeNumber} je venku 🎉 Na řadě je ${n}. díl` : `Začni ${n}. dílem`,
+      text: round ? `Fanoušci hlasují: „${round.question}“. Až bude hlasů dost, uzavři kolo – vznikne scénář ${n}. dílu (min. 8 minut).` : "Otevři nové hlasování.",
+      primary: round ? { label: `📜 Uzavřít hlasování a napsat ${n}. díl`, run: closeAndGenerate } : null,
+      secondary: round
+        ? [
+            { label: "🎲 Simulovat 10 hlasů", run: () => action(() => api(`/api/rounds/${round.id}/simulate`, { method: "POST", body: { count: 10 } }), "Přidáno 10 hlasů.") },
+            { label: "🗳 Otevřít hlasování", run: () => showTab("hlasovani") },
+          ]
+        : [],
+    };
+  }
+  const canVideo = state.video.ok;
+  if (!ep.audio || (canVideo && !ep.video?.full)) {
+    return {
+      title: `Vyrob ${ep.episodeNumber}. díl „${ep.title}“`,
+      text: canVideo
+        ? "Jedním klikem: hlasy, hudba, zvukové efekty a mix → obrázky, střih a titulky → hotové video a balíček k publikaci. Render trvá pár minut."
+        : "Vyrobí se zvuk dílu (hlasy, hudba, efekty a mix). Video se renderuje v aplikaci na PC (FFmpeg).",
+      primary: {
+        label: canVideo ? "🎬 Vyrobit díl (zvuk + video)" : "🎙 Vyrobit zvuk dílu",
+        run: () => {
+          toast(canVideo ? "🎬 Vyrábím díl: zvuk → video → balíček. Může to trvat několik minut…" : "🎙 Vyrábím zvuk dílu…");
+          action(
+            () => (canVideo ? api(`/api/episodes/${ep.id}/produce`, { method: "POST" }) : api(`/api/episodes/${ep.id}/audio`, { method: "POST" })),
+            (r) => (canVideo ? runReportText(r) : `🎙 Zvuk hotový: ${tc(r.audio.totalDurationSeconds)}, ${r.audio.lines} replik.`),
+          );
+        },
+      },
+      secondary: [
+        { label: "📜 Přečíst scénář", run: () => openEpisode(ep.id, "scenar") },
+        ...(ep.audio ? [{ label: "🎧 Poslechnout zvuk", run: () => openEpisode(ep.id, "zvuk") }] : []),
+      ],
+    };
+  }
+  if (!canVideo && !ep.video?.full) {
+    return {
+      title: `Zvuk ${ep.episodeNumber}. dílu je hotový`,
+      text: isDemo() ? "Poslechni si hlasy, hudbu a efekty. Video vyrenderuje aplikace na PC (FFmpeg)." : `Poslechni si hlasy, hudbu a efekty. Video teď nejde vyrenderovat: ${state.video.detail}`,
+      primary: { label: "🎧 Poslechnout díl", run: () => openEpisode(ep.id, "zvuk") },
+      secondary: [{ label: "📜 Přečíst scénář", run: () => openEpisode(ep.id, "scenar") }],
+    };
+  }
+  return {
+    title: `${ep.episodeNumber}. díl je hotový – zkontroluj a publikuj`,
+    text: "Podívej se na video, zkontroluj název, popis a klipy na sítě, pak díl schval a publikuj (nebo naplánuj).",
+    primary: { label: "📤 Zkontrolovat a publikovat", run: () => openEpisode(ep.id, "publikace") },
+    secondary: [
+      { label: "▶ Přehrát video", run: () => openEpisode(ep.id, "video") },
+      { label: "📱 Klipy na sítě", run: () => openEpisode(ep.id, "publikace") },
+    ],
+  };
+}
+
+function renderStudio() {
+  const el = $("#studio");
+  const ep = latestEpisode();
+  const steps = studioSteps(ep);
+  const next = studioNext(ep);
+  const audio = ep?.audio;
+  el.innerHTML = `
+    <section class="card studio-hero">
+      <ol class="studio-steps">${steps
+        .map((s, i) => `<li class="ss-${s.state}"><span class="ss-dot">${s.state === "done" ? "✓" : i + 1}</span><span class="ss-label">${s.icon} ${esc(s.label)}</span></li>`)
+        .join("")}</ol>
+      <h2>${esc(next.title)}</h2>
+      <p>${esc(next.text)}</p>
+      <div class="row studio-actions">
+        ${next.primary ? `<button class="gold big" id="studio-primary">${esc(next.primary.label)}</button>` : ""}
+        ${next.secondary.map((b, i) => `<button class="ghost" data-studio="${i}">${esc(b.label)}</button>`).join("")}
+      </div>
+    </section>
+    ${renderVoicesCard()}
+    ${
+      ep
+        ? `<section class="card studio-episode">
+        <div class="row-between"><h2>${ep.format === "daily_short" ? "📱 " : ""}${ep.episodeNumber}. díl: ${esc(ep.title)}</h2>
+          <button class="small ghost" id="studio-open">Otevřít detail →</button></div>
+        <p><i>${esc(ep.logline)}</i></p>
+        <div class="episode-meta">
+          <span class="badge">⏱ ${audio ? tc(audio.totalDurationSeconds) : `~${tc(ep.estimatedDurationSec)}`}</span>
+          <span class="badge">${PRODUCTION[ep.production.status] ?? esc(ep.production.status)}</span>
+          ${ep.pacing ? `<span class="badge pacing-${ep.pacing.status}">${QUALITY_ICON[ep.pacing.status]} tempo ${ep.pacing.score}/100</span>` : ""}
+          ${audio ? `<span class="badge">${audio.silent ? "🔇 bez hlasů" : `🎙 ${esc(audio.provider)}`}${audio.mixPath ? " + 🎵 hudba a efekty" : ""}</span>` : ""}
+        </div>
+        ${ep.video?.full ? `<video class="studio-video" controls preload="none" src="${media(ep.video.full.path)}"></video>` : ""}
+        ${!ep.video?.full && (audio?.mixPath || audio?.fullMixPath) ? `<p class="small muted">🎧 Finální zvuk dílu:</p><audio controls preload="none" src="${media(audio.mixPath ?? audio.fullMixPath)}"></audio>` : ""}
+      </section>`
+        : ""
+    }`;
+  const primary = $("#studio-primary");
+  if (primary) primary.onclick = next.primary.run;
+  el.querySelectorAll("[data-studio]").forEach((b) => (b.onclick = () => next.secondary[Number(b.dataset.studio)].run()));
+  const open = $("#studio-open");
+  if (open) open.onclick = () => openEpisode(ep.id, "prehled");
+  bindVoicesCard(el);
+}
+
+// ── 🎙 Hlasy: offline české hlasy (Piper) ──
+let voicesPoll = null;
+function renderVoicesCard() {
+  const t = state.tts;
+  const p = t.piper ?? { installed: false, canInstall: false, installing: false };
+  if (t.provider === "elevenlabs") return `<section class="card voices ok"><b>🎙 Hlasy: ElevenLabs</b> <span class="muted small">– nejvyšší kvalita (placené API). Hudba a zvukové efekty se generují zdarma.</span></section>`;
+  if (t.provider === "piper") return `<section class="card voices ok"><b>🎙 Hlasy: offline české hlasy (Piper)</b> <span class="muted small">– zdarma, bez internetu. Každá postava má vlastní výšku a tempo hlasu; k tomu hudba, efekty a mix. Pro ještě lepší hlasy přidej <code>ELEVENLABS_API_KEY</code> do <code>.env</code>.</span></section>`;
+  const button = isDemo()
+    ? '<p class="muted small">V ukázce na webu se hlasy nestahují – v aplikaci na PC je to jedno kliknutí.</p>'
+    : p.canInstall
+      ? `<button class="gold" id="btn-voices-install" ${p.installing ? "disabled" : ""}>${p.installing ? "⏳ Stahuji hlasy…" : "⬇ Stáhnout české hlasy zdarma (~90 MB)"}</button>`
+      : '<p class="muted small">Pro tento systém se hlasy nedají stáhnout automaticky – viz README (Piper) nebo použij ElevenLabs.</p>';
+  return `<section class="card voices warn">
+    <div class="row-between"><div><b>🔇 Díly zatím nemají hlasy</b><br /><span class="small">Hudba a zvukové efekty se už generují, ale repliky jsou tiché. Stáhni offline české hlasy (Piper, zdarma) – nebo přidej <code>ELEVENLABS_API_KEY</code> do <code>.env</code>.</span></div>
+    ${button}</div>
+    <div id="voices-log" class="small muted"></div>
+  </section>`;
+}
+
+function bindVoicesCard(el) {
+  const btn = el.querySelector("#btn-voices-install");
+  if (btn)
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = "⏳ Stahuji hlasy…";
+      try {
+        await api("/api/voices/install", { method: "POST" });
+        pollVoices();
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    };
+  if (state.tts.piper?.installing) pollVoices();
+}
+
+function pollVoices() {
+  if (voicesPoll) return;
+  voicesPoll = setInterval(async () => {
+    try {
+      const v = await api("/api/voices");
+      const log = $("#voices-log");
+      if (log) log.innerHTML = v.log.map((l) => `<div>${esc(l)}</div>`).join("") + (v.error ? `<div class="warning">⚠ ${esc(v.error)}</div>` : "");
+      if (!v.installing) {
+        clearInterval(voicesPoll);
+        voicesPoll = null;
+        if (v.installed) toast("🎙 České hlasy jsou připravené – další zvuk dílu už bude namluvený.");
+        else toast(`Stažení hlasů se nepovedlo: ${v.error ?? "neznámá chyba"}`, true);
+        await refresh();
+      }
+    } catch {
+      clearInterval(voicesPoll);
+      voicesPoll = null;
+    }
+  }, 1500);
 }
 
 /** Úvod pro nový seriál: co dělat, než vznikne 1. díl. */
@@ -381,10 +578,13 @@ function renderRound() {
       <label>Posílení <input id="boost" type="number" min="0" max="${round.rules.maxBoostPerVote}" value="0" /></label>
       <span class="muted small">1 hlas zdarma + až ${round.rules.maxBoostPerVote} bodů z konta (jdou do kasy)</span>
     </div>
-    <div class="row interactions"><span class="muted small">Podpoř kasu:</span> ${interactions}</div>
     ${previewBox}
-    ${renderIngestBox(round)}
-    <p class="muted small">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)}</p>
+    <details class="plan" id="round-more" ${roundMoreOpen ? "open" : ""}>
+      <summary>➕ Podpora kasy (lajky, komentáře…), hlasy ze sítí a pravidla kola</summary>
+      <div class="row interactions"><span class="muted small">Podpoř kasu:</span> ${interactions}</div>
+      ${renderIngestBox(round)}
+      <p class="muted small">Kvórum: ${total}/${round.rules.quorumWeight} b. · remíza: ${esc(round.rules.tieBreak)}</p>
+    </details>
     <div class="close-box">
       <div class="row">
         <button class="ghost" id="btn-simulate">🎲 Simulovat 10 hlasů</button>
@@ -421,6 +621,7 @@ function renderRound() {
     };
   });
   bindIngestBox(el, round);
+  el.querySelector("#round-more").ontoggle = (e) => (roundMoreOpen = e.target.open);
   $("#btn-simulate").onclick = () =>
     action(() => api(`/api/rounds/${round.id}/simulate`, { method: "POST", body: { count: 10 } }), "Přidáno 10 hlasů.");
   $("#btn-close").onclick = closeAndGenerate;
@@ -428,10 +629,12 @@ function renderRound() {
   if (modeSel) modeSel.onchange = () => (closeMode = modeSel.value);
 }
 
+let roundMoreOpen = false;
+
 // ── Hlasy a interakce z reálného světa (krok 6) ──
 const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
 let ingestSource = null;
-let ingestOpen = null; // null = výchozí (otevřeno, když už jsou data)
+let ingestOpen = null; // null = výchozí (zavřeno – je to pokročilá věc)
 
 function renderIngestBox(round) {
   const sources = state.ingestion.sources;
@@ -449,7 +652,7 @@ function renderIngestBox(round) {
     )
     .join("");
   const extVotes = ext.reduce((s, e) => s + sum(e.votes), 0);
-  return `<details class="plan ingest" id="ingest-box" ${(ingestOpen ?? ext.length > 0) ? "open" : ""}>
+  return `<details class="plan ingest" id="ingest-box" ${ingestOpen ? "open" : ""}>
     <summary>🌐 Hlasy a interakce ze sítí a webu${ext.length ? ` · ${ext.length} zdrojů, ${extVotes} hlasů, ${Math.round(ext.reduce((s, e) => s + e.points, 0) * 100) / 100} b.` : ""}</summary>
     ${rows ? `<table class="ingest-table"><thead><tr><th>Zdroj</th><th>Hlasy</th><th>Interakce</th><th>Body</th><th>Dávky</th><th>Aktualizace</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted small">Zatím žádný import. Data přijdou přes webhook, import souboru/API (CLI <code>ingest</code>) nebo je zadej ručně níže.</p>'}
     <div class="ingest-form">
@@ -645,7 +848,7 @@ async function renderEpisode() {
   $("#btn-video-preview").onclick = () => renderVideo(true);
   $("#btn-video").onclick = () => renderVideo(false);
   $("#btn-audio").onclick = () => {
-    toast(state.tts.silent ? "🎙 Generuji tiché zástupné klipy (mock)…" : "🎙 Namlouvám repliky – může to chvíli trvat…");
+    toast(state.tts.silent ? "🎵 Generuji hudbu, efekty a časovou osu (repliky zatím bez hlasů)…" : "🎙 Namlouvám repliky, míchám hudbu a efekty – může to chvíli trvat…");
     action(
       () => api(`/api/episodes/${ep.id}/audio`, { method: "POST" }),
       (r) => `🎙 Audio hotové: ${tc(r.audio.totalDurationSeconds)} (${r.audio.lines} replik${r.audio.cachedLines ? `, ${r.audio.cachedLines} z cache` : ""}).`,
@@ -685,7 +888,7 @@ function renderGatePanel(ep) {
 
 /** Zvukové studio: stopáž vs. cíl, stav stop, přehrávače. */
 async function renderAudioPanel(ep) {
-  const provider = state.tts.silent ? "mock – tiché klipy" : esc(state.tts.provider);
+  const provider = state.tts.silent ? "🔇 bez hlasů (tiché repliky)" : state.tts.provider === "piper" ? "🎙 offline české hlasy (Piper)" : esc(state.tts.provider);
   const head = `<div class="audio-head"><h4>🎙 Zvukové studio</h4><span class="badge">${provider}</span>
     <button class="small" id="btn-audio">🎙 ${ep.audio ? "Přegenerovat audio" : "Vygenerovat audio pro epizodu"}</button></div>`;
   const failed = ep.production.steps.find((s) => s.stage === "audio" && s.status === "failed");
@@ -700,18 +903,22 @@ async function renderAudioPanel(ep) {
     ["🗣 Repliky", `${a.lines} klipů${a.cachedLines ? ` (${a.cachedLines} z cache)` : ""}`, true],
     ["🎤 Vypravěč", a.narration.map((n) => (n.kind === "intro" ? "úvod" : "výzva k hlasování")).join(" + ") || "vypnuto", a.narration.length > 0],
     ["🎞 Stopy scén", `${ep.scenes.filter((s) => s.audioFilePath).length} × WAV`, ep.scenes.some((s) => s.audioFilePath)],
-    ["💥 Zvukové efekty", t ? `${t.sfx.length} časových značek` : "–", false],
-    ["🎵 Hudba", t ? `${t.music.length} značek, ducking ${manifest.ducking.gainDb} dB` : "–", false],
+    ["💥 Zvukové efekty", t ? `${t.sfx.filter((x) => x.audioFilePath).length} z ${t.sfx.length} efektů` : "–", Boolean(t?.sfx.some((x) => x.audioFilePath))],
+    ["🎵 Hudba", t ? `${t.music.length} úseků (znělka, podkres, napětí), ztlumení pod řečí ${manifest.ducking.gainDb} dB` : "–", Boolean(t?.music.some((x) => x.audioFilePath))],
+    ["🎚 Finální mix", a.mixPath ? "hlasy + hudba + efekty → použije ho video" : "–", Boolean(a.mixPath)],
   ];
   return `<div class="audio-panel">${head}${failNote}
     <div class="audio-duration">
       <div><b>${tc(a.totalDurationSeconds)}</b> <span class="muted">/ cíl ${tc(a.targetDurationSeconds)} · ${pct} %</span></div>
       <div class="meter"><div style="width:${pct}%"></div></div>
     </div>
-    ${a.fullMixPath ? `<audio controls preload="none" src="${media(a.fullMixPath)}"></audio>` : ""}
+    ${a.mixPath ? `<p class="small"><b>🎚 Finální mix</b> (hlasy + hudba + efekty)</p><audio controls preload="none" src="${media(a.mixPath)}"></audio>` : ""}
+    ${a.fullMixPath ? `<details class="plan"><summary>🗣 Jen dialogy (bez hudby)</summary><audio controls preload="none" src="${media(a.fullMixPath)}"></audio></details>` : ""}
+    ${a.silent ? '<p class="warning small">🔇 Repliky jsou tiché – na kartě 🏠 Studio stáhni české hlasy zdarma (nebo nastav ElevenLabs) a zvuk přegeneruj.</p>' : ""}
     <ul class="tracks">${tracks
       .map(([name, info, ready]) => `<li><span>${ready ? "✅" : "🕓"} ${name}</span><span class="muted small">${esc(info)}${ready ? "" : " – soubory zatím chybí"}</span></li>`)
       .join("")}</ul>
+    <details class="plan"><summary>🎞 Dialogové stopy jednotlivých scén (${ep.scenes.length})</summary>
     <table class="audio-scenes"><thead><tr><th>Scéna</th><th>Začátek</th><th>Délka</th><th>Dialogová stopa</th></tr></thead><tbody>
       ${ep.scenes
         .map(
@@ -719,7 +926,7 @@ async function renderAudioPanel(ep) {
             <td>${s.audioFilePath ? `<audio controls preload="none" src="${media(s.audioFilePath)}"></audio>` : "–"}</td></tr>`,
         )
         .join("")}
-    </tbody></table>
+    </tbody></table></details>
     <p class="muted small">Pauza mezi replikami ${a.pauseBetweenLinesSec} s · ${a.sampleRate} Hz ·
       <a href="${media(a.manifestPath)}" target="_blank">audio-manifest.json</a></p>
     ${a.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("")}
@@ -783,7 +990,8 @@ async function renderVideoPanel(ep) {
   const plan = await api(`/api/episodes/${ep.id}/visual-plan${isVariant ? `?format=${encodeURIComponent(aspect)}` : ""}`).catch(() => null);
   const planTable = plan
     ? `<details class="plan"><summary>Vizuální plán ${esc(plan.aspect ?? aspect)}: ${plan.segments.length} segmentů (kamera, postavy, tabule)</summary>
-        <table class="audio-scenes"><thead><tr><th>Segment</th><th>Čas</th><th>Kamera</th><th>Na scéně (🗣 mluví)</th><th>Tabule</th></tr></thead><tbody>
+        <details class="plan"><summary>🎞 Dialogové stopy jednotlivých scén (${ep.scenes.length})</summary>
+    <table class="audio-scenes"><thead><tr><th>Segment</th><th>Čas</th><th>Kamera</th><th>Na scéně (🗣 mluví)</th><th>Tabule</th></tr></thead><tbody>
         ${plan.segments
           .map((s) => {
             const who = [...new Map(s.states.flatMap((st) => st.characters).map((c) => [c.characterId, c])).values()]
@@ -1525,6 +1733,7 @@ async function refresh() {
   const typedUser = $("#voter-id")?.value;
   state = await api("/api/state");
   renderHeader();
+  renderStudio();
   renderStartGuide();
   renderTreasury();
   renderRound();
@@ -1543,7 +1752,7 @@ async function refresh() {
 $("#btn-reset").onclick = () => {
   if (!confirm("Začít seriál znovu od 1. dílu? Vygenerované díly, hlasy a kasa se vrátí na začátek – současný stav se předtím uloží jako záloha (jde vrátit v záložce Statistiky a provoz).")) return;
   selectedEpisodeId = null;
-  action(() => api("/api/reset", { method: "POST" }), "Hotovo – seriál začíná znovu 1. dílem.").then(() => showTab("hlasovani"));
+  action(() => api("/api/reset", { method: "POST" }), "Hotovo – seriál začíná znovu 1. dílem.").then(() => showTab("studio"));
 };
 
 setInterval(renderCountdown, 1000);

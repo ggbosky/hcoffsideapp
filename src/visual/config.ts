@@ -60,6 +60,8 @@ export const VisualConfigSchema = z.object({
   camera: z.object({
     maxZoom: z.number().min(1).max(1.5).describe("Nájezd/odjezd: maximální přiblížení"),
     panZoom: z.number().min(1).max(1.5).describe("Přiblížení při bočním posunu (aby byl kam posouvat)"),
+    punchInZoom: z.number().min(1).max(1.4).default(1.14).describe("Střihový „punch-in“ na emotivní repliky (1 = vypnuto)"),
+    punchInGapSec: z.number().min(0).max(60).default(7).describe("Nejmenší odstup dvou punch-inů (aby nebyly otravné)"),
   }),
   transitions: z.object({ fadeSec: Sec.max(2).describe("Prolnutí přes černou mezi segmenty") }),
   characters: z.object({

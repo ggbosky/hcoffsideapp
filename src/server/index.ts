@@ -101,7 +101,13 @@ export async function startServer(app = new SeriesApp()) {
     app.generator.mode === "claude" ? `Claude (${app.config.claude.model}, effort ${app.config.claude.effort})` : "šablona (offline)";
   console.log(`▶ Dashboard: http://localhost:${app.config.port}`);
   console.log(`  Generátor scénářů: ${genInfo}`);
-  console.log(`  Zvukové studio: ${app.tts.silent ? "mock (tiché klipy, offline)" : `${app.tts.name} (${app.config.audio.tts.elevenlabs.modelId})`}`);
+  const voiceInfo =
+    app.tts.name === "elevenlabs"
+      ? `ElevenLabs (${app.config.audio.tts.elevenlabs.modelId})`
+      : app.tts.name === "piper"
+        ? `Piper – offline české hlasy (${app.config.audio.tts.piper.model})`
+        : "bez hlasů (tiché repliky) – stáhni české hlasy zdarma: npm run voices:install, nebo tlačítko v dashboardu";
+  console.log(`  Zvukové studio: ${voiceInfo} + hudba a efekty`);
   const render = await app.renderer.check();
   console.log(`  Střižna: ${render.ok ? render.detail : `⚠ ${render.detail}`}`);
   console.log(`  Obrázky: ${app.config.images.provider === "local" || !app.config.images.openAiApiKey ? "knihovna" : "knihovna + OpenAI"} (${app.config.images.assetsDir})`);

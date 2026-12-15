@@ -335,6 +335,31 @@ k hlasování s odkazem, hashtagy, připnutý komentář; styl `short` (Shorts, 
 + hashtagy. Krátký díl vyzývá hlasovat hned, upoutávka odkazuje na celý díl. Limity délky názvu a popisku hlídá
 `clip` (výzva k hlasování se nezkrátí).
 
+## Zvuk zdarma, retence a Studio (krok 11)
+
+```
+scénář ─► TTS (ElevenLabs | Piper offline | mock) ─► klipy replik (WAV, 24 kHz u Piperu)
+             │ Piper: spawn piper --model … (text na stdin) → FFmpeg: rubberband (výška postavy), EQ, komprese
+             ▼
+        časová osa (buildTimeline) ─► sound-design.planCues: hudba (znělka, podkres scén, napětí),
+                                       SFX z poznámek scénáře + přechody mezi scénami + cink u hlasování
+             ▼
+        soundtrack.renderSoundtrack: synth.ts (procedurální hudba a efekty, bez souborů a licencí)
+             → ducking pod řečí → audio/episode-mix.wav (+ stopy audio/music/*.wav, audio/sfx/*.wav)
+             ▼
+        render videa: má-li díl mixPath, použije hotový mix (jinak míchá dialog + cue jako dřív)
+```
+
+- `src/audio/providers/piper-tts.ts` – `PiperProvider` (stejné rozhraní `TTSProvider` jako ElevenLabs/mock),
+  `src/audio/piper-install.ts` – stav a stažení (curl + tar, platformy Windows/Linux/macOS), CLI `voices`,
+  API `GET /api/voices`, `POST /api/voices/install` (běží na pozadí, dashboard se ptá na průběh).
+  `SeriesApp.tts` je líný getter – po instalaci se poskytovatel vybere znovu bez restartu.
+- Retence: `EpisodeScript.hook`, cold open jako 1. scéna, pilot (díl 1) s představením postav, vypravěč
+  `{hook}` v šabloně úvodu (`pilotIntroTemplate` pro 1. díl), punch-in = `CameraMove.punches[]` → v FFmpeg
+  `zoompan` jako `between(t, a, b)`, end screen = poslední řádek tabule `vote`.
+- Dashboard: záložka 🏠 Studio (`renderStudio` v `public/app.js`) počítá kroky z posledního dílu a nabízí jedinou
+  hlavní akci (uzavřít kolo → `POST /api/episodes/:id/produce` → publikace).
+
 ## Datové modely
 
 Kompletní definice: `src/domain/*.ts`, JSON Schema: `schemas/*.schema.json`.
@@ -389,7 +414,7 @@ Ekonomika (`config/economy.json`, schéma `schemas/economy-config.schema.json`):
 
 ```
 EpisodeScript
-├─ id, episodeNumber, title, logline, synopsis
+├─ id, episodeNumber, title, logline, hook, synopsis   ← hook = háček, první věta vypravěče (krok 11)
 ├─ basedOn {roundId, question, winningOptionId, winningLabel, resolutionMethod,
 │          outcome, appliedLabel, appliedDescription}   ← co se skutečně stalo
 ├─ generatedBy {mode: claude|template, model, generatedAt, note, usage}

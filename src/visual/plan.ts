@@ -29,6 +29,8 @@ export interface CameraMove {
   fromX: number;
   toX: number;
   y: number;
+  /** Střihové přiblížení („punch-in“) na emotivní repliky – časy od začátku segmentu (s). */
+  punches?: { start: number; end: number; zoom: number }[];
 }
 
 export interface CharacterOnStage {
@@ -236,7 +238,7 @@ export function buildSceneVisualPlan(scene: Scene, context: SceneContext): Segme
       timeOfDay: scene.timeOfDay,
       tint: hasVariant ? null : TINT[scene.timeOfDay],
     },
-    camera: cameraFor(scene, config),
+    camera: { ...cameraFor(scene, config), punches: punchesFor(scene, start, end, config) },
     states,
     subtitles: sceneSubtitles(scene, ctx, end),
     boards: boards.filter((b) => b.end > b.start),
@@ -263,6 +265,33 @@ export function cameraFor(scene: Scene, config: VisualConfig): CameraMove {
   else if (/(posun|švenk|napříč|panoram|jízda)/.test(notes)) type = scene.sceneNumber % 2 ? "pan-right" : "pan-left";
   else type = (["push-in", "pan-right", "pull-out", "pan-left"] as const)[(scene.sceneNumber - 1) % 4]!;
   return cameraMove(type, maxZoom, panZoom);
+}
+
+const PUNCH_EMOTION = /nadšen|vztek|zlob|šok|překvap|panik|zděš|křik|triumf|nevěř|rozčil|naštv|výbuch|strach|hrůz|drama|odhodl/i;
+
+/**
+ * Punch-in: na emotivní replice (silná emoce nebo vykřičník) střih do bližšího záběru – drží pozornost
+ * jako ruční střih na YouTube. Ne u detailů (už jsou blízko) a ne častěji než jednou za `punchInGapSec`.
+ */
+export function punchesFor(scene: Scene, start: number, end: number, config: VisualConfig): NonNullable<CameraMove["punches"]> {
+  const zoom = config.camera.punchInZoom ?? 1;
+  if (zoom <= 1.001) return [];
+  const gap = config.camera.punchInGapSec ?? 7;
+  const out: NonNullable<CameraMove["punches"]> = [];
+  let lastEnd = Number.NEGATIVE_INFINITY;
+  for (const shot of scene.shots) {
+    if (framingFor(shot, 1) === "close-up") continue;
+    for (const d of shot.dialogue) {
+      if (d.startTimeSeconds === undefined || d.durationSeconds === undefined) continue;
+      if (!PUNCH_EMOTION.test(d.emotion) && !/!\s*$/.test(d.text)) continue;
+      const s = Math.max(start, d.startTimeSeconds);
+      const e = Math.min(end, d.startTimeSeconds + d.durationSeconds);
+      if (e - s < 0.6 || s - lastEnd < gap) continue;
+      out.push({ start: r3(s - start), end: r3(e - start), zoom });
+      lastEnd = e;
+    }
+  }
+  return out;
 }
 
 export function cameraMove(type: CameraMoveType, maxZoom: number, panZoom: number): CameraMove {
@@ -485,7 +514,7 @@ function introSegment(input: PlanInput, layout: FrameLayout, start: number, end:
         end,
         title: world.series.title,
         subtitle: `Díl ${episode.episodeNumber}`,
-        rows: [{ label: episode.title, tone: "accent" }, { label: episode.logline, tone: "muted" }],
+        rows: [{ label: episode.title, tone: "accent" }, { label: episode.hook ?? episode.logline, tone: "muted" }],
       },
     ],
     caption: null,
@@ -518,11 +547,15 @@ function outroSegment(input: PlanInput, layout: FrameLayout, start: number, end:
         end,
         title: "Jak to bude dál? Rozhodněte!",
         subtitle: episode.nextVote.question,
-        rows: episode.nextVote.options.map((o) => ({
-          label: `${o.id}  ${o.label}`,
-          value: o.cost > 0 ? `${o.cost} ${cur}` : "zdarma",
-          tone: o.cost > 0 ? "accent" : "ok",
-        })),
+        rows: [
+          ...episode.nextVote.options.map((o): BoardRow => ({
+            label: `${o.id}  ${o.label}`,
+            value: o.cost > 0 ? `${o.cost} ${cur}` : "zdarma",
+            tone: o.cost > 0 ? "accent" : "ok",
+          })),
+          // End screen: jasná výzva k akci (komentář = hlas, odběr = další díl).
+          { label: "Napište A nebo B do komentářů · odebírejte, ať vám neuteče další díl", tone: "muted" },
+        ],
       },
     ],
     caption: null,

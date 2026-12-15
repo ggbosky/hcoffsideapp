@@ -201,6 +201,10 @@ export function buildRouter(app: SeriesApp): Router {
       query.get("format") === "md" ? raw("text/markdown; charset=utf-8", await app.analyticsMarkdown()) : app.analyticsReport(),
     )
 
+    // Offline české hlasy (Piper): stav a stažení na pozadí
+    .get("/api/voices", async () => app.voices())
+    .post("/api/voices/install", async () => app.startVoicesInstall())
+
     // Krok 9: formáty dílů a publikační kalendář (id záznamu „ep-003:tiktok:teaser“ – dvojtečky v cestě jsou v pořádku)
     .get("/api/formats", () => app.formats())
     .get("/api/distribution", async ({ query }) => {

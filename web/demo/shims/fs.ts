@@ -207,5 +207,15 @@ export async function copyFile(from: string, to: string) {
   writeFileSync(to, data);
 }
 
-export const promises = { readFile, writeFile, mkdir, rm, rename, readdir, stat, open, copyFile };
+let tmpCounter = 0;
+export async function mkdtemp(prefix: string): Promise<string> {
+  const dir = `${prefix}${Date.now().toString(36)}${(tmpCounter++).toString(36)}`;
+  await mkdir(dir);
+  return dir;
+}
+
+/** Demo nemá spustitelné soubory – chmod nic nedělá. */
+export async function chmod(_p: string, _mode: number): Promise<void> {}
+
+export const promises = { readFile, writeFile, mkdir, mkdtemp, chmod, rm, rename, readdir, stat, open, copyFile };
 export default { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, promises };

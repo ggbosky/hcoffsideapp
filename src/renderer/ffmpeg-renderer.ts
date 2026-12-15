@@ -218,7 +218,11 @@ export function zoompan(cam: CameraMove, offset: number, segFrames: number, w: n
   const e = `(${p})*(${p})*(3-2*(${p}))`;
   const z = cam.fromZoom === cam.toZoom ? `${cam.fromZoom}` : `${cam.fromZoom}+(${(cam.toZoom - cam.fromZoom).toFixed(5)})*${e}`;
   const cx = cam.fromX === cam.toX ? `${cam.fromX}` : `${cam.fromX}+(${(cam.toX - cam.fromX).toFixed(5)})*${e}`;
-  return `zoompan=z='${z}':x='(iw-iw/zoom)*(${cx})':y='(ih-ih/zoom)*${cam.y}':d=1:s=${w}x${h}:fps=${fps}`;
+  // Punch-in: skokové přiblížení během emotivní repliky (čas v sekundách od začátku segmentu).
+  const t = `((on+${offset})/${fps})`;
+  const punches = (cam.punches ?? []).map((pz) => `${(pz.zoom - 1).toFixed(4)}*between(${t},${pz.start.toFixed(3)},${pz.end.toFixed(3)})`);
+  const zz = punches.length ? `(${z})*(1+${punches.join("+")})` : z;
+  return `zoompan=z='${zz}':x='(iw-iw/zoom)*(${cx})':y='(ih-ih/zoom)*${cam.y}':d=1:s=${w}x${h}:fps=${fps}`;
 }
 
 /** Spustí `fn` pro všechny položky, nejvýš `limit` najednou. */

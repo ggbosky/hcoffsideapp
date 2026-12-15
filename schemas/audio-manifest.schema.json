@@ -77,6 +77,13 @@
         "null"
       ]
     },
+    "mixPath": {
+      "description": "Finální mix: hlasy + hudba + efekty (episode-mix.wav)",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "scenes": {
       "type": "array",
       "items": {

@@ -292,6 +292,9 @@ function assetCounts(c: ComposeResult) {
 /** Zvuk pro render: dialogová stopa + hudba/efekty z manifestu, které už mají soubor. */
 async function audioInputs(outRoot: string, episode: EpisodeScript) {
   const a = episode.audio!;
+  // Hotový mix (hlasy + hudba + efekty) ze zvukového studia → nic dalšího se nepřimíchává.
+  const mixed = a.mixPath ? path.join(outRoot, a.mixPath) : null;
+  if (mixed && existsSync(mixed)) return { dialogue: mixed, cues: [] as AudioCueInput[], ducking: { gainDb: 0, regions: [] as { start: number; end: number }[] } };
   const dialogue = a.fullMixPath ? path.join(outRoot, a.fullMixPath) : null;
   const manifestFile = path.join(outRoot, a.manifestPath);
   const cues: AudioCueInput[] = [];

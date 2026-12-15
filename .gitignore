@@ -12,3 +12,6 @@ data/*.backup-*/
 *.tmp
 .DS_Store
 data/runtime.backup-*/
+
+# Offline hlasy (Piper) – stahují se příkazem npm run voices:install
+tools/

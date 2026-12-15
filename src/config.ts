@@ -40,9 +40,11 @@ export interface AppConfig {
   /** Zvukové studio z config/audio.json (cesta: AUDIO_CONFIG). */
   audio: AudioConfig;
   tts: {
-    /** auto = ElevenLabs, je-li klíč; jinak mock (tiché klipy). */
-    provider: "auto" | "elevenlabs" | "mock";
+    /** auto = ElevenLabs, je-li klíč; jinak Piper (offline české hlasy), je-li stažený; jinak mock (tiché klipy). */
+    provider: "auto" | "elevenlabs" | "piper" | "mock";
     elevenLabsApiKey: string | null;
+    /** Složka s Piper TTS (PIPER_DIR, jinak audio.tts.piper.dir). */
+    piperDir: string;
   };
   /** Vizuální vrstva a střižna z config/visual.json (cesta: VISUAL_CONFIG). */
   visual: VisualConfig;
@@ -136,20 +138,22 @@ export function loadConfig(env: Env = process.env): AppConfig {
       "9:16": { ...visual.profiles["9:16"], width: 360, height: 640 },
     };
   }
+  const audio = loadAudioConfig(path.resolve(env.AUDIO_CONFIG ?? "./config/audio.json"));
   const production = loadProductionConfig(path.resolve(env.PRODUCTION_CONFIG ?? "./config/production.json"));
   const enforce = oneOf(env, "PACING_ENFORCE", ["", "warn", "block"] as const, "");
   if (enforce) production.pacing.enforce = enforce;
 
   // Prostředí bez placených API (test): vždy offline režim, i když jsou v .env klíče.
   let scriptGenerator = oneOf(env, "SCRIPT_GENERATOR", ["auto", "claude", "template"] as const, "auto");
-  let ttsProvider = oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "mock"] as const, "auto");
+  let ttsProvider = oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "piper", "mock"] as const, "auto");
   let imageProvider = oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai"] as const, "auto");
   if (!environment.paidApis) {
     if (scriptGenerator !== "template") environment.notes.push(`scénář: šablona místo ${scriptGenerator}`);
-    if (ttsProvider !== "mock") environment.notes.push(`hlasy: mock místo ${ttsProvider}`);
+    // Piper je zdarma a offline – zůstane jen, když ho prostředí výslovně chce.
+    if (ttsProvider !== "mock" && ttsProvider !== "piper") environment.notes.push(`hlasy: mock místo ${ttsProvider}`);
     if (imageProvider !== "local") environment.notes.push(`obrázky: knihovna místo ${imageProvider}`);
     scriptGenerator = "template";
-    ttsProvider = "mock";
+    if (ttsProvider !== "piper") ttsProvider = "mock";
     imageProvider = "local";
   }
   const community = loadCommunityConfig(path.resolve(env.COMMUNITY_CONFIG?.trim() || "./config/community.json"));
@@ -177,10 +181,11 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     economy: loadEconomyConfig(path.resolve(env.ECONOMY_CONFIG ?? "./config/economy.json")),
     autoCloseCheckSec: int(env, "AUTO_CLOSE_CHECK_SEC", 60),
-    audio: loadAudioConfig(path.resolve(env.AUDIO_CONFIG ?? "./config/audio.json")),
+    audio,
     tts: {
       provider: ttsProvider,
       elevenLabsApiKey: env.ELEVENLABS_API_KEY?.trim() || null,
+      piperDir: path.resolve(env.PIPER_DIR?.trim() || audio.tts.piper.dir),
     },
     visual,
     images: {

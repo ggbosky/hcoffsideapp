@@ -46,6 +46,7 @@ export function buildEpisodeDraftSchema(characterIds: readonly string[], locatio
   return z.object({
     title: z.string(),
     logline: z.string().describe("Jedna věta o čem díl je"),
+    hook: z.string().describe("Háček: první věta dílu (max. ~15 slov) – teaser nejsilnějšího momentu, otázka nebo sázka"),
     synopsis: z.string().describe("Shrnutí dílu v 3–5 větách – uloží se do kroniky seriálu"),
     scenes: z.array(Scene),
     continuityNotes: z.array(z.string()).describe("Co se ve světě trvale změnilo / na co navázat"),

@@ -74,6 +74,7 @@ export const AudioManifestSchema = z.object({
     respectScriptedShotDuration: z.boolean(),
   }),
   fullMixPath: z.string().nullable(),
+  mixPath: z.string().nullable().optional().describe("Finální mix: hlasy + hudba + efekty (episode-mix.wav)"),
   scenes: z.array(z.object({ sceneNumber: z.number().int(), locationId: z.string(), audioFilePath: z.string().nullable(), ...Span })),
   shots: z.array(z.object({ sceneNumber: z.number().int(), shotNumber: z.number().int(), scriptedDurationSec: Sec, ...Span })),
   tracks: z.object({

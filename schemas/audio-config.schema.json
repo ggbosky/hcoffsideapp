@@ -65,7 +65,12 @@
         },
         "introTemplate": {
           "type": "string",
-          "description": "Proměnné: {series} {number} {title} {logline}"
+          "description": "Proměnné: {hook} {series} {number} {title} {logline} – {hook} = háček dílu (první věta)"
+        },
+        "pilotIntroTemplate": {
+          "default": "{hook} {series}, pilotní díl: {title}.",
+          "description": "Úvod PRVNÍHO dílu – představí seriál a jak funguje hlasování",
+          "type": "string"
         },
         "outroTemplate": {
           "type": "string",
@@ -97,6 +102,28 @@
     "music": {
       "type": "object",
       "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Generovat hudbu (znělka, podkres, napětí) a přimíchat ji do dílu",
+          "type": "boolean"
+        },
+        "bpm": {
+          "default": 112,
+          "description": "Tempo generované hudby",
+          "type": "number",
+          "minimum": 60,
+          "maximum": 180
+        },
+        "bedUnderScenes": {
+          "default": true,
+          "description": "Jemný hudební podkres pod scénami bez vlastní hudby (díl nestojí v tichu)",
+          "type": "boolean"
+        },
+        "bedGainDb": {
+          "default": -24,
+          "description": "Hlasitost podkresu pod scénami",
+          "type": "number"
+        },
         "themeLabel": {
           "type": "string"
         },
@@ -138,12 +165,31 @@
     "sfx": {
       "type": "object",
       "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Generovat zvukové efekty podle soundNotes (puk, píšťalka, dav, houkačka…)",
+          "type": "boolean"
+        },
         "gainDb": {
           "type": "number"
         },
         "oneShotMaxSec": {
           "type": "number",
           "minimum": 0
+        },
+        "transitions": {
+          "default": true,
+          "description": "Švih (whoosh) při přechodu mezi scénami",
+          "type": "boolean"
+        },
+        "transitionGainDb": {
+          "default": -14,
+          "type": "number"
+        },
+        "voteDing": {
+          "default": true,
+          "description": "Cinknutí na začátku výzvy k hlasování",
+          "type": "boolean"
         }
       },
       "required": [
@@ -190,6 +236,99 @@
             "maxRetries"
           ]
         },
+        "piper": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "dir": {
+              "default": "./tools/piper",
+              "description": "Složka s Piper TTS (npm run voices:install ji stáhne); PIPER_DIR ji přepíše",
+              "type": "string"
+            },
+            "model": {
+              "default": "cs_CZ-jirka-medium",
+              "description": "Hlasový model Piper (rhasspy/piper-voices)",
+              "type": "string"
+            },
+            "sampleRate": {
+              "default": 24000,
+              "type": "integer",
+              "minimum": 16000,
+              "maximum": 48000
+            },
+            "timeoutSec": {
+              "default": 60,
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "noiseScale": {
+              "default": 0.667,
+              "description": "Variabilita intonace (vyšší = živější)",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.5
+            },
+            "noiseW": {
+              "default": 0.8,
+              "description": "Variabilita délky hlásek",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.5
+            },
+            "sentenceSilenceSec": {
+              "default": 0.15,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "voices": {
+              "default": {},
+              "description": "Úpravy hlasu podle postavy (klíč = id postavy, 'narrator' = vypravěč)",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "pitch": {
+                    "default": 0,
+                    "description": "Posun výšky v půltónech",
+                    "type": "number",
+                    "minimum": -12,
+                    "maximum": 12
+                  },
+                  "formant": {
+                    "default": "preserved",
+                    "description": "preserved = zachová barvu hlasu; shifted = posune i barvu (ženský/dětský hlas)",
+                    "type": "string",
+                    "enum": [
+                      "preserved",
+                      "shifted"
+                    ]
+                  },
+                  "lengthScale": {
+                    "default": 1,
+                    "description": "Tempo navíc k voice.speed (vyšší = pomaleji)",
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 2
+                  },
+                  "gainDb": {
+                    "default": 0,
+                    "type": "number",
+                    "minimum": -12,
+                    "maximum": 12
+                  },
+                  "model": {
+                    "description": "Jiný hlasový model jen pro tuto postavu",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
         "mock": {
           "type": "object",
           "properties": {
@@ -227,6 +366,11 @@
         "fullMix": {
           "type": "boolean",
           "description": "Uložit celou dialogovou stopu dílu"
+        },
+        "soundtrackMix": {
+          "default": true,
+          "description": "Uložit finální mix (hlasy + hudba + efekty) – použije ho render videa",
+          "type": "boolean"
         }
       },
       "required": [

@@ -14,6 +14,7 @@
     "run-pipeline": "tsx src/cli/index.ts run-pipeline",
     "youtube:auth": "tsx scripts/youtube-auth.ts",
     "seed": "tsx src/cli/index.ts reset",
+    "voices:install": "tsx src/cli/index.ts voices install",
     "schemas": "tsx scripts/export-schemas.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",

@@ -1,20 +1,50 @@
 import type { AppConfig } from "../config";
 import { ElevenLabsProvider } from "./providers/elevenlabs-tts";
 import { MockTTSProvider } from "./providers/mock-tts";
+import { PiperProvider } from "./providers/piper-tts";
+import path from "node:path";
+import { piperStatus } from "./piper-install";
+import { findFfmpeg } from "../renderer/ffmpeg";
 import type { TTSProvider } from "./tts-provider";
 
 export * from "./config";
 export * from "./manifest";
 export * from "./measure";
+export * from "./piper-install";
 export * from "./sound-design";
+export * from "./soundtrack";
+export * from "./synth";
 export * from "./studio";
 export * from "./timeline";
 export * from "./tts-provider";
 export * from "./voices";
 export * from "./wav";
-export { ElevenLabsProvider, MockTTSProvider };
+export { ElevenLabsProvider, MockTTSProvider, PiperProvider };
+export { emotionShape, normalizeWav, type PiperOptions, type PiperVoiceTuning } from "./providers/piper-tts";
 
-/** auto = ElevenLabs, je-li ELEVENLABS_API_KEY; jinak tichý mock. */
+/** Piper z nainstalované složky (tools/piper); null, pokud ještě není stažený. */
+export function createPiperProvider(config: AppConfig): PiperProvider | null {
+  const p = config.audio.tts.piper;
+  const status = piperStatus(config.tts.piperDir, p.model);
+  if (!status.installed) return null;
+  return new PiperProvider({
+    command: [status.executable],
+    modelPath: status.modelPath,
+    voicesDir: path.join(config.tts.piperDir, "voices"),
+    ffmpegPath: async () => (await findFfmpeg(config.render.ffmpegPath))?.path ?? null,
+    sampleRate: p.sampleRate,
+    timeoutSec: p.timeoutSec,
+    noiseScale: p.noiseScale,
+    noiseW: p.noiseW,
+    sentenceSilenceSec: p.sentenceSilenceSec,
+    voices: p.voices,
+  });
+}
+
+/**
+ * auto = ElevenLabs, je-li ELEVENLABS_API_KEY (nejlepší kvalita); jinak Piper (offline české hlasy zdarma),
+ * je-li stažený (npm run voices:install); jinak tichý mock.
+ */
 export function createTTSProvider(config: AppConfig): TTSProvider {
   const { provider, elevenLabsApiKey } = config.tts;
   const audio = config.audio.tts;
@@ -27,6 +57,10 @@ export function createTTSProvider(config: AppConfig): TTSProvider {
       timeoutSec: audio.elevenlabs.timeoutSec,
       maxRetries: audio.elevenlabs.maxRetries,
     });
+  }
+  if (provider === "piper" || provider === "auto") {
+    const piper = createPiperProvider(config);
+    if (piper) return piper;
   }
   return new MockTTSProvider(audio.mock);
 }

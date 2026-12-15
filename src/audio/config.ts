@@ -20,13 +20,21 @@ export const AudioConfigSchema = z.object({
   narration: z.object({
     intro: z.boolean(),
     outro: z.boolean(),
-    introTemplate: z.string().describe("Proměnné: {series} {number} {title} {logline}"),
+    introTemplate: z.string().describe("Proměnné: {hook} {series} {number} {title} {logline} – {hook} = háček dílu (první věta)"),
+    pilotIntroTemplate: z
+      .string()
+      .default("{hook} {series}, pilotní díl: {title}.")
+      .describe("Úvod PRVNÍHO dílu – představí seriál a jak funguje hlasování"),
     outroTemplate: z.string().describe("Proměnné: {question} {options}"),
     shortIntroTemplate: z.string().default("{series}, krátký díl {number}: {title}.").describe("Krátký denní díl (krok 9) – rychlý úvod"),
     shortOutroTemplate: z.string().default("{question} Hlasujte hned: {options}!").describe("Krátký denní díl – jasná volba na konci"),
     recapTemplate: z.string().default("Minule jste viděli: {recap}.").describe("Hlavní díl – rekapitulace krátkých dílů; {recap} = jejich shrnutí"),
   }),
   music: z.object({
+    enabled: z.boolean().default(true).describe("Generovat hudbu (znělka, podkres, napětí) a přimíchat ji do dílu"),
+    bpm: z.number().min(60).max(180).default(112).describe("Tempo generované hudby"),
+    bedUnderScenes: z.boolean().default(true).describe("Jemný hudební podkres pod scénami bez vlastní hudby (díl nestojí v tichu)"),
+    bedGainDb: z.number().default(-24).describe("Hlasitost podkresu pod scénami"),
     themeLabel: z.string(),
     gainDb: z.number(),
     duckingGainDb: z.number().max(0).describe("O kolik dB se hudba ztlumí pod mluveným slovem"),
@@ -36,8 +44,12 @@ export const AudioConfigSchema = z.object({
     fadeOutSec: Sec,
   }),
   sfx: z.object({
+    enabled: z.boolean().default(true).describe("Generovat zvukové efekty podle soundNotes (puk, píšťalka, dav, houkačka…)"),
     gainDb: z.number(),
     oneShotMaxSec: Sec,
+    transitions: z.boolean().default(true).describe("Švih (whoosh) při přechodu mezi scénami"),
+    transitionGainDb: z.number().default(-14),
+    voteDing: z.boolean().default(true).describe("Cinknutí na začátku výzvy k hlasování"),
   }),
   tts: z.object({
     concurrency: z.number().int().min(1).max(8),
@@ -50,6 +62,30 @@ export const AudioConfigSchema = z.object({
       timeoutSec: z.number().positive(),
       maxRetries: z.number().int().min(0).max(6),
     }),
+    piper: z
+      .object({
+        dir: z.string().default("./tools/piper").describe("Složka s Piper TTS (npm run voices:install ji stáhne); PIPER_DIR ji přepíše"),
+        model: z.string().default("cs_CZ-jirka-medium").describe("Hlasový model Piper (rhasspy/piper-voices)"),
+        sampleRate: z.number().int().min(16000).max(48000).default(24000),
+        timeoutSec: z.number().positive().default(60),
+        noiseScale: z.number().min(0).max(1.5).default(0.667).describe("Variabilita intonace (vyšší = živější)"),
+        noiseW: z.number().min(0).max(1.5).default(0.8).describe("Variabilita délky hlásek"),
+        sentenceSilenceSec: z.number().min(0).max(1).default(0.15),
+        voices: z
+          .record(
+            z.string(),
+            z.object({
+              pitch: z.number().min(-12).max(12).default(0).describe("Posun výšky v půltónech"),
+              formant: z.enum(["preserved", "shifted"]).default("preserved").describe("preserved = zachová barvu hlasu; shifted = posune i barvu (ženský/dětský hlas)"),
+              lengthScale: z.number().min(0.5).max(2).default(1).describe("Tempo navíc k voice.speed (vyšší = pomaleji)"),
+              gainDb: z.number().min(-12).max(12).default(0),
+              model: z.string().optional().describe("Jiný hlasový model jen pro tuto postavu"),
+            }),
+          )
+          .default({})
+          .describe("Úpravy hlasu podle postavy (klíč = id postavy, 'narrator' = vypravěč)"),
+      })
+      .prefault({}),
     mock: z.object({
       sampleRate: z.number().int().min(8000).max(48000),
       charsPerSecond: z.number().positive().describe("Odhad tempa řeči při rychlosti 1.0"),
@@ -58,6 +94,7 @@ export const AudioConfigSchema = z.object({
   export: z.object({
     sceneStems: z.boolean().describe("Uložit dialogovou stopu každé scény (scene-001.wav…)"),
     fullMix: z.boolean().describe("Uložit celou dialogovou stopu dílu"),
+    soundtrackMix: z.boolean().default(true).describe("Uložit finální mix (hlasy + hudba + efekty) – použije ho render videa"),
   }),
 });
 

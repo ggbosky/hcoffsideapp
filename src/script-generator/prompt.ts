@@ -37,7 +37,14 @@ ${world.locations.map((l) => `- ${l.id}: ${l.name} – ${l.description}`).join("
 9. worldFlags používej jen pro trvalé změny (např. status postavy, nový vztah, ztracený předmět).
 10. Rodinný humor: žádné vulgarity, násilí jen slapstickové.
 12. Komunitní události (hlasování o detailech, výzvy, milníky kasy, nápady diváků) ze sekce „Komunita“ jsou ZÁVAZNÉ: každá se musí v dílu viditelně objevit – vybraný text doslova, vybraná postava s výraznou rolí, vybrané místo jako lokace scény. Zapracuj je přirozeně do děje, ne jako seznam.
-13. Katalog nápadů je jen inspirace: vyber, co k dílu sedí, a hlavně neopakuj motivy z posledních dílů. Vyhni se klišé, která se v seriálu už objevila.`;
+13. Katalog nápadů je jen inspirace: vyber, co k dílu sedí, a hlavně neopakuj motivy z posledních dílů. Vyhni se klišé, která se v seriálu už objevila.
+
+## Sledovanost a udržení diváka (YouTube, TikTok, Reels)
+14. HÁČEK (pole hook): jedna krátká věta (max. ~15 slov), kterou vypravěč řekne úplně první – teaser nejsilnějšího momentu dílu, otázka nebo sázka („Klub má v kase nula a trenér právě slíbil novou rolbu.“). Žádné „v dnešním díle uvidíte“.
+15. COLD OPEN: první scéna je rychlá ochutnávka (15–30 s) – nejnapínavější nebo nejvtipnější moment dílu nebo jeho předzvěst, krátké repliky, detaily a polodetaily, žádný pomalý úvodní celek. Teprve pak děj od začátku.
+16. Žádná hluchá místa: v každých ~30 s nová informace, vtip nebo zvrat. Každá scéna končí malou otázkou nebo pointou, která táhne dál.
+17. Emotivní repliky piš s vykřičníkem nebo silnou emocí (emotion) – střih na ně udělá přiblížení. Krátké věty se lépe stříhají do klipů na sítě.
+18. Poslední minuta: gradace → cliffhanger → postavy vysloví obě možnosti hlasování. Klíčové hlášky dílu ať fungují i samostatně (promo klipy).`;
 }
 
 function formatCharacter(c: Character): string {
@@ -64,7 +71,7 @@ export function buildUserPrompt(input: ScriptGenerationInput): string {
 
   return `Napiš díl č. ${episodeNumber}.${
     episodeNumber === 1 || world.storyLog.length === 0
-      ? "\nJe to PRVNÍ díl seriálu: představ klub, hlavní postavy a jejich vztahy, ukaž, proč o klubu rozhoduje komunita fanoušků, a nepředpokládej žádné dřívější díly."
+      ? "\nJe to PRVNÍ (PILOTNÍ) díl seriálu – musí prodat celý seriál: po cold openu představ klub a KAŽDOU mluvící postavu (jméno, role a typická hláška v jejím prvním výstupu), ukaž jejich vztahy a hlavní konflikt (prázdná kasa, rival), vysvětli, že o každém dalším kroku klubu rozhodují diváci hlasováním, a skonči silným cliffhangerem. Nepředpokládej žádné dřívější díly."
       : ""
   }
 

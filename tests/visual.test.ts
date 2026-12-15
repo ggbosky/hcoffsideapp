@@ -98,7 +98,8 @@ describe("visual: vizuální plán dílu", () => {
     expect(kinds).toContain("treasury");
     const vote = boards.find((b) => b.kind === "vote")!;
     expect(vote.seg.kind).toBe("outro");
-    expect(vote.rows).toHaveLength(ep.nextVote.options.length);
+    expect(vote.rows).toHaveLength(ep.nextVote.options.length + 1);
+    expect(vote.rows.at(-1)!.label).toMatch(/komentář.*odebírejte/); // end screen s výzvou k akci
     ep.nextVote.options.forEach((o, i) => expect(vote.rows[i]!.label).toContain(o.label));
     for (const b of boards) {
       expect(b.start).toBeGreaterThanOrEqual(b.seg.startTimeSeconds - 1e-6);
