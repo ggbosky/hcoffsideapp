@@ -84,7 +84,7 @@ POST /api/episodes/:id/video {preview?, seconds?, from?} | cli video [--preview]
               │ stavy (shotStates: kdo je v záběru, framingFor, stagePositions, mluvčí = talking + zvětšení,
               │        ostatní ztlumení s výrazem z emoce – expressions.ts) │ tabule │ titulky (subtitleCues)
        2. visual/compose.ts › composeLayers
-            VisualAssetProvider.background/character → PNG (knihovna │ vygenerováno │ zástupný)
+            VisualAssetProvider.background/character → PNG (knihovna │ vygenerováno │ vestavěná kresba)
             svg.ts: vrstva scény (pozadí + postavy, supersample kvůli kameře) a vrstva rozhraní (RGBA)
             raster.ts: SVG → PNG (@resvg/resvg-js + DejaVu), PNG deduplikované podle hashe obsahu
             storyboard: náhled každého záběru (jen plný render)
@@ -110,7 +110,7 @@ skládá a renderuje se jen to, co do úseku zasahuje (typicky ~3 s).
 **Knihovna obrázků** (`VISUAL_ASSETS_DIR`, viz `assets/README.md`):
 `LocalAssetProvider` hledá `world.locations[].visual.variants[denní doba]` → `backgrounds/<id>--<doba>.png` →
 `visual.background` → `backgrounds/<id>.png`; u postav `characters[].visual.expressions[výraz]` →
-`characters/<id>/<výraz>.png` a pak náhradní výrazy (`talking → happy → neutral`…). Co chybí, dostane zástupný PNG
+`characters/<id>/<výraz>.png` a pak náhradní výrazy (`talking → happy → neutral`…). Co chybí, nakreslí vestavěná kresba (`src/visual/art/`)
 (cache `OUTPUT_DIR/.visual-cache/placeholders/`). `ExternalImageProvider` (OpenAI Images, `POST /v1/images/generations`
 a `/v1/images/edits`) generuje jen chybějící obrázky, ukládá je do knihovny a další výrazy postavy dělá úpravou
 jejího neutrálního obrázku; při chybě nebo vyčerpaném `maxImagesPerRun` se vrátí k lokální knihovně.

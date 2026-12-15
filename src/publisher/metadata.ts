@@ -82,15 +82,22 @@ export function buildEpisodeMetadata(input: MetadataInput): EpisodeMetadata {
     fill(config.titleTemplate),
     ytText(`${episode.title} (${series} #${episode.episodeNumber})`),
     vote ? ytText(`${capitalize(hook)}: ${episode.title} | ${series}`) : ytText(`${series}: ${episode.title}`),
-  ].map((t) => (t.length <= YT_LIMITS.title ? t : truncate(ytText(episode.title), YT_LIMITS.title)));
+    episode.hook ? ytText(`${truncate(episode.hook.replace(/[.!?…]+$/, ""), 60)} | ${series} #${episode.episodeNumber}`) : "",
+  ]
+    .filter(Boolean)
+    .map((t) => (t.length <= YT_LIMITS.title ? t : truncate(ytText(episode.title), YT_LIMITS.title)));
   const titleVariants = [...new Set(variants)];
 
   // ── popis ──
   const parts: string[] = [];
+  // První dva řádky vidí divák před „Zobrazit více“: háček dílu a rovnou výzva k hlasování.
+  const head = [ytText(episode.hook ?? episode.logline)];
+  head.push(config.voteUrl ? `Hlasuj o dalším dílu: ${config.voteUrl}` : "Hlasuj o dalším dílu: napiš svou volbu do komentářů.");
+  parts.push(head.join("\n"));
   parts.push(ytText(episode.logline));
   parts.push(truncate(ytText(episode.synopsis), 700));
   if (vote) {
-    const lines = [`🗳 CO ROZHODLI FANOUŠCI`, ytText(vote.question)];
+    const lines = [`CO ROZHODLI FANOUŠCI`, ytText(vote.question)];
     for (const o of vote.options) {
       lines.push(`${o.optionId === vote.winner.optionId ? "✔" : "•"} ${o.optionId}) ${ytText(o.label)} – ${o.sharePercent} % (${o.weight} b., ${o.votes} hl.)`);
     }
@@ -107,16 +114,16 @@ export function buildEpisodeMetadata(input: MetadataInput): EpisodeMetadata {
     warnings.push("K dílu chybí záznam rozhodnutí – popis je bez shrnutí hlasování.");
   }
   const t = treasury;
-  const money = [`💰 KLUBOVÁ KASA: ${t.balanceAfterDecision ?? world.treasury.balance} ${cur} (celkem od fanoušků ${t.totalRaised} ${cur})`];
-  for (const m of t.reachedThisEpisode) money.push(`🏆 V tomto díle odemčeno: ${ytText(m)}`);
-  if (t.next) money.push(`⬜ Další milník: ${ytText(t.next.title)} – chybí ${t.next.missing} ${cur}`);
+  const money = [`KLUBOVÁ KASA: ${t.balanceAfterDecision ?? world.treasury.balance} ${cur} (celkem od fanoušků ${t.totalRaised} ${cur})`];
+  for (const m of t.reachedThisEpisode) money.push(`V tomto díle odemčeno: ${ytText(m)}`);
+  if (t.next) money.push(`Další milník: ${ytText(t.next.title)} – chybí ${t.next.missing} ${cur}`);
   parts.push(money.join("\n"));
-  if (input.chapters.chapters.length) parts.push(`⏱ KAPITOLY\n${formatChapters(input.chapters)}`);
+  if (input.chapters.chapters.length) parts.push(`KAPITOLY\n${formatChapters(input.chapters)}`);
   const nextVote = {
     question: episode.nextVote.question,
     options: episode.nextVote.options.map((o) => ({ id: o.id, label: o.label, cost: o.cost })),
   };
-  const cta = [`👉 HLASUJ O DALŠÍM DÍLU: ${ytText(nextVote.question)}`];
+  const cta = [`HLASUJ O DALŠÍM DÍLU: ${ytText(nextVote.question)}`];
   for (const o of nextVote.options) cta.push(`${o.id}) ${ytText(o.label)}${o.cost ? ` (stojí ${o.cost} ${cur})` : " (zdarma)"}`);
   cta.push(config.voteUrl ? `Hlasuj tady: ${config.voteUrl}` : "Napiš do komentáře písmeno své volby!");
   parts.push(cta.join("\n"));
@@ -136,24 +143,23 @@ export function buildEpisodeMetadata(input: MetadataInput): EpisodeMetadata {
 
   // ── sociální sítě ──
   const best = input.clips.find((c) => c.kind === "humor") ?? input.clips[0];
-  const short = truncate(
-    ytText(`🏒 ${series} #${episode.episodeNumber}: ${episode.title}. ${vote ? (vote.outcome === "funded" ? (vote.cost > 0 ? "Fanoušci rozhodli a kasa to zaplatila." : "Fanoušci rozhodli.") : `Kasa nestačila – ${vote.appliedLabel}.`) : ""} Teď rozhoduješ ty: ${nextVote.question} ${hashtags.slice(0, 3).join(" ")}`),
-    280,
-  );
+  const lead = ytText(episode.hook ?? episode.title);
+  const outcome = vote ? (vote.outcome === "funded" ? (vote.cost > 0 ? "Fanoušci rozhodli a kasa to zaplatila." : "Fanoušci rozhodli.") : `Kasa nestačila, platí nouzové řešení: ${vote.appliedLabel}.`) : "";
+  const short = truncate(ytText(`${lead} ${series} #${episode.episodeNumber}: ${episode.title}. ${outcome} Další díl vybíráš ty: ${nextVote.question} ${hashtags.slice(0, 3).join(" ")}`), 280);
   const caption = [
-    `${episode.title} 🏒`,
+    lead,
     best?.quote ? `„${ytText(best.quote.text)}“ – ${best.quote.speaker}` : ytText(episode.logline),
-    `Co dál? ${ytText(nextVote.question)} ${nextVote.options.map((o) => `${o.id}) ${ytText(o.label)}`).join(" / ")}`,
+    `Co dál? ${ytText(nextVote.question)} ${nextVote.options.map((o) => `${o.id}) ${ytText(o.label)}`).join(" / ")}. Napiš volbu do komentářů.`,
     hashtags.join(" "),
   ].join("\n\n");
   const community = [
-    `📺 Nový díl ${series}: ${episode.title}`,
+    `Nový díl ${series}: ${episode.title}`,
     ytText(episode.logline),
-    vote ? `Minule jste rozhodli: ${ytText(vote.winner.label)}${vote.outcome === "fallback" ? ` – jenže kasa nestačila, takže: ${ytText(vote.appliedLabel)}` : ""}.` : "",
-    `💰 V kase je ${t.balanceAfterDecision ?? world.treasury.balance} ${cur}.${t.next ? ` Do milníku „${t.next.title}“ chybí ${t.next.missing} ${cur}.` : ""}`,
-    `🗳 ${ytText(nextVote.question)}`,
-    ...nextVote.options.map((o) => `${o.id}) ${ytText(o.label)}${o.cost ? ` – ${o.cost} ${cur}` : " – zdarma"}`),
-    input.clips.length ? `🎬 Nejlepší momenty: ${input.clips.map((c) => `${ytTimestamp(c.startTimeSeconds)} ${c.title}`).join(" · ")}` : "",
+    vote ? `Minule jste rozhodli: ${ytText(vote.winner.label)}${vote.outcome === "fallback" ? `, jenže kasa nestačila, takže: ${ytText(vote.appliedLabel)}` : ""}.` : "",
+    `V kase je ${t.balanceAfterDecision ?? world.treasury.balance} ${cur}.${t.next ? ` Do milníku „${t.next.title}“ chybí ${t.next.missing} ${cur}.` : ""}`,
+    `Hlasování: ${ytText(nextVote.question)}`,
+    ...nextVote.options.map((o) => `${o.id}) ${ytText(o.label)}${o.cost ? `, ${o.cost} ${cur}` : ", zdarma"}`),
+    input.clips.length ? `Nejlepší momenty: ${input.clips.map((c) => `${ytTimestamp(c.startTimeSeconds)} ${c.title}`).join(" · ")}` : "",
   ]
     .filter(Boolean)
     .join("\n");

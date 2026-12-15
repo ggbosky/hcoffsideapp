@@ -37,7 +37,7 @@ describe("pilotní díl a háček (retence)", () => {
     const { intro, outro } = narrationTexts(ep, world, app.config.audio);
     expect(intro!.startsWith(ep.hook!.replace(/[.!?…]$/, ""))).toBe(true);
     expect(intro).toMatch(/pilotní díl/);
-    expect(outro).toMatch(/odebírejte/);
+    expect(outro).toMatch(/odebírejte/i);
   });
 
   it("další díly: háček a cold open, ale bez pilotního představování", async () => {

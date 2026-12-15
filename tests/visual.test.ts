@@ -198,7 +198,7 @@ describe("visual: knihovna obrázků", () => {
     return { dir, assetsDir: path.join(dir, "assets"), placeholderDir: path.join(dir, "cache") };
   }
 
-  it("LocalAssetProvider: chybějící obrázky nahradí platným zástupným PNG, knihovnu použije přednostně", async () => {
+  it("LocalAssetProvider: chybějící obrázky nakreslí vestavěnou kresbou, knihovnu použije přednostně", async () => {
     const { app } = await createTestApp();
     const { world, characters } = await app.snapshot();
     const { assetsDir, placeholderDir } = await libraryDirs();
@@ -207,13 +207,14 @@ describe("visual: knihovna obrázků", () => {
     const character = characters[0]!;
 
     const bg = await local.background({ locationId: location.id, location, timeOfDay: "day" });
-    expect(bg).toMatchObject({ source: "placeholder", kind: "background" });
+    expect(bg).toMatchObject({ source: "builtin", kind: "background" });
     expect(imageSize(await readFile(bg.file))).toMatchObject({ width: bg.width, height: bg.height });
     expect(bg.width / bg.height).toBeCloseTo(16 / 9, 1);
     const ch = await local.character({ characterId: character.id, character, expression: "surprised" });
-    expect(ch.source).toBe("placeholder");
+    expect(ch.source).toBe("builtin");
     expect(ch.height).toBeGreaterThan(ch.width);
-    expect(local.warnings.length).toBe(2);
+    // vestavěná kresba není závada – žádné upozornění
+    expect(local.warnings.length).toBe(0);
 
     // Do knihovny přidáme neutral → pro „surprised“ se použije (náhradní výraz), ne zástupný obrázek.
     const png = await svgToPng(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="80"><rect width="40" height="80" fill="red"/></svg>`);
@@ -227,7 +228,7 @@ describe("visual: knihovna obrázků", () => {
     expect(lib).toMatchObject({ source: "library", width: 40, height: 80 });
     expect(lib.note).toMatch(/neutral/);
     expect((await fresh.background({ locationId: location.id, location, timeOfDay: "night" })).source).toBe("library");
-    expect((await fresh.background({ locationId: location.id, location, timeOfDay: "day" })).source).toBe("placeholder");
+    expect((await fresh.background({ locationId: location.id, location, timeOfDay: "day" })).source).toBe("builtin");
     expect(() => fresh.resolvePath("../mimo.png")).toThrow(/mimo/);
   });
 
@@ -270,7 +271,7 @@ describe("visual: knihovna obrázků", () => {
     // limit 3 obrázků vyčerpán → další postava dostane zástupný obrázek
     const other = characters[1]!;
     const capped = await ext.character({ characterId: other.id, character: other, expression: "neutral" });
-    expect(capped.source).toBe("placeholder");
+    expect(capped.source).toBe("builtin");
     expect(ext.warnings.some((w) => /Limit 3/.test(w))).toBe(true);
     expect(calls).toHaveLength(3);
   });
@@ -295,7 +296,7 @@ describe("visual: knihovna obrázků", () => {
     });
     const location = world.locations[0]!;
     const bg = await ext.background({ locationId: location.id, location, timeOfDay: "day" });
-    expect(bg.source).toBe("placeholder");
+    expect(bg.source).toBe("builtin");
     expect(ext.warnings.some((w) => w.includes("služba nedostupná"))).toBe(true);
   });
 
@@ -396,7 +397,8 @@ describe.skipIf(!ffmpeg)("renderer: MP4 přes FFmpeg (lokální/testovací reži
     expect(srt.match(/-->/g)).toHaveLength(ep.video!.subtitles);
     expect(ep.video!.storyboard.length).toBeGreaterThan(ep.scenes.length);
     for (const f of ep.video!.storyboard) expect(existsSync(path.join(out, f.path))).toBe(true);
-    expect(ep.video!.assets.placeholder).toBeGreaterThan(0);
+    expect(ep.video!.assets.builtin).toBeGreaterThan(0);
+    expect(ep.video!.assets.placeholder).toBe(0);
 
     // Celá produkce: audio i video už existují → jen publikační balíček, pak čeká na schválení
     const report = await app.produceEpisode("ep-001");
@@ -420,5 +422,51 @@ describe("renderer: bez FFmpeg", () => {
     await expect(app.renderEpisodeVideo("ep-001", { preview: true })).rejects.toMatchObject({ code: "renderer_unavailable" });
     const ep = (await app.snapshot()).episodes.find((e) => e.id === "ep-001")!;
     expect(ep.video).toBeNull();
+  });
+});
+
+describe("visual: vestavěná kresba", () => {
+  it("každá postava a lokace ze seedu se vykreslí do platného PNG bez popisků „zástupný“, všech 8 výrazů", async () => {
+    const { app } = await createTestApp();
+    const { world, characters } = await app.snapshot();
+    const { characterSprite, backgroundArt, titleBackdrop, DESIGNED_CHARACTERS, DESIGNED_LOCATIONS } = await import("../src/visual/art");
+    expect(DESIGNED_CHARACTERS.sort()).toEqual(characters.map((c) => c.id).sort());
+    expect(DESIGNED_LOCATIONS.sort()).toEqual(world.locations.map((l) => l.id).sort());
+    for (const c of characters) {
+      for (const expression of ["neutral", "talking", "surprised", "tired", "happy", "angry", "worried", "sad"] as const) {
+        const svg = characterSprite(c, c.id, expression);
+        expect(svg).not.toMatch(/zástupn/i);
+        const png = await svgToPng(svg);
+        expect(imageSize(png)).toMatchObject({ width: 600, height: 900 });
+      }
+    }
+    for (const l of world.locations) {
+      const svg = backgroundArt(l, l.id);
+      expect(svg).not.toMatch(/ZÁSTUPN|zástupn/);
+      expect(imageSize(await svgToPng(svg))).toMatchObject({ width: 1920, height: 1080 });
+    }
+    expect(titleBackdrop(1920, 1080)).toContain("<defs>");
+  });
+
+  it("svislé video (9:16): pozadí i úvodní pozadí se vykreslí (resvg padá na prvcích s opacity mimo plátno)", async () => {
+    const { app } = await createTestApp();
+    const { world } = await app.snapshot();
+    const { backgroundArt, titleBackdrop } = await import("../src/visual/art");
+    for (const l of world.locations) expect(imageSize(await svgToPng(backgroundArt(l, l.id, 1080, 1920)))).toMatchObject({ width: 1080, height: 1920 });
+    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${titleBackdrop(1080, 1920)}</svg>`;
+    expect(imageSize(await svgToPng(doc))).toMatchObject({ width: 1080, height: 1920 });
+    expect(backgroundArt(world.locations[0]!, world.locations[0]!.id)).not.toMatch(/ opacity=/);
+  });
+
+  it("neznámá postava a lokace dostanou obecnou kresbu z palety (stabilní podle id)", async () => {
+    const { characterSprite, backgroundArt } = await import("../src/visual/art");
+    const visual = { provider: null, referenceImages: [], palette: ["#8844aa", "#223344"], styleNotes: "", expressions: {}, heightScale: 1 };
+    const a = characterSprite({ id: "nova-postava", canSpeak: true, visual }, "nova-postava", "happy");
+    const b = characterSprite({ id: "nova-postava", canSpeak: true, visual }, "nova-postava", "happy");
+    expect(a).toBe(b);
+    expect(a).toContain("#8844aa");
+    expect(imageSize(await svgToPng(a))).toMatchObject({ width: 600, height: 900 });
+    const bg = backgroundArt({ id: "nova-lokace", visual: { background: null, variants: {}, palette: ["#334455", "#778899"] } }, "nova-lokace");
+    expect(imageSize(await svgToPng(bg))).toMatchObject({ width: 1920, height: 1080 });
   });
 });

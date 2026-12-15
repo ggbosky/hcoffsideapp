@@ -23,7 +23,7 @@ export const AudioConfigSchema = z.object({
     introTemplate: z.string().describe("Proměnné: {hook} {series} {number} {title} {logline} – {hook} = háček dílu (první věta)"),
     pilotIntroTemplate: z
       .string()
-      .default("{hook} {series}, pilotní díl: {title}.")
+      .default("{hook} {series}, pilotní díl.")
       .describe("Úvod PRVNÍHO dílu – představí seriál a jak funguje hlasování"),
     outroTemplate: z.string().describe("Proměnné: {question} {options}"),
     shortIntroTemplate: z.string().default("{series}, krátký díl {number}: {title}.").describe("Krátký denní díl (krok 9) – rychlý úvod"),

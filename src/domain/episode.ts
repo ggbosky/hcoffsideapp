@@ -148,7 +148,8 @@ export const EpisodeVideoSchema = z.object({
   assets: z.object({
     library: z.number().int().describe("Obrázky z knihovny"),
     generated: z.number().int().describe("Nově vygenerované externí službou"),
-    placeholder: z.number().int().describe("Zástupné obrázky (chybí v knihovně)"),
+    builtin: z.number().int().default(0).describe("Vestavěná kresba (postavy a lokace bez souboru v knihovně)"),
+    placeholder: z.number().int().default(0).describe("Nouzové zástupné obrázky (dnes se nepoužívají)"),
   }),
   subtitlesPath: z.string().nullable().describe("Titulky SRT"),
   subtitlesVttPath: z.string().nullable().describe("Titulky WebVTT (přehrávač v prohlížeči)"),

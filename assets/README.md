@@ -1,8 +1,10 @@
 # Vizuální knihovna
 
 Obrázky pozadí a postav pro střižnu (`npm run cli -- video`). Složku lze přesunout proměnnou `VISUAL_ASSETS_DIR`.
-**Nic tu být nemusí** – co chybí, nahradí se čistým zástupným obrázkem (název lokace, postava s výrazem a jmenovkou),
-takže video jde vyrenderovat hned. S `OPENAI_API_KEY` se chybějící obrázky vygenerují a uloží sem.
+**Nic tu být nemusí** – co chybí, nakreslí aplikace sama (vestavěná kresba v `src/visual/art/`: ručně navržené postavy
+seriálu se všemi osmi výrazy a pět lokací; nové postavy a lokace dostanou obecnou kresbu z palety v datech),
+takže video vypadá dobře hned. Soubor v této složce má vždy přednost před vestavěnou kresbou.
+S `OPENAI_API_KEY` se chybějící obrázky vygenerují a uloží sem.
 
 ```
 assets/

@@ -775,17 +775,24 @@
                   "maximum": 9007199254740991,
                   "description": "Nově vygenerované externí službou"
                 },
-                "placeholder": {
+                "builtin": {
+                  "default": 0,
+                  "description": "Vestavěná kresba (postavy a lokace bez souboru v knihovně)",
                   "type": "integer",
                   "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Zástupné obrázky (chybí v knihovně)"
+                  "maximum": 9007199254740991
+                },
+                "placeholder": {
+                  "default": 0,
+                  "description": "Nouzové zástupné obrázky (dnes se nepoužívají)",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
                 "library",
-                "generated",
-                "placeholder"
+                "generated"
               ]
             },
             "subtitlesPath": {

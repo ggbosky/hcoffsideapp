@@ -28,20 +28,21 @@ export function clipCaption(input: CaptionInput): { title: string; hook: string;
       title = q ?? truncate(ytText(input.sceneSummary), 80);
       hook = quote ? truncate(ytText(quote.text), 42) : "Tohle se v klubu fakt stalo";
       // Vtip nese název a titulky v obraze – popisek přidá kontext scény (bez opakování citátu).
-      body = quote ? `😂 ${truncate(ytText(input.sceneSummary), 110)} Celý díl: ${ep}.` : `${ytText(input.sceneSummary)} 😂 Celý díl: ${ep}.`;
+      body = `${truncate(ytText(input.sceneSummary), 110)} Celý díl: ${ep}.`;
       break;
     case "twist":
       title = `Zvrat: ${truncate(ytText(input.sceneSummary), 70)}`;
-      // Háček dílu je psaný jako teaser – na zvrat sedí nejlíp (když se vejde).
-      hook = episode.hook && episode.hook.length <= 42 ? ytText(episode.hook) : "Tohle nikdo nečekal!";
+      // Háček dílu je psaný jako teaser – na zvrat sedí nejlíp (když se vejde); jinak konkrétní hláška, ne fráze.
+      hook = episode.hook && episode.hook.length <= 42 ? ytText(episode.hook) : "Plán šel do kytek.";
       body = `${truncate(ytText(input.sceneSummary), 120)}${q ? ` ${q}.` : ""} Celý díl: ${ep}.`;
       break;
     case "vote": {
       const question = ytText(episode.nextVote.question);
       const options = episode.nextVote.options.map((o) => `${o.id}) ${ytText(o.label)}`).join(" / ");
       title = `Hlasuj: ${truncate(question, 80)}`;
-      hook = "Rozhodni, co bude dál!";
-      body = `${question} ${options}. Hlasuj ${input.voteUrl ? `na ${input.voteUrl}` : "v komentářích"} – o dalším dílu rozhoduješ ty! (${ep})`;
+      // Kontrastní háček: dvě reálné možnosti a jasný pokyn (co přesně udělat).
+      hook = "A, nebo B? Rozhoduješ ty.";
+      body = `${question} ${options}. Napiš svou volbu ${input.voteUrl ? `na ${input.voteUrl}` : "do komentářů"}, nejvíc hlasů rozhodne o dalším dílu. (${ep})`;
       break;
     }
   }

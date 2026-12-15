@@ -976,7 +976,7 @@ async function renderVideoPanel(ep) {
   const stats = v
     ? `<ul class="tracks">
         <li><span>🎞 Segmenty a stavy</span><span class="muted small">${v.segments} segmentů · ${v.states} vizuálních stavů · ${v.boards} tabulí</span></li>
-        <li><span>🖼 Obrázky</span><span class="muted small">${v.assets.library}× knihovna · ${v.assets.generated}× vygenerováno · ${v.assets.placeholder}× zástupný</span></li>
+        <li><span>🖼 Obrázky</span><span class="muted small">${v.assets.library}× knihovna · ${v.assets.generated}× vygenerováno · ${v.assets.builtin || 0}× vestavěná kresba</span></li>
         <li><span>💬 Titulky</span><span class="muted small">${v.subtitles} titulků${v.subtitlesPath ? ` · <a href="${media(v.subtitlesPath)}" target="_blank">SRT</a>` : ""}</span></li>
       </ul>`
     : state.video?.ok

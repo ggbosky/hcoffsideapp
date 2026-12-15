@@ -184,7 +184,7 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
       warnings: [...new Set(warnings)],
     };
     const storyboard = composed.storyboard.map((s) => ({ sceneNumber: s.sceneNumber, shotNumber: s.shotNumber, label: s.label, startTimeSeconds: s.startTimeSeconds, path: rel(s.file) }));
-    const assetNote = `${counts.library}× knihovna, ${counts.generated}× vygenerováno, ${counts.placeholder}× zástupný obrázek`;
+    const assetNote = `${counts.library}× knihovna, ${counts.generated}× vygenerováno, ${counts.builtin}× vestavěná kresba`;
 
     // Varianta v jiném poměru stran: jen se uloží vedle hlavního videa (bez kontroly kvality a změny stavu dílu).
     if (variant) {
@@ -284,7 +284,7 @@ export function mainAspectOf(ctx: Pick<ServiceContext, "config">, episode: Pick<
 }
 
 function assetCounts(c: ComposeResult) {
-  const counts = { library: 0, generated: 0, placeholder: 0 };
+  const counts = { library: 0, generated: 0, builtin: 0, placeholder: 0 };
   for (const a of c.assets) counts[a.source]++;
   return counts;
 }

@@ -196,7 +196,7 @@ data/runtime/output/episodes/ep-001/
    a s výrazem podle emoce), tabule (rozhodnutí z hlasování, stav kasy, milník, hlasovací volby s cenou),
    pohyb kamery (nájezd, odjezd, švenk – plynule po celou dobu scény) a titulky po replikách.
 2. **Obrázky** (`VisualAssetProvider`): `LocalAssetProvider` bere pozadí a postavy z knihovny `assets/`
-   ([popis struktury](assets/README.md)); co chybí, nahradí **čistým zástupným PNG** (název lokace / postava
+   ([popis struktury](assets/README.md)); co chybí, nakreslí **vestavěná kresba** (viz krok 12) (název lokace / postava
    s výrazem a jmenovkou), takže render nikdy nespadne. S `OPENAI_API_KEY` (`IMAGE_PROVIDER=auto|openai`)
    `ExternalImageProvider` chybějící obrázky vygeneruje přes OpenAI Images a **uloží do knihovny** – další
    výrazy postavy vznikají úpravou jejího neutrálního obrázku (stejný vzhled), limit `maxImagesPerRun` hlídá útratu.
@@ -220,7 +220,7 @@ data/runtime/output/episodes/ep-001/
 |---|---|---|
 | `VISUAL_CONFIG` | `./config/visual.json` | Rozlišení, fps, kvalita, náhled, kamera, prolínačky, velikosti postav, titulky, tabule, OpenAI model a styl |
 | `VISUAL_ASSETS_DIR` | `./assets` | Knihovna obrázků pozadí a postav |
-| `IMAGE_PROVIDER` | `auto` | `auto` (OpenAI, je-li klíč) / `openai` / `local` (jen knihovna + zástupné obrázky) |
+| `IMAGE_PROVIDER` | `auto` | `auto` (OpenAI, je-li klíč) / `openai` / `local` (jen knihovna + vestavěná kresba) |
 | `OPENAI_API_KEY` | – | Klíč k OpenAI Images (model `gpt-image-2`, nastavitelný v `config/visual.json`) |
 | `FFMPEG_PATH` | – | Cesta k `ffmpeg`; prázdné = `ffmpeg-static`, pak `ffmpeg` z `PATH` |
 | `FFMPEG_JOBS` | ½ jader (max. 4) | Kolik segmentů renderovat souběžně |
@@ -645,6 +645,24 @@ npm run cli -- distribution show ep-003:youtube:full_episode               # tex
   🏠 Studio · 🗳 Hlasování · 🎬 Díly · 📤 Publikace · ⚙️ Další (komunita, klub a postavy, statistiky a provoz).
   Pokročilé věci (hlasy ze sítí, interakce, stopy scén) jsou sbalené.
 
+### Vestavěná kresba, titulky a texty pro sledovanost (krok 12)
+
+- **Vizuál bez jediného souboru.** Dřív se bez obrázků v `assets/` kreslily šedé zástupné figurky s popiskem. Teď aplikace
+  kreslí sama (`src/visual/art/`, čisté SVG → PNG, žádné API): všech sedm postav seriálu je ručně navržených
+  (trenér s píšťalkou a termoskou, brankář s maskou s cihlami, kapitánka s céčkem, pokladník s kalkulačkou,
+  správce s francouzákem, rival ve zlatém, bobr Offík) a každá má osm výrazů a gesta (mluví, překvapení, vztek…).
+  Pozadí mají lokace `zimni-stadion`, `satna`, `hospoda-modra-cara`, `kontejner-klubu`, `stadion-zlaty-puk`; úvod a hlasování
+  mají vlastní pozadí s reflektory. Nová postava / lokace bez návrhu dostane obecnou kresbu z palety v datech.
+  Soubor v `assets/` má vždy přednost; v přehledu dílu se počítá jako „vestavěná kresba“, ne jako závada.
+- **Titulky jako v krátkých videích:** velké tučné písmo s tlustým obrysem, jméno mluvčího v jeho barvě, jen jemné
+  ztmavení dole místo krabice přes obraz.
+- **Kratší úvod:** vypravěč řekne jen háček a číslo dílu (`config/audio.json › narration`), název dílu je na kartě.
+  Divák je ve scéně za pár vteřin. Výzva na konci říká konkrétně, co udělat (napsat volbu do komentářů).
+- **Texty podle marketingových pravidel** (viz [docs/MARKETING.md](docs/MARKETING.md)): popis videa začíná háčkem a výzvou
+  k hlasování (první dva řádky vidí divák před „Zobrazit více“), háčky klipů jsou kontrastní nebo příběhové, bez
+  emoji odrážek a bez vět typu „Souhlasíte?“. Kontrola kvality (`copy.tells`) varuje před strojovými frázemi
+  (dlouhá pomlčka, „nejde o X, ale o Y“, „nenechte si ujít“…).
+
 ## Proměnné prostředí (přehled)
 
 Úplný a okomentovaný seznam je v [`.env.example`](.env.example) – zkopíruj ho do `.env`. Žádná proměnná není
@@ -675,7 +693,7 @@ Klíče (`*_API_KEY`, `YOUTUBE_*`, `INGEST_*_TOKEN`) patří jen do `.env` nebo 
 2. **Hlas:** `voice` – `voiceId` z ElevenLabs, popis, jazyk, rychlost a styl. Bez klíče stačí cokoli (mock).
    Chybějící `voiceId` se ohlásí ještě před prvním placeným voláním.
 3. **Vzhled:** `visual` – paleta, popis stylu a cesty k výrazům; obrázky ulož do
-   `assets/characters/<id>/neutral.png` (+ `talking.png`, …). Co chybí, nahradí zástupný obrázek nebo
+   `assets/characters/<id>/neutral.png` (+ `talking.png`, …). Co chybí, nakreslí vestavěná kresba nebo
    OpenAI Images (viz [`assets/README.md`](assets/README.md)).
 4. **Do běžícího seriálu:** seed se načítá jen do prázdné složky dat. V `dev` stačí `npm run cli -- reset`;
    v `staging`/`prod` nejdřív `npm run cli -- snapshot`, pak reset s `--force` (nebo postavu doplň do
@@ -726,7 +744,7 @@ Podrobnosti k datovým modelům a tokům: [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 ├── config/distribution.json  # krok 9: platformy, poměry stran, limity textů, hashtagy, sloty, CTA
 ├── .github/workflows/        # ci.yml (testy, smoke testy) + pipeline.yml (plánovaný run-pipeline)
 ├── deploy/cron.example       # cron / systemd pro běh na vlastním serveru
-├── assets/                   # knihovna obrázků pozadí a postav (chybějící → zástupné PNG)
+├── assets/                   # knihovna obrázků pozadí a postav (chybějící → vestavěná kresba)
 ├── data/
 │   ├── seed/                 # výchozí svět: world, characters, rounds, voters (verzováno)
 │   ├── examples/             # ukázkový díl (JSON, Markdown, balíček, report, tempo, klipy) + formáty importu hlasů

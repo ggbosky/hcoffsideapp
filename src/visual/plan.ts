@@ -389,7 +389,7 @@ function stage(cast: string[], framing: Framing, shot: Shot, iv: Interval, ctx: 
   const slot = slotWidth(layout, Math.max(1, cast.length));
   const make = (id: string, x: number, baseHeight: number, anchor: CharacterOnStage["anchor"], extra: Partial<CharacterOnStage> = {}, slotW = slot): CharacterOnStage => {
     const ch = ctx.characters.find((cc) => cc.id === id);
-    if (!ch && !ctx.warnings.some((w) => w.includes(`„${id}“`))) ctx.warnings.push(`Postava „${id}“ není v seznamu postav – použije se zástupný obrázek.`);
+    if (!ch && !ctx.warnings.some((w) => w.includes(`„${id}“`))) ctx.warnings.push(`Postava „${id}“ není v seznamu postav – nakreslí se obecná postava.`);
     const speaking = id === iv.speakerId;
     const emotion = emotionOf(id);
     const fig = fitFigure(layout, { x, height: baseHeight * (ch?.visual.heightScale ?? 1) * (speaking ? c.speakerScale : 1), anchor }, slotW);
@@ -514,7 +514,8 @@ function introSegment(input: PlanInput, layout: FrameLayout, start: number, end:
         end,
         title: world.series.title,
         subtitle: `Díl ${episode.episodeNumber}`,
-        rows: [{ label: episode.title, tone: "accent" }, { label: episode.hook ?? episode.logline, tone: "muted" }],
+        // Háček čte vypravěč a běží ve titulcích – na kartě se neopakuje (jen bez vypravěče).
+        rows: [{ label: episode.title, tone: "accent" }, ...(narration ? [] : [{ label: episode.hook ?? episode.logline, tone: "muted" as const }])],
       },
     ],
     caption: null,

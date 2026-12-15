@@ -5,6 +5,7 @@ import { parseWav } from "../audio/wav";
 import type { EpisodeScript } from "../domain";
 import { probeMp4 } from "../renderer/mp4-probe";
 import type { PublishConfig } from "./config";
+import { findAiTells } from "./copy-lint";
 
 export type CheckStatus = "pass" | "warn" | "fail";
 
@@ -139,10 +140,14 @@ export async function buildQualityReport(episode: EpisodeScript, outputRoot: str
       "Obrázky postav a pozadí",
       v.assets.placeholder > 0 ? "warn" : "pass",
       v.assets.placeholder > 0
-        ? `${v.assets.placeholder}× zástupný obrázek – doplň knihovnu assets/ (nebo OPENAI_API_KEY) a video přerenderuj.`
-        : `${v.assets.library}× knihovna, ${v.assets.generated}× vygenerováno`,
+        ? `${v.assets.placeholder}× nouzový zástupný obrázek – doplň knihovnu assets/ (nebo OPENAI_API_KEY) a video přerenderuj.`
+        : `${v.assets.library}× knihovna, ${v.assets.generated}× vygenerováno, ${v.assets.builtin ?? 0}× vestavěná kresba`,
     );
   }
+  // Texty pro diváka (název, háček, anotace, výzva k hlasování) bez „strojových“ frází.
+  const surface = [episode.title, episode.hook ?? "", episode.logline, episode.synopsis, episode.nextVote.question, ...episode.nextVote.options.map((o) => o.label)].join("\n");
+  const tells = findAiTells(surface);
+  add("copy.tells", "Texty bez strojových frází", tells.length ? "warn" : "pass", tells.length ? tells.map((t) => `${t.rule}: „${t.match}“`).join(" · ") : "název, háček i výzva jsou čisté");
   if (episode.qa.warnings.length) add("script.qa", "Kontrola scénáře", "warn", episode.qa.warnings.join(" · "));
 
   const status: CheckStatus = checks.some((c) => c.status === "fail") ? "fail" : checks.some((c) => c.status === "warn") ? "warn" : "pass";

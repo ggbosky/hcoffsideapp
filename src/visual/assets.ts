@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Character, Expression, Location, TimeOfDay } from "../domain";
 import { expressionFallbacks } from "./expressions";
 import { imageSize, svgToPng } from "./raster";
-import { placeholderBackgroundSvg, placeholderCharacterSvg } from "./svg";
+import { builtinBackgroundSvg, builtinCharacterSvg } from "./svg";
 
 /*
  * Vizuální knihovna (VISUAL_ASSETS_DIR, výchozí ./assets):
@@ -16,7 +16,8 @@ import { placeholderBackgroundSvg, placeholderCharacterSvg } from "./svg";
  * Cesty lze přepsat v datech (world.locations[].visual, characters[].visual.expressions).
  */
 
-export type AssetSource = "library" | "generated" | "placeholder";
+/** library = soubor z knihovny, generated = vygenerováno službou, builtin = vestavěná kresba (art/), placeholder = nouzový obrázek. */
+export type AssetSource = "library" | "generated" | "builtin" | "placeholder";
 
 export interface ResolvedAsset {
   kind: "background" | "character";
@@ -55,13 +56,14 @@ const IMAGE_EXT = [".png", ".jpg", ".jpeg"];
 export interface LocalAssetOptions {
   /** Kořen knihovny obrázků. */
   assetsDir: string;
-  /** Kam ukládat vygenerované zástupné obrázky (cache, např. OUTPUT_DIR/.visual-cache). */
+  /** Kam ukládat PNG z vestavěné kresby (cache, např. OUTPUT_DIR/.visual-cache). */
   placeholderDir: string;
 }
 
 /**
- * Lokální knihovna obrázků. Když obrázek chybí, vytvoří čistý zástupný PNG
- * (název lokace / postava s výrazem a jmenovkou), takže render nikdy nespadne.
+ * Lokální knihovna obrázků. Když obrázek chybí, nakreslí se vestavěná kresba (art/): ručně navržené
+ * postavy a lokace seriálu, jinak obecná postava / pozadí z palety. Render tak nikdy nespadne
+ * a video vypadá dobře i bez jediného souboru v knihovně.
  */
 export class LocalAssetProvider implements VisualAssetProvider {
   readonly name = "local";
@@ -100,9 +102,8 @@ export class LocalAssetProvider implements VisualAssetProvider {
     return this.once(key, async () => {
       const file = this.findBackground(req);
       if (file) return describe("background", key, file, "library", null);
-      this.warn(`Pozadí „${req.location?.name ?? req.locationId}“ chybí v knihovně (backgrounds/${req.locationId}.png) – zástupný obrázek.`);
-      const svg = placeholderBackgroundSvg(req.location, req.locationId);
-      return describe("background", key, await this.placeholder(svg), "placeholder", "zástupné pozadí");
+      const svg = builtinBackgroundSvg(req.location, req.locationId);
+      return describe("background", key, await this.cached(svg), "builtin", "vestavěná kresba");
     });
   }
 
@@ -114,9 +115,8 @@ export class LocalAssetProvider implements VisualAssetProvider {
         const note = found.expression === req.expression ? null : `výraz „${req.expression}“ chybí, použit „${found.expression}“`;
         return describe("character", key, found.file, "library", note);
       }
-      this.warn(`Postava „${req.character?.name ?? req.characterId}“ (${req.expression}) chybí v knihovně – zástupný obrázek.`);
-      const svg = placeholderCharacterSvg(req.character, req.characterId, req.expression);
-      return describe("character", key, await this.placeholder(svg), "placeholder", "zástupná postava");
+      const svg = builtinCharacterSvg(req.character, req.characterId, req.expression);
+      return describe("character", key, await this.cached(svg), "builtin", "vestavěná kresba");
     });
   }
 
@@ -137,7 +137,7 @@ export class LocalAssetProvider implements VisualAssetProvider {
     return null;
   }
 
-  private async placeholder(svg: string): Promise<string> {
+  private async cached(svg: string): Promise<string> {
     const hash = createHash("sha256").update(svg).digest("hex").slice(0, 24);
     const file = path.join(this.opts.placeholderDir, `${hash}.png`);
     if (!existsSync(file)) {

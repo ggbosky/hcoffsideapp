@@ -89,7 +89,7 @@ export class ExternalImageProvider implements VisualAssetProvider {
       // Jiný výraz: úprava neutrálního obrázku → stejná postava.
       const neutral = await this.character({ ...req, expression: "neutral" });
       const prompt = `Stejná postava, stejné oblečení, proporce, barvy a kreslený styl. Změň jen výraz a pózu: ${EXPRESSION_PROMPT[target]}. Celá postava, průhledné pozadí, bez textu.`;
-      if (neutral.source === "placeholder") {
+      if (neutral.source === "builtin" || neutral.source === "placeholder") {
         const full = [this.opts.style, "Celá postava zepředu, průhledné pozadí, bez textu.", look, EXPRESSION_PROMPT[target]].join(" ");
         return this.tryGenerate(key, "character", file, () => this.client.generate({ prompt: full, size: "portrait", transparent: true }), fallback);
       }

@@ -210,7 +210,7 @@ function costLines(input: EpisodeReportInput, narration: string[]): { lines: Cos
     provider: generated ? "generátor" : "knihovna",
     estimated: { quantity: v ? generated + v.assets.placeholder : 0, cost: round4((v ? generated + v.assets.placeholder : 0) * costs.images.perImage) },
     actual: v ? { quantity: generated, cost: round4(generated * costs.images.perImage) } : null,
-    note: v ? `${v.assets.library} z knihovny, ${generated} vygenerováno, ${v.assets.placeholder} zástupných.` : "Vizuální plán zatím nevznikl.",
+    note: v ? `${v.assets.library} z knihovny, ${generated} vygenerováno, ${v.assets.builtin ?? 0} vestavěná kresba (zdarma).` : "Vizuální plán zatím nevznikl.",
   });
 
   // Render

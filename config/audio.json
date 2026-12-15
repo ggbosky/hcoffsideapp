@@ -12,9 +12,9 @@
   "narration": {
     "intro": true,
     "outro": true,
-    "introTemplate": "{hook} {series}, díl {number}: {title}.",
-    "pilotIntroTemplate": "{hook} {series}, pilotní díl: {title}.",
-    "outroTemplate": "Jak to bude dál? {question} Rozhodněte v hlasování: {options}. Pište do komentářů a odebírejte, ať vám neuteče další díl!",
+    "introTemplate": "{hook} {series}, díl {number}.",
+    "pilotIntroTemplate": "{hook} {series}, pilotní díl.",
+    "outroTemplate": "Teď to záleží na vás. {question} {options}. Napište svou volbu do komentářů, nejvíc hlasů rozhodne o dalším dílu. Odebírejte, ať ho nepropásnete.",
     "shortIntroTemplate": "{hook} {series}, krátký díl {number}: {title}.",
     "shortOutroTemplate": "{question} Hlasujte hned: {options}!",
     "recapTemplate": "Minule jste viděli: {recap}."

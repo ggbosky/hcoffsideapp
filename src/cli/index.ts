@@ -996,7 +996,7 @@ function printVideo(ep: EpisodeScript, preview: boolean, format?: AspectRatio) {
   console.log(`✔ ${preview ? "Náhled" : "Video"} ${ep.id} (${FORMAT_LABEL[episodeFormat(ep)]}, ${v.aspect ?? "16:9"}): ${r.path}`);
   console.log(`   ${r.width}×${r.height} @ ${r.fps} fps · ${clock(r.durationSeconds)} (od ${clock(r.fromSeconds)}) · ${(r.sizeBytes / 1_048_576).toFixed(1)} MB · render ${r.elapsedSeconds} s`);
   console.log(`   Plán: ${v.segments} segmentů, ${v.states} vizuálních stavů, ${v.boards} tabulí, ${v.subtitles} titulků → ${v.planPath}`);
-  console.log(`   Obrázky: ${v.assets.library}× knihovna, ${v.assets.generated}× vygenerováno, ${v.assets.placeholder}× zástupný`);
+  console.log(`   Obrázky: ${v.assets.library}× knihovna, ${v.assets.generated}× vygenerováno, ${v.assets.builtin ?? 0}× vestavěná kresba`);
   if (v.subtitlesPath) console.log(`   Titulky: ${v.subtitlesPath}`);
   if (v.storyboard.length) console.log(`   Storyboard: ${v.storyboard.length} snímků (${v.storyboard[0]!.path.replace(/[^/]+$/, "")})`);
   for (const w of v.warnings) console.log(`   ⚠ ${w}`);

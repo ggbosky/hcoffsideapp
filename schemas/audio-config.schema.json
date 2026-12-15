@@ -68,7 +68,7 @@
           "description": "Proměnné: {hook} {series} {number} {title} {logline} – {hook} = háček dílu (první věta)"
         },
         "pilotIntroTemplate": {
-          "default": "{hook} {series}, pilotní díl: {title}.",
+          "default": "{hook} {series}, pilotní díl.",
           "description": "Úvod PRVNÍHO dílu – představí seriál a jak funguje hlasování",
           "type": "string"
         },
