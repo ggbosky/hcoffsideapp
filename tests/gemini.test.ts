@@ -36,13 +36,13 @@ describe("Gemini TTS (hlas Puck)", () => {
     const slept: number[] = [];
     const p = new GeminiProvider(opts, async () => {
       n++;
-      if (n === 1) return new Response("{}", { status: 429 });
+      if (n === 1) return new Response(JSON.stringify({ error: { message: "Quota exceeded. Please retry in 30.5s." } }), { status: 429 });
       if (n === 2) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "jen text" }] } }] }), { status: 200 });
       return ok(pcm());
     }, async (ms) => void slept.push(ms));
     await p.synthesize({ text: "Test.", voice, speakerId: "narrator", emotion: "", delivery: "" });
     expect(n).toBe(3);
-    expect(slept).toEqual([1000, 2000]);
+    expect(slept).toEqual([31500, 1000]); // 429: Google řekl 30,5 s; bez audia: 1 s
 
     let m = 0;
     const bad = new GeminiProvider(opts, async () => {
@@ -51,6 +51,19 @@ describe("Gemini TTS (hlas Puck)", () => {
     }, async () => {});
     await expect(bad.synthesize({ text: "Test.", voice, speakerId: "narrator", emotion: "", delivery: "" })).rejects.toThrow(/klíč/);
     expect(m).toBe(1);
+  });
+
+  it("limit za minutu: počká a zopakuje; denní limit selže hned s jasnou hláškou; requestsPerMinute rozestoupí požadavky", async () => {
+    const day = new GeminiProvider(opts, async () => new Response(JSON.stringify({ error: { message: "Quota exceeded for metric generate_content_free_tier_requests PerDay" } }), { status: 429 }), async () => {});
+    await expect(day.synthesize({ text: "Test.", voice, speakerId: "narrator", emotion: "", delivery: "" })).rejects.toThrow(/DENNÍ limit/);
+
+    const slept: number[] = [];
+    let calls = 0;
+    const p = new GeminiProvider({ ...opts, requestsPerMinute: 3 }, async () => (calls++, ok(pcm())), async (ms) => void slept.push(ms));
+    await Promise.all([1, 2, 3].map(() => p.synthesize({ text: "Test.", voice, speakerId: "narrator", emotion: "", delivery: "" })));
+    expect(calls).toBe(3);
+    expect(slept.length).toBe(2); // první hned, další po 20 s a 40 s
+    expect(slept[1]! - slept[0]!).toBeGreaterThan(15_000);
   });
 
   it("bez klíče selže, styleDirection ignoruje „vypravěč“", () => {

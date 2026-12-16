@@ -63,7 +63,7 @@ export function createTTSProvider(config: AppConfig): TTSProvider {
   const useGemini = provider === "gemini" || (provider === "auto" && Boolean(geminiApiKey));
   if (useGemini) {
     const g = audio.gemini;
-    return new GeminiProvider({ apiKey: geminiApiKey ?? "", modelId: g.modelId, defaultVoice: g.defaultVoice, voices: g.voices, sampleRate: g.sampleRate, timeoutSec: g.timeoutSec, maxRetries: g.maxRetries });
+    return new GeminiProvider({ apiKey: geminiApiKey ?? "", modelId: g.modelId, defaultVoice: g.defaultVoice, voices: g.voices, sampleRate: g.sampleRate, timeoutSec: g.timeoutSec, maxRetries: g.maxRetries, requestsPerMinute: g.requestsPerMinute, rateLimitRetries: g.rateLimitRetries });
   }
   if (provider === "piper" || provider === "auto") {
     const piper = createPiperProvider(config);

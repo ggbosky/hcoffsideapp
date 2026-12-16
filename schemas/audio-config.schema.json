@@ -277,6 +277,20 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 6
+            },
+            "requestsPerMinute": {
+              "default": 0,
+              "description": "Zpomalení požadavků: bezplatný tarif Gemini = 3, placený o hodně víc; 0 = bez omezení",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "rateLimitRetries": {
+              "default": 12,
+              "description": "Kolikrát počkat a opakovat po chybě 429 (limit za minutu)",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60
             }
           }
         },

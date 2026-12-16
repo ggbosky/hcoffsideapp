@@ -47,6 +47,8 @@
       "sampleRate": 24000,
       "timeoutSec": 90,
       "maxRetries": 3,
+      "requestsPerMinute": 3,
+      "rateLimitRetries": 12,
       "voices": {
         "narrator": "Puck",
         "trener-bohous": "Orus",

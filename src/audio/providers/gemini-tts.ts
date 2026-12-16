@@ -15,6 +15,10 @@ export interface GeminiOptions {
   baseUrl?: string;
   timeoutSec?: number;
   maxRetries?: number;
+  /** Zpomalení požadavků (bezplatný tarif Gemini = 3 za minutu); 0 = bez omezení. */
+  requestsPerMinute?: number;
+  /** Kolikrát počkat a zkusit znovu po chybě 429 (limit za minutu). */
+  rateLimitRetries?: number;
 }
 
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -39,6 +43,7 @@ export class GeminiProvider implements TTSProvider {
   readonly silent = false;
   readonly cacheKey: string;
   private readonly baseUrl: string;
+  private nextSlot = 0;
 
   constructor(
     private readonly opts: GeminiOptions,
@@ -70,15 +75,39 @@ export class GeminiProvider implements TTSProvider {
       },
     };
     const maxRetries = this.opts.maxRetries ?? 3;
-    for (let attempt = 0; ; attempt++) {
+    const maxRateLimited = this.opts.rateLimitRetries ?? 12;
+    let failures = 0;
+    let limited = 0;
+    for (;;) {
+      await this.waitForSlot();
       try {
         return await this.request(url, body, req.speakerId);
       } catch (err) {
-        const retryable = err instanceof TTSError ? err.retryable : true;
-        if (!retryable || attempt >= maxRetries) throw err instanceof TTSError ? err : new TTSError(`Gemini: ${(err as Error).message}`, false, err);
-        await this.sleep(2 ** attempt * 1000);
+        if (!(err instanceof TTSError)) throw new TTSError(`Gemini: ${(err as Error).message}`, false, err);
+        if (!err.retryable) throw err;
+        if (err instanceof RateLimitError) {
+          if (++limited > maxRateLimited) throw err;
+          // Počkáme, kolik Google řekl (+ rezerva); další požadavky ve frontě počkají také.
+          const wait = (err.retrySeconds ?? 30) * 1000 + 1000;
+          this.nextSlot = Math.max(this.nextSlot, Date.now() + wait);
+          await this.sleep(wait);
+          continue;
+        }
+        if (++failures > maxRetries) throw err;
+        await this.sleep(2 ** (failures - 1) * 1000);
       }
     }
+  }
+
+  /** Odstup mezi požadavky podle `requestsPerMinute` (sdílený všemi souběžnými replikami). */
+  private async waitForSlot(): Promise<void> {
+    const rpm = this.opts.requestsPerMinute ?? 0;
+    if (rpm <= 0) return;
+    const gap = 60_000 / rpm;
+    const now = Date.now();
+    const at = Math.max(now, this.nextSlot);
+    this.nextSlot = at + gap;
+    if (at > now) await this.sleep(at - now);
   }
 
   private async request(url: string, body: unknown, speakerId: string): Promise<Buffer> {
@@ -95,7 +124,15 @@ export class GeminiProvider implements TTSProvider {
     }
     if (!res.ok) {
       const detail = await readErrorDetail(res);
-      if (res.status === 429 || res.status >= 500) throw new TTSError(`Gemini ${res.status}: ${detail}`, true);
+      if (res.status === 429) {
+        // Denní limit se čekáním nevyřeší – jasná hláška místo marného čekání.
+        if (/per\s*day|PerDay|daily/i.test(detail)) {
+          throw new TTSError(`Gemini: vyčerpán DENNÍ limit bezplatného tarifu (${detail.slice(0, 200)}). Zapni fakturaci v Google AI Studio, nebo pokračuj zítra (hotové repliky se pamatují).`);
+        }
+        const m = /retry in ([\d.]+)s/i.exec(detail);
+        throw new RateLimitError(`Gemini 429: ${detail}`, m ? Number.parseFloat(m[1]!) : null);
+      }
+      if (res.status >= 500) throw new TTSError(`Gemini ${res.status}: ${detail}`, true);
       if (res.status === 400 && /API key/i.test(detail)) throw new TTSError(`Gemini odmítl API klíč: ${detail}`);
       if (res.status === 401 || res.status === 403) throw new TTSError(`Gemini odmítl API klíč (${res.status}): ${detail}`);
       throw new TTSError(`Gemini ${res.status} pro „${speakerId}“: ${detail}`);
@@ -106,6 +143,15 @@ export class GeminiProvider implements TTSProvider {
     const pcm = Buffer.from(data, "base64");
     if (pcm.length < 2) throw new TTSError(`Gemini vrátil prázdné audio pro „${speakerId}“.`, true);
     return encodeWav(pcm, monoFormat(this.opts.sampleRate));
+  }
+}
+
+class RateLimitError extends TTSError {
+  constructor(
+    message: string,
+    readonly retrySeconds: number | null,
+  ) {
+    super(message, true);
   }
 }
 

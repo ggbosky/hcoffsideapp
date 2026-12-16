@@ -70,6 +70,8 @@ export const AudioConfigSchema = z.object({
         sampleRate: z.number().int().default(24000),
         timeoutSec: z.number().positive().default(90),
         maxRetries: z.number().int().min(0).max(6).default(3),
+        requestsPerMinute: z.number().min(0).max(1000).default(0).describe("Zpomalení požadavků: bezplatný tarif Gemini = 3, placený o hodně víc; 0 = bez omezení"),
+        rateLimitRetries: z.number().int().min(0).max(60).default(12).describe("Kolikrát počkat a opakovat po chybě 429 (limit za minutu)"),
       })
       .prefault({}),
     piper: z
