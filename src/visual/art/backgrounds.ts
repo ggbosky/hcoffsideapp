@@ -47,73 +47,109 @@ function wrap(c: Ctx, body: string, w: number, h: number): string {
 
 // ── Zimní stadion ────────────────────────────────────────────────────────────
 
+/** Okno s vesnicí: modrá obloha, sníh, domky a kostelík (jako výhled z dřevěné haly). */
+function villageWindow(c: Ctx, x: number, y: number, w: number, h: number, seed: string): string {
+  const r = seeded(seed);
+  const clip = c.id("clip");
+  c.defs += `<clipPath id="${clip}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`;
+  const sky = c.linear([[0, "#8fd0ee"], [1, "#e4f4fb"]]);
+  let t = `<g clip-path="url(#${clip})">${rc(x, y, w, h, sky)}`;
+  // kopce a sníh
+  t += `<path d="M${x} ${y + h * 0.62} Q${x + w * 0.3} ${y + h * 0.5} ${x + w * 0.6} ${y + h * 0.62} T${x + w} ${y + h * 0.58} V${y + h} H${x}Z" fill="#f4fafe"/>`;
+  // kostelík
+  const cx = x + w * (0.3 + r() * 0.3);
+  const by = y + h * 0.72;
+  t += rc(cx - 22, by - 70, 44, 70, "#e9c9a0", 0, `stroke="${INKB}" stroke-width="3"`);
+  t += `<path d="M${cx - 28} ${by - 70} L${cx} ${by - 128} L${cx + 28} ${by - 70}Z" fill="#8a3b2e" stroke="${INKB}" stroke-width="3"/>`;
+  t += `<path d="M${cx} ${by - 128} v-22 M${cx - 8} ${by - 142} h16" stroke="${INKB}" stroke-width="4"/>`;
+  t += rc(cx - 7, by - 50, 14, 24, "#3b2a18", 7);
+  // domky
+  for (const k of [0.08, 0.72]) {
+    const hx = x + w * k;
+    t += rc(hx, by - 36, 64, 40, "#d8a46a", 0, `stroke="${INKB}" stroke-width="3"`);
+    t += `<path d="M${hx - 6} ${by - 36} L${hx + 32} ${by - 66} L${hx + 70} ${by - 36}Z" fill="#fdfdfd" stroke="${INKB}" stroke-width="3"/>`;
+    t += rc(hx + 24, by - 20, 14, 18, "#ffd166", 2);
+  }
+  // jedle se sněhem
+  for (let i = 0; i < 4; i++) {
+    const tx = x + w * (0.05 + r() * 0.9);
+    const ty = by + 14 + r() * 8;
+    t += `<path d="M${tx - 16} ${ty} L${tx} ${ty - 54} L${tx + 16} ${ty}Z" fill="#2f6b4f" stroke="${INKB}" stroke-width="2.5"/><path d="M${tx - 9} ${ty - 30} L${tx} ${ty - 54} L${tx + 9} ${ty - 30}Z" fill="#f4fafe"/>`;
+  }
+  t += `</g>`;
+  // dřevěný rám a příčky
+  t += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#6b4423" stroke-width="12"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${INKB}" stroke-width="3"/>`;
+  t += `<path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h * 0.45} H${x + w}" stroke="#6b4423" stroke-width="8"/>`;
+  return t;
+}
+
 function stadium(c: Ctx, pal: string[]): string {
-  const [wall0 = "#16324f", wall1 = "#3f88c5"] = pal;
   const r = seeded("stadion");
-  const wallG = c.linear([[0, shade(wall0, -0.35)], [0.6, wall0], [1, mix(wall0, wall1, 0.5)]]);
-  const iceG = c.linear([[0, "#cfe6f2"], [1, "#eef7fb"]]);
+  const WOOD = "#b9824a";
+  const WOOD_D = "#8a5a2f";
+  const WOOD_L = "#d9a469";
+  const wallG = c.linear([[0, "#e9dcc3"], [1, "#d7c3a0"]]);
   let s = rc(0, 0, W, H, wallG);
-  // střešní vazníky
-  for (let i = -1; i < 9; i++) {
-    const x = i * 260 + 60;
-    s += `<path d="M${x} 0 L${x + 130} 190 L${x + 260} 0" fill="none" stroke="#10202f" stroke-width="22"/>`;
-    s += `<path d="M${x + 130} 190 L${x + 130} 0 M${x + 60} 95 L${x + 200} 95" stroke="#10202f" stroke-width="10" opacity="0.8"/>`;
+
+  // pravá, světlá omítnutá stěna s tmavším soklem
+  s += rc(1040, 170, W - 1040, 520, c.linear([[0, "#dedad2"], [1, "#cfc9bd"]]));
+
+  // klenutý dřevěný strop: žebra (oblouky) a prkna mezi nimi
+  const ribs = [-180, 160, 500, 840, 1180, 1520, 1860];
+  s += rc(0, 0, W, 190, c.linear([[0, shade(WOOD, -0.25)], [1, WOOD]]));
+  for (let y = 14; y < 190; y += 26) s += ln(0, y, W, y, shade(WOOD_D, -0.2), 3, 0.35);
+  for (const x of ribs) {
+    s += `<path d="M${x} 700 Q${x + 120} 40 ${x + 520} -20" fill="none" stroke="${INKB}" stroke-width="40" stroke-linecap="round"/>`;
+    s += `<path d="M${x} 700 Q${x + 120} 40 ${x + 520} -20" fill="none" stroke="${WOOD_L}" stroke-width="28" stroke-linecap="round"/>`;
+    s += `<path d="M${x + 6} 700 Q${x + 126} 46 ${x + 524} -14" fill="none" stroke="${WOOD}" stroke-width="9" stroke-linecap="round" opacity="0.8"/>`;
   }
-  s += rc(0, 0, W, 54, "#0c1823");
-  // světla a záře
-  for (const lx of [330, 960, 1590]) {
-    s += c.cone(lx, 60, 70, 520, 600, "#fff3c4", 0.2);
-    s += c.glow(lx, 60, 160, 90, "#fff3c4", 0.7);
-    s += `<path d="M${lx - 36} 54 L${lx + 36} 54 L${lx + 26} 78 L${lx - 26} 78Z" fill="#e8dcae" stroke="${INKB}" stroke-width="4"/>`;
+  // vodorovná trámová římsa
+  s += rc(0, 164, W, 30, WOOD_D, 0, `stroke="${INKB}" stroke-width="5"`);
+
+  // okna s vesnicí na levé stěně
+  s += rc(0, 210, 1040, 340, "#e2d2b4");
+  s += villageWindow(c, 70, 236, 200, 230, "w1");
+  s += villageWindow(c, 330, 236, 200, 230, "w2");
+  s += villageWindow(c, 590, 236, 200, 230, "w3");
+  s += villageWindow(c, 850, 236, 170, 230, "w4");
+  // dřevěná lavice / kóje pro hráče v rohu
+  s += rc(60, 470, 380, 22, WOOD_L, 4, `stroke="${INKB}" stroke-width="5"`);
+  s += rc(70, 492, 360, 58, WOOD_D, 0, `stroke="${INKB}" stroke-width="5"`);
+  for (const x of [110, 220, 330]) s += rc(x, 492, 8, 58, WOOD, 0);
+
+  // závěsné lampy s teplým světlem
+  for (const [lx, ly] of [[1000, 150], [1300, 120], [1610, 150]] as const) {
+    s += ln(lx, 0, lx, ly - 30, INKB, 5);
+    s += c.cone(lx, ly + 20, 70, 360, 520, "#fff0b8", 0.22);
+    s += `<path d="M${lx - 46} ${ly + 22} Q${lx - 34} ${ly - 30} ${lx} ${ly - 34} Q${lx + 34} ${ly - 30} ${lx + 46} ${ly + 22}Z" fill="#3b3b3f" stroke="${INKB}" stroke-width="5"/>`;
+    s += `<ellipse cx="${lx}" cy="${ly + 24}" rx="40" ry="11" fill="#fff6c9" stroke="${INKB}" stroke-width="4"/>`;
+    s += c.glow(lx, ly + 28, 120, 70, "#fff0b8", 0.7);
   }
-  // olupující se omítka a skvrny na zdi
-  for (let i = 0; i < 14; i++) {
-    const x = r() * W;
-    const y = 220 + r() * 220;
-    s += `<ellipse cx="${r2(x)}" cy="${r2(y)}" rx="${r2(40 + r() * 90)}" ry="${r2(20 + r() * 40)}" fill="#0b1a28" opacity="${r2(0.08 + r() * 0.1)}"/>`;
-  }
-  // tribuna – dřevěné lavice vlevo a vpravo
-  const stand = (x0: number, dir: 1 | -1) => {
-    let t = "";
-    for (let k = 0; k < 5; k++) {
-      const y = 330 + k * 46;
-      const len = 380 - k * 22;
-      const x = dir === 1 ? x0 : x0 - len;
-      t += rc(x, y, len, 30, k % 2 ? "#6b4a2a" : "#7a5632", 4, `stroke="${INKB}" stroke-width="3"`);
-      t += rc(x, y + 30, len, 12, "#3b2a18", 0);
-    }
-    return t;
-  };
-  s += stand(0, 1) + stand(W, -1);
-  // zábradlí / mantinel
-  s += rc(0, 560, W, 40, "#f1f3f5");
-  s += rc(0, 600, W, 84, "#e9ecef");
-  s += rc(0, 640, W, 26, "#c9302c");
-  s += rc(0, 556, W, 8, "#b8c0c8");
-  // plexisklo nad mantinelem
-  s += `<path d="M0 420 H${W} V556 H0Z" fill="#cfe9ff" opacity="0.07"/>`;
-  for (let x = 0; x <= W; x += 240) s += ln(x, 420, x, 556, "#9fb7c9", 5, 0.5);
-  // starý ručně malovaný nápis na zdi
-  s += `<text x="960" y="396" font-size="62" font-weight="bold" fill="#e6e1c8" opacity="0.7" text-anchor="middle" letter-spacing="12">HC OFFSIDE</text>`;
-  // světelná tabule
-  s += rc(760, 120, 400, 150, "#1b1f27", 14, `stroke="${INKB}" stroke-width="6"`);
-  s += `<text x="960" y="226" font-size="110" font-weight="bold" fill="#ffb84d" text-anchor="middle" opacity="0.9">0 : 0</text>`;
-  s += ln(860, 54, 860, 120, "#10202f", 6) + ln(1060, 54, 1060, 120, "#10202f", 6);
-  // led
-  s += rc(0, 684, W, H - 684, iceG);
-  s += c.glow(960, 800, 900, 160, "#ffffff", 0.55);
-  s += `<path d="M0 684 H${W}" stroke="#aac4d6" stroke-width="5"/>`;
-  s += `<rect x="0" y="690" width="${W}" height="6" fill="#0b2a44" opacity="0.18"/>`;
-  s += `<path d="M0 790 H${W}" stroke="#d63a3a" stroke-width="14" opacity="0.55"/><path d="M0 900 H${W}" stroke="#2f6fbf" stroke-width="14" opacity="0.35"/>`;
-  for (let i = 0; i < 22; i++) {
+
+  // mantinel: bílé panely, modrý pruh nahoře, žlutý dole, tmavý obrys
+  s += rc(0, 545, W, 150, "#f4f6f8", 0, `stroke="${INKB}" stroke-width="6"`);
+  for (let x = 0; x < W; x += 200) s += ln(x, 556, x, 690, "#b9c3cc", 4, 0.9);
+  s += rc(0, 545, W, 26, "#2f6fbf", 0, `stroke="${INKB}" stroke-width="5"`);
+  s += rc(0, 660, W, 28, "#f4c430", 0, `stroke="${INKB}" stroke-width="5"`);
+  // malované logo na mantinelu
+
+  // lehce zašlé skvrny na bandě
+  for (let i = 0; i < 8; i++) s += `<ellipse cx="${r2(r() * W)}" cy="${r2(590 + r() * 60)}" rx="${r2(30 + r() * 60)}" ry="${r2(8 + r() * 16)}" fill="#9aa5b0" opacity="${r2(0.12 + r() * 0.1)}"/>`;
+
+  // led: světle modrý, škrábance, červený střed kruhu
+  s += rc(0, 695, W, H - 695, c.linear([[0, "#b8def0"], [1, "#e6f5fc"]]));
+  s += c.glow(960, 820, 1000, 200, "#ffffff", 0.6);
+  s += `<ellipse cx="1000" cy="930" rx="520" ry="96" fill="none" stroke="#e24a4a" stroke-width="10" opacity="0.5"/>`;
+  s += `<path d="M0 840 H${W}" stroke="#d93a3a" stroke-width="12" opacity="0.4"/>`;
+  for (let i = 0; i < 34; i++) {
     const x1 = r() * W;
-    const y1 = 710 + r() * 340;
-    s += `<path d="M${r2(x1)} ${r2(y1)} q${r2(80 + r() * 200)} ${r2(-12 + r() * 24)} ${r2(160 + r() * 280)} ${r2(r() * 30 - 15)}" stroke="#9fb9cb" stroke-width="${r2(1.5 + r() * 2)}" fill="none" opacity="${r2(0.35 + r() * 0.3)}"/>`;
+    const y1 = 715 + r() * 340;
+    s += `<path d="M${r2(x1)} ${r2(y1)} q${r2(90 + r() * 220)} ${r2(-14 + r() * 28)} ${r2(160 + r() * 300)} ${r2(r() * 36 - 18)}" stroke="#8fb4cc" stroke-width="${r2(1.5 + r() * 2.5)}" fill="none" opacity="${r2(0.35 + r() * 0.35)}"/>`;
   }
-  // děravá střecha – kbelík a kapky
-  s += `<path d="M1480 54 q-6 60 0 120" stroke="#9fd3ff" stroke-width="4" opacity="0.6" fill="none" stroke-dasharray="10 14"/>`;
-  s += `<path d="M1440 880 L1456 960 L1520 960 L1536 880Z" fill="#8d99ae" stroke="${INKB}" stroke-width="5"/><ellipse cx="1488" cy="880" rx="48" ry="12" fill="#4f6d85" stroke="${INKB}" stroke-width="5"/><ellipse cx="1488" cy="884" rx="34" ry="7" fill="#9fd3ff" opacity="0.8"/>`;
-  s += `<ellipse cx="1488" cy="966" rx="86" ry="14" fill="#9fd3ff" opacity="0.25"/>`;
+  // děravá střecha: kapky a kbelík (vtip klubu)
+  s += `<path d="M1480 190 q-6 90 0 170" stroke="#7fc4ff" stroke-width="5" opacity="0.7" fill="none" stroke-dasharray="10 16"/>`;
+  s += `<path d="M1440 880 L1456 960 L1520 960 L1536 880Z" fill="#9aa8b8" stroke="${INKB}" stroke-width="6"/><ellipse cx="1488" cy="880" rx="48" ry="12" fill="#6d8aa3" stroke="${INKB}" stroke-width="6"/><ellipse cx="1488" cy="884" rx="34" ry="7" fill="#9fd3ff" opacity="0.9"/>`;
+  s += `<ellipse cx="1488" cy="968" rx="86" ry="14" fill="#7fc4ff" opacity="0.3"/>`;
   return s;
 }
 
@@ -335,14 +371,9 @@ function generic(c: Ctx, id: string, pal: string[]): string {
 /** Pozadí úvodu a výzvy k hlasování: tmavý led, rozostřená světla, kruh buly. Vkládá se do jiné SVG vrstvy. */
 export function titleBackdrop(w: number, h: number): string {
   const c = new Ctx();
-  const r = seeded("title");
-  let s = rc(0, 0, W, H, c.linear([[0, "#070d1d"], [0.55, "#12264a"], [1, "#4a1626"]], 0, 0, 1, 1));
-  for (const [x, col] of [[320, "#4aa8ff"], [960, "#fff1b8"], [1600, "#ff5d73"]] as const) s += c.cone(x, 0, 60, 640, 1000, col, 0.18) + c.glow(x, 30, 260, 120, col, 0.55);
-  for (let i = 0; i < 26; i++) s += `<circle cx="${r2(r() * W)}" cy="${r2(r() * H)}" r="${r2(10 + r() * 50)}" fill="#fff" opacity="${r2(0.025 + r() * 0.05)}"/>`;
-  // led s kruhem buly
-  s += rc(0, 700, W, H - 700, c.linear([[0, "#bcd2e6", 0.18], [1, "#8fb0cc", 0.05]]));
-  s += `<ellipse cx="960" cy="880" rx="640" ry="150" fill="none" stroke="#e63946" stroke-width="8" opacity="0.55"/><path d="M0 700 H${W}" stroke="#9fc4e6" stroke-width="4" opacity="0.4"/><path d="M960 700 V${H}" stroke="#e63946" stroke-width="8" opacity="0.28"/>`;
-  s += c.glow(960, 880, 760, 120, "#ffffff", 0.18);
+  // Úvod a hlasování se odehrávají v hale: jasná dřevěná hala jako u dílů, jen jemně ztmavená pod textem.
+  let s = stadium(c, []);
+  s += rc(0, 0, W, H, c.linear([[0, "#0a1020", 0.1], [0.45, "#0a1020", 0.38], [1, "#0a1020", 0.3]]));
   // „cover“ ručně (vnořené <svg> se slice u svislého formátu shazuje resvg): měřítko, vystředění a ořez.
   const k = Math.max(w / W, h / H);
   const clip = c.id("clip");

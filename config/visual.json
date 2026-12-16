@@ -26,11 +26,11 @@
     "fadeSec": 0.3
   },
   "characters": {
-    "wideHeight": 0.5,
-    "mediumHeight": 0.72,
+    "wideHeight": 0.6,
+    "mediumHeight": 0.84,
     "closeUpHeight": 1.15,
     "speakerScale": 1.06,
-    "dimOthers": 0.82,
+    "dimOthers": 0.94,
     "mergeGapSec": 0.5
   },
   "subtitles": {
@@ -55,8 +55,8 @@
       "previewWidth": 540,
       "previewHeight": 960,
       "characters": {
-        "wideHeight": 0.36,
-        "mediumHeight": 0.46,
+        "wideHeight": 0.4,
+        "mediumHeight": 0.52,
         "closeUpHeight": 0.62
       },
       "subtitles": {

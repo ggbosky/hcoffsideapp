@@ -251,7 +251,7 @@ const TINT: Record<TimeOfDay, { color: string; opacity: number } | null> = {
   morning: { color: "#ffd8a8", opacity: 0.12 },
   day: null,
   evening: { color: "#ff7b29", opacity: 0.18 },
-  night: { color: "#0b1d51", opacity: 0.45 },
+  night: { color: "#0b1d51", opacity: 0.22 },
 };
 const TIME_LABEL: Record<TimeOfDay, string> = { morning: "ráno", day: "den", evening: "večer", night: "noc" };
 
@@ -490,6 +490,29 @@ export const subtitleOpts = (config: VisualConfig, layout: FrameLayout) => ({ ..
 
 // ── úvod, výzva, tabule ─────────────────────────────────────────────────────
 
+/**
+ * Úvodní karta jako náhledovka: pod velkým nápisem stojí na ledě parta dílu (kdo mluví nejčastěji),
+ * jeden z nich vyjeveně, ostatní s úsměvem.
+ */
+export function titleLineup(input: Pick<PlanInput, "episode" | "characters">, layout: FrameLayout): CharacterOnStage[] {
+  const counts = new Map<string, number>();
+  for (const sc of input.episode.scenes) for (const sh of sc.shots) for (const l of sh.dialogue) counts.set(l.characterId, (counts.get(l.characterId) ?? 0) + 1);
+  const known = input.characters.filter((c) => counts.has(c.id));
+  const cast = known.sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0)).slice(0, 5);
+  if (!cast.length) return [];
+  // Pořadí na ledě: nejčastější mluvčí doprostřed, ostatní střídavě do stran.
+  const order: Character[] = [];
+  cast.forEach((c, i) => (i % 2 ? order.unshift(c) : order.push(c)));
+  const xs = stageSlots(layout, order.length);
+  const slot = slotWidth(layout, order.length);
+  const target = layout.aspect === "9:16" ? 0.3 : 0.52;
+  return order.map((c, i) => {
+    const fig = fitFigure(layout, { x: xs[i]!, height: target * (c.visual.heightScale ?? 1), anchor: "ground" }, slot);
+    const expression: Expression = i === Math.floor(order.length / 2) ? "surprised" : "happy";
+    return { characterId: c.id, name: c.nickname ?? c.name, position: positionOf(fig.x), x: fig.x, height: fig.height, top: fig.top, anchor: "ground", expression, emotion: null, speaking: false, opacity: 1 };
+  });
+}
+
 function introSegment(input: PlanInput, layout: FrameLayout, start: number, end: number): SegmentPlan {
   const { episode, world, config } = input;
   const narration = episode.audio!.narration.find((n) => n.kind === "intro");
@@ -503,7 +526,7 @@ function introSegment(input: PlanInput, layout: FrameLayout, start: number, end:
     endTimeSeconds: end,
     background: { kind: "title", locationId: null, label: world.series.title, timeOfDay: null, tint: null },
     camera: cameraMove("push-in", 1 + (config.camera.maxZoom - 1) / 2, config.camera.panZoom),
-    states: [{ id: "intro-01", start, end, sceneNumber: null, shotNumber: null, framing: "empty", speakerId: null, lineIndex: null, characters: [] }],
+    states: [{ id: "intro-01", start, end, sceneNumber: null, shotNumber: null, framing: "wide", speakerId: null, lineIndex: null, characters: titleLineup(input, layout) }],
     subtitles: narration ? narrationCues(input, layout, narration, "intro", end) : [],
     boards: [
       {

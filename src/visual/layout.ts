@@ -164,17 +164,17 @@ export function computeLayout(aspect: AspectRatio, config: VisualConfig): FrameL
       title: {
         centerX: 0.5,
         maxWidth: 0.94,
-        titleY: 0.3,
+        titleY: 0.17,
         titleSize: 0.1,
         titleStep: 0.11,
-        badgeY: 0.36,
+        badgeY: 0.225,
         badgeH: 0.065,
         badgeW: 0.18 / ratio,
         badgeSize: 0.038,
-        episodeY: 0.53,
+        episodeY: 0.36,
         episodeSize: 0.06,
         episodeStep: 0.065,
-        loglineY: 0.62,
+        loglineY: 0.44,
         loglineSize: 0.032,
         loglineStep: 0.045,
         loglineLines: 3,
@@ -389,9 +389,10 @@ export function subtitleBox(layout: FrameLayout, lines: string[], speaker: strin
 /** Popisek lokace (zkrácený, aby se vešel). */
 export function captionBox(layout: FrameLayout, text: string): { box: Box; text: string } {
   const c = layout.caption;
-  const max = charsFor(layout, c.maxWidth - (c.fontSize * 1.6) / layout.ratio, c.fontSize);
+  // Popisek je tučný (samolepka) → měří se tučným písmem.
+  const max = charsFor(layout, c.maxWidth - (c.fontSize * 1.6) / layout.ratio, c.fontSize, true);
   const t = trimTo(text, max);
-  const w = Math.min(c.maxWidth, textWidth(layout, t.length, c.fontSize) + (c.fontSize * 1.6) / layout.ratio);
+  const w = Math.min(c.maxWidth, textWidth(layout, t.length, c.fontSize, true) + (c.fontSize * 1.6) / layout.ratio);
   return { box: { x0: c.x, y0: c.y, x1: c.x + w, y1: c.y + c.fontSize * 1.9 }, text: t };
 }
 
@@ -416,8 +417,8 @@ export function measureCornerBoard(layout: FrameLayout, board: { title: string; 
   const lh = fs * 1.45;
   const maxChars = charsFor(layout, c.width - (fs * 2) / layout.ratio, fs);
   const rows: MeasuredCornerBoard["rows"] = [];
-  let ry = c.y + fs * 2.9;
-  let height = fs * 3.4;
+  let ry = c.y + fs * 3.15;
+  let height = fs * 3.65;
   let dropped = 0;
   for (const row of board.rows) {
     const wrapped = wrapText(row.label, row.value ? maxChars - row.value.length - 2 : maxChars).slice(0, 3);
@@ -442,6 +443,8 @@ export interface TextOp {
   bold?: boolean;
   italic?: boolean;
   fill: string;
+  /** Tlustý tmavý obrys (nadpisy ve stylu krátkých videí). */
+  outline?: boolean;
 }
 export interface RectOp {
   box: Box;
@@ -484,29 +487,29 @@ export function fullBoardOps(
     const [episodeTitle, logline] = board.rows;
     const titleLines = wrapText(board.title, charsFor(layout, t.maxWidth, t.titleSize, true)).slice(0, 2);
     const shift = (titleLines.length - 1) * t.titleStep;
-    titleLines.forEach((l, i) => text(t.centerX, t.titleY + i * t.titleStep, t.titleSize, l, { bold: true }));
+    titleLines.forEach((l, i) => text(t.centerX, t.titleY + i * t.titleStep, t.titleSize, l, { bold: true, outline: true }));
     const by = t.badgeY + shift;
     ops.rects.push({ box: { x0: t.centerX - t.badgeW / 2, x1: t.centerX + t.badgeW / 2, y0: by, y1: by + t.badgeH }, rx: t.badgeH / 2, fill: "#e63946" });
     text(t.centerX, by + t.badgeH * 0.69, t.badgeSize, board.subtitle ?? "", { bold: true });
     const ep = wrapText(episodeTitle?.label ?? "", charsFor(layout, t.maxWidth, t.episodeSize, true)).slice(0, 2);
     const epShift = shift + (ep.length - 1) * t.episodeStep;
-    ep.forEach((l, i) => text(t.centerX, t.episodeY + shift + i * t.episodeStep, t.episodeSize, l, { bold: true, fill: "#ffd166" }));
+    ep.forEach((l, i) => text(t.centerX, t.episodeY + shift + i * t.episodeStep, t.episodeSize, l, { bold: true, fill: "#ffd166", outline: true }));
     // Logline dostane tolik řádků, kolik se vejde nad titulky.
     const firstY = t.loglineY + epShift;
     const lines = Math.min(t.loglineLines, Math.floor((t.bottom - t.loglineSize * 0.25 - firstY) / t.loglineStep + 1e-9) + 1);
     wrapText(logline?.label ?? "", Math.min(64, charsFor(layout, t.maxWidth, t.loglineSize)))
       .slice(0, Math.max(0, lines))
-      .forEach((l, i) => text(t.centerX, t.loglineY + epShift + i * t.loglineStep, t.loglineSize, l, { fill: "#c9d4ea", italic: true }));
+      .forEach((l, i) => text(t.centerX, t.loglineY + epShift + i * t.loglineStep, t.loglineSize, l, { fill: "#ffffff", bold: true, outline: true }));
     return ops;
   }
 
   // Hlasování: nadpis, otázka a karty voleb.
   const v = layout.vote;
   const head = wrapText(board.title, charsFor(layout, v.maxWidth, v.headSize, true)).slice(0, 2);
-  head.forEach((l, i) => text(v.centerX, v.headY + i * v.headStep, v.headSize, l, { bold: true, fill: "#ffd166" }));
+  head.forEach((l, i) => text(v.centerX, v.headY + i * v.headStep, v.headSize, l, { bold: true, fill: "#ffd166", outline: true }));
   const shift = (head.length - 1) * v.headStep;
-  const q = wrapText(board.subtitle ?? "", Math.min(v.questionChars, charsFor(layout, v.maxWidth, v.questionSize))).slice(0, v.questionLines);
-  q.forEach((l, i) => text(v.centerX, v.questionY + shift + i * v.questionStep, v.questionSize, l));
+  const q = wrapText(board.subtitle ?? "", Math.min(v.questionChars, charsFor(layout, v.maxWidth, v.questionSize, true))).slice(0, v.questionLines);
+  q.forEach((l, i) => text(v.centerX, v.questionY + shift + i * v.questionStep, v.questionSize, l, { bold: true, outline: true }));
   const n = Math.max(1, board.rows.length);
   const cardH = Math.min(v.cardMaxH, (v.cardsBottom - v.cardsTop - v.gap * (n - 1)) / n);
   const cardX = v.centerX - v.cardW / 2;
@@ -514,7 +517,8 @@ export function fullBoardOps(
   board.rows.forEach((row, i) => {
     const y = v.cardsTop + i * (cardH + v.gap);
     const tone = colors.tone(row.tone ?? "accent");
-    ops.rects.push({ box: { x0: cardX, x1: cardX + v.cardW, y0: y, y1: y + cardH }, rx: cardH * 0.25, fill: "#0a1222", opacity: 0.88, stroke: tone });
+    // Světlá karta s tlustým tmavým obrysem (styl samolepky).
+    ops.rects.push({ box: { x0: cardX, x1: cardX + v.cardW, y0: y, y1: y + cardH }, rx: cardH * 0.25, fill: "#fffdf5", stroke: "#14111f" });
     const r = cardH * 0.32;
     const cx = cardX + (cardH * 0.6) / layout.ratio;
     ops.circles.push({ cx, cy: y + cardH / 2, r, fill: "#e63946" });
@@ -523,13 +527,13 @@ export function fullBoardOps(
     const valueW = row.value ? textWidth(layout, row.value.length, fs, true) : 0;
     const labelX = cardX + (cardH * 1.15) / layout.ratio;
     const room = cardX + v.cardW - (fs * 1.5) / layout.ratio - valueW - labelX;
-    const maxChars = Math.min(v.labelChars, charsFor(layout, room, fs));
+    const maxChars = Math.min(v.labelChars, charsFor(layout, room, fs, true));
     const label = rest.join("  ") || row.label;
     const lines = v.labelLines > 1 ? wrapText(label, maxChars).slice(0, v.labelLines) : [trimTo(label, maxChars)];
     if (v.labelLines > 1 && wrapText(label, maxChars).length > v.labelLines) lines[lines.length - 1] = trimTo(`${lines.at(-1)!} …`, maxChars);
     const lh = fs * 1.2;
     const firstY = y + cardH / 2 + fs * 0.36 - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, k) => text(labelX, firstY + k * lh, fs, l, { anchor: "start" }));
+    lines.forEach((l, k) => text(labelX, firstY + k * lh, fs, l, { anchor: "start", fill: "#14111f", bold: true }));
     if (row.value) text(cardX + v.cardW - fs / layout.ratio, y + cardH / 2 + fs * 0.36, fs, row.value, { anchor: "end", bold: true, fill: tone });
   });
   return ops;

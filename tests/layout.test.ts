@@ -54,7 +54,7 @@ describe("layout: profily a zóny", () => {
     expect(stageSlots(l, 1)).toEqual([0.5]);
     expect(stageSlots(l, 2)).toEqual([0.3, 0.7]);
     expect(stageSlots(l, 3)).toEqual([0.2, 0.5, 0.8]);
-    expect(l.stage).toMatchObject({ groundY: 0.97, bustTop: 0.08, heights: { wide: 0.5, medium: 0.72, closeUp: 1.15 } });
+    expect(l.stage).toMatchObject({ groundY: 0.97, bustTop: 0.08, heights: { wide: 0.6, medium: 0.84, closeUp: 1.15 } });
 
     const v = computeLayout("9:16", config);
     expect(v.ratio).toBeCloseTo(9 / 16);

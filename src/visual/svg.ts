@@ -85,13 +85,16 @@ export function worldLayerBody(opts: WorldLayerInput): string {
     body += `<image x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" opacity="${stage.opacity}" preserveAspectRatio="xMidYMid meet" xlink:href="${image.href}" href="${image.href}"/>`;
   }
   // Jemná vinětace
-  body += `<defs><radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#vig)"/>`;
+  body += `<defs><radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.16"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#vig)"/>`;
   return body;
 }
 
 // ── vrstva rozhraní: titulky, tabule, popisek ───────────────────────────────
 
-const TONE: Record<NonNullable<BoardRow["tone"]>, string> = { ok: "#6ee7a0", warn: "#ffb84d", muted: "#b8c4da", accent: "#ffd166" };
+/** Barvy hodnot na světlých „samolepkových“ cedulích (tmavší, aby byly čitelné na krémové). */
+const TONE: Record<NonNullable<BoardRow["tone"]>, string> = { ok: "#1f8a4c", warn: "#d9480f", muted: "#6b6255", accent: "#c2410c" };
+const INK = "#14111f";
+const PAPER = "#fffdf5";
 
 export interface UiContent {
   subtitle: SubtitleCue | null;
@@ -156,9 +159,14 @@ function captionSvg(w: number, h: number, text: string, layout: FrameLayout): st
   const { box, text: t } = captionBox(layout, text);
   const x = w * box.x0;
   const y = h * box.y0;
-  return `<g><rect x="${n(x)}" y="${n(y)}" width="${n(w * (box.x1 - box.x0))}" height="${n(h * (box.y1 - box.y0))}" rx="${n(fs * 0.95)}" fill="#05080f" opacity="0.65"/>
-    <rect x="${n(x)}" y="${n(y)}" width="${n(fs * 0.4)}" height="${n(fs * 1.9)}" rx="${n(fs * 0.2)}" fill="#e63946"/>
-    <text x="${n(x + fs * 0.9)}" y="${n(y + fs * 1.3)}" font-size="${n(fs)}" fill="#fff">${esc(t)}</text></g>`;
+  const bw = w * (box.x1 - box.x0);
+  const bh = h * (box.y1 - box.y0);
+  const sw = Math.max(2, fs * 0.14);
+  // Samolepka: stín, krémová plocha s tlustým obrysem a žlutý proužek vlevo.
+  return `<g><rect x="${n(x + sw)}" y="${n(y + sw * 1.4)}" width="${n(bw)}" height="${n(bh)}" rx="${n(fs * 0.5)}" fill="${INK}" opacity="0.35"/>
+    <rect x="${n(x)}" y="${n(y)}" width="${n(bw)}" height="${n(bh)}" rx="${n(fs * 0.5)}" fill="${PAPER}" stroke="${INK}" stroke-width="${n(sw)}"/>
+    <rect x="${n(x + sw / 2)}" y="${n(y + sw / 2)}" width="${n(fs * 0.45)}" height="${n(bh - sw)}" rx="${n(fs * 0.2)}" fill="#f4c430"/>
+    <text x="${n(x + fs * 0.9)}" y="${n(y + fs * 1.3)}" font-size="${n(fs)}" font-weight="bold" fill="${INK}">${esc(t)}</text></g>`;
 }
 
 function cornerBoardSvg(w: number, h: number, b: Board, layout: FrameLayout): string {
@@ -168,28 +176,35 @@ function cornerBoardSvg(w: number, h: number, b: Board, layout: FrameLayout): st
   const x = w * m.box.x0;
   const y = h * m.box.y0;
   const bw = w * (m.box.x1 - m.box.x0);
+  const bh = h * (m.box.y1 - m.box.y0);
+  const sw = Math.max(2, fs * 0.16);
   let rows = "";
   for (const row of m.rows) {
     const ry = h * row.y;
     row.lines.forEach((l, i) => {
-      rows += `<text x="${n(x + fs * 0.9)}" y="${n(ry + i * lh)}" font-size="${n(fs)}" fill="${row.tone === "muted" ? TONE.muted : "#fff"}">${esc(l)}</text>`;
+      rows += `<text x="${n(x + fs * 0.9)}" y="${n(ry + i * lh)}" font-size="${n(fs)}" fill="${row.tone === "muted" ? TONE.muted : INK}">${esc(l)}</text>`;
     });
     if (row.value) rows += `<text x="${n(x + bw - fs * 0.9)}" y="${n(ry)}" font-size="${n(fs)}" font-weight="bold" fill="${TONE[row.tone ?? "muted"]}" text-anchor="end">${esc(row.value)}</text>`;
   }
-  return `<g><rect x="${n(x)}" y="${n(y)}" width="${n(bw)}" height="${n(h * (m.box.y1 - m.box.y0))}" rx="${n(fs * 0.6)}" fill="#0a1222" opacity="0.86" stroke="#ffd166" stroke-opacity="0.5" stroke-width="2"/>
-    <text x="${n(x + fs * 0.9)}" y="${n(y + fs * 1.6)}" font-size="${n(fs * 1.05)}" font-weight="bold" fill="#ffd166">${esc(m.title)}</text>${rows}</g>`;
+  // Hlavička jako modrý pruh mantinelu, tělo krémové s tlustým obrysem.
+  const headH = fs * 2.15;
+  return `<g><rect x="${n(x + sw)}" y="${n(y + sw * 1.4)}" width="${n(bw)}" height="${n(bh)}" rx="${n(fs * 0.6)}" fill="${INK}" opacity="0.35"/>
+    <rect x="${n(x)}" y="${n(y)}" width="${n(bw)}" height="${n(bh)}" rx="${n(fs * 0.6)}" fill="${PAPER}"/>
+    <path d="M${n(x)},${n(y + headH)} V${n(y + fs * 0.6)} Q${n(x)},${n(y)} ${n(x + fs * 0.6)},${n(y)} H${n(x + bw - fs * 0.6)} Q${n(x + bw)},${n(y)} ${n(x + bw)},${n(y + fs * 0.6)} V${n(y + headH)} Z" fill="#2f6fbf"/>
+    <rect x="${n(x)}" y="${n(y)}" width="${n(bw)}" height="${n(bh)}" rx="${n(fs * 0.6)}" fill="none" stroke="${INK}" stroke-width="${n(sw)}"/>
+    <text x="${n(x + fs * 0.9)}" y="${n(y + fs * 1.6)}" font-size="${n(fs * 1.05)}" font-weight="bold" fill="#fff">${esc(m.title)}</text>${rows}</g>`;
 }
 
 /** Vykreslí prvky celoobrazovkové tabule spočítané v layout.ts. */
 function opsSvg(w: number, h: number, ops: DrawOps): string {
   let out = "";
   for (const r of ops.rects) {
-    out += `<rect x="${n(w * r.box.x0)}" y="${n(h * r.box.y0)}" width="${n(w * (r.box.x1 - r.box.x0))}" height="${n(h * (r.box.y1 - r.box.y0))}" rx="${n(h * r.rx)}" fill="${r.fill}"${r.opacity !== undefined ? ` opacity="${r.opacity}"` : ""}${r.stroke ? ` stroke="${r.stroke}" stroke-width="3"` : ""}/>`;
+    out += `<rect x="${n(w * r.box.x0)}" y="${n(h * r.box.y0)}" width="${n(w * (r.box.x1 - r.box.x0))}" height="${n(h * (r.box.y1 - r.box.y0))}" rx="${n(h * r.rx)}" fill="${r.fill}"${r.opacity !== undefined ? ` opacity="${r.opacity}"` : ""}${r.stroke ? ` stroke="${r.stroke}" stroke-width="${n(Math.max(3, h * 0.006))}"` : ""}/>`;
   }
   for (const c of ops.circles) out += `<circle cx="${n(w * c.cx)}" cy="${n(h * c.cy)}" r="${n(h * c.r)}" fill="${c.fill}"/>`;
   for (const t of ops.texts) {
     if (!t.text) continue;
-    out += `<text x="${n(w * t.x)}" y="${n(h * t.y)}" font-size="${n(h * t.size)}"${t.bold ? ` font-weight="bold"` : ""}${t.italic ? ` font-style="italic"` : ""} fill="${t.fill}" text-anchor="${t.anchor}">${esc(t.text)}</text>`;
+    out += `<text x="${n(w * t.x)}" y="${n(h * t.y)}" font-size="${n(h * t.size)}"${t.bold ? ` font-weight="bold"` : ""}${t.italic ? ` font-style="italic"` : ""} fill="${t.fill}" text-anchor="${t.anchor}"${t.outline ? ` stroke="#14111f" stroke-width="${n(h * t.size * 0.2)}" stroke-linejoin="round" paint-order="stroke"` : ""}>${esc(t.text)}</text>`;
   }
   return `<g>${out}</g>`;
 }

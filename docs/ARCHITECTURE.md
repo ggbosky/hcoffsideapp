@@ -100,6 +100,15 @@ POST /api/episodes/:id/video {preview?, seconds?, from?} | cli video [--preview]
             plný render → production.status = produced; náhled stav dílu nemění
 ```
 
+**Výtvarný styl (krok 14).** Vestavěná kresba míří na vesnický kreslený seriál: zimák je světlá dřevěná
+oblouková hala s okny do zasněžené vesnice (kostel, chalupy), visícími lampami, bílými mantinely s modrým
+a žlutým pruhem a světle modrým poškrábaným ledem (`art/backgrounds.ts › stadium`, `villageWindow`).
+Úvodní karta je jako náhledovka: velký nápis s tlustým tmavým obrysem (`TextOp.outline` → `paint-order="stroke"`)
+a pod ním parta dílu na ledě (`plan.ts › titleLineup` – až 5 nejčastějších mluvčích, uprostřed ten s nejvíc
+replikami s vyjeveným výrazem). Cedule v rozích, popisek místa a karty hlasování jsou světlé „samolepky“
+(krémová plocha, tlustý obrys, tmavý text, hlavička v barvě mantinelu); postavy jsou v celku i polocelku větší
+(`config/visual.json › characters`) a noc tónuje obraz jen lehce, aby zůstal veselý.
+
 **Časování:** osa se dělí na snímky globálně, `frame = round(t × fps)`; segment má `round(end×fps) − round(start×fps)`
 snímků, takže se zaokrouhlení nesčítá a každý střih sedí na ±½ snímku od `startTimeSeconds` scény. Zvuk se
 skládá zvlášť a přesně podle osy studia.

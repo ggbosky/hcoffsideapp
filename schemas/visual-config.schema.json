@@ -276,8 +276,8 @@
           "previewWidth": 540,
           "previewHeight": 960,
           "characters": {
-            "wideHeight": 0.36,
-            "mediumHeight": 0.46,
+            "wideHeight": 0.4,
+            "mediumHeight": 0.52,
             "closeUpHeight": 0.62
           },
           "subtitles": {

@@ -13,6 +13,9 @@ import { TemplateScriptGenerator, type ScriptGenerator } from "../src/script-gen
 export const SEED_DIR = path.resolve("data/seed");
 export const T0 = Date.parse("2026-12-10T12:00:00.000Z");
 
+/** Dočasné adresáře testů v tomto souboru – po jeho doběhnutí je smaže tests/setup.ts. */
+export const tempDirs = new Set<string>();
+
 /** Testovací instance nad dočasným adresářem, s ovladatelnými hodinami a offline generátorem. */
 export async function createTestApp(
   opts: {
@@ -25,6 +28,7 @@ export async function createTestApp(
   } = {},
 ) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "hc-offside-test-"));
+  tempDirs.add(dir);
   const clock = { now: T0 };
   const base = loadConfig({ IMAGE_PROVIDER: "local" });
   const config: AppConfig = {

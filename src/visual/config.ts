@@ -47,7 +47,7 @@ const DEFAULT_PROFILES = {
     height: 1920,
     previewWidth: 540,
     previewHeight: 960,
-    characters: { wideHeight: 0.36, mediumHeight: 0.46, closeUpHeight: 0.62 },
+    characters: { wideHeight: 0.4, mediumHeight: 0.52, closeUpHeight: 0.62 },
     subtitles: { maxCharsPerLine: 26, fontSize: 0.028 },
   },
 };
