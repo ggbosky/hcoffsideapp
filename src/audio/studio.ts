@@ -328,7 +328,7 @@ function collectJobs(input: StudioInput, voices: VoiceRegistry, audioDir: string
     key,
     file: path.join(audioDir, "narration", `${key}.wav`),
     speaker: voices.narrator,
-    request: { text, voice: voices.narrator.voice, speakerId: voices.narrator.speakerId, emotion: "vypravěč", delivery: voices.narrator.voice.deliveryNotes },
+    request: { key, text, voice: voices.narrator.voice, speakerId: voices.narrator.speakerId, emotion: "vypravěč", delivery: voices.narrator.voice.deliveryNotes },
   });
 
   const narration = narrationTexts(episode, world, config);
@@ -349,6 +349,7 @@ function collectJobs(input: StudioInput, voices: VoiceRegistry, audioDir: string
           file: path.join(audioDir, "lines", `s${pad(scene.sceneNumber)}-sh${pad(shot.shotNumber)}-l${pad(lineIndex + 1)}-${line.characterId}.wav`),
           speaker,
           request: {
+            key: lineKey(scene.sceneNumber, shot.shotNumber, lineIndex),
             text,
             voice: speaker.voice,
             speakerId: speaker.speakerId,
@@ -373,6 +374,35 @@ function cacheFileFor(r: TTSRequest, provider: TTSProvider, outputRoot: string):
     .digest("hex")
     .slice(0, 32);
   return path.join(outputRoot, ".tts-cache", `${hash}.wav`);
+}
+
+/** Jedna věta k namluvení v pořadí scénáře – podklad pro Word scénář a střih vlastní nahrávky. */
+export interface SpeechUnit {
+  key: string;
+  kind: "intro" | "outro" | "line";
+  sceneNumber: number | null;
+  speakerId: string;
+  speakerName: string;
+  text: string;
+  emotion: string;
+  delivery: string;
+}
+
+export function speechUnits(input: Pick<StudioInput, "episode" | "characters" | "world" | "config">): SpeechUnit[] {
+  const voices = new VoiceRegistry(input.characters, input.world);
+  const jobs = collectJobs({ ...input, provider: null as never, outputRoot: "", now: "" }, voices, "", []);
+  return jobs.map((j) => {
+    return {
+      key: j.key,
+      kind: j.key === "intro" ? "intro" : j.key === "outro" ? "outro" : "line",
+      sceneNumber: j.key === "intro" || j.key === "outro" ? null : Number(j.key.split("-")[0]),
+      speakerId: j.speaker.speakerId,
+      speakerName: j.speaker.speakerName,
+      text: j.request.text,
+      emotion: j.request.emotion,
+      delivery: j.request.delivery,
+    };
+  });
 }
 
 export interface SpeechEstimate {
@@ -409,7 +439,8 @@ async function synthesizeClip(job: Job, provider: TTSProvider, config: AudioConf
 
   let audio: Buffer;
   let cached = false;
-  if (config.tts.cache && existsSync(cacheFile)) {
+  const useCache = config.tts.cache && !provider.noCache;
+  if (useCache && existsSync(cacheFile)) {
     audio = await readFile(cacheFile);
     cached = true;
   } else {
@@ -419,7 +450,7 @@ async function synthesizeClip(job: Job, provider: TTSProvider, config: AudioConf
       if (err instanceof TTSError) throw err;
       throw new TTSError(`TTS selhalo pro „${r.speakerId}“: ${(err as Error).message}`, false, err);
     }
-    if (config.tts.cache) {
+    if (useCache) {
       await mkdir(path.dirname(cacheFile), { recursive: true });
       await writeFile(cacheFile, audio);
     }

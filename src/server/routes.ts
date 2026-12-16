@@ -49,6 +49,9 @@ const header = (h: RequestContext["headers"], name: string) => {
   const v = h?.[name];
   return Array.isArray(v) ? v[0] : v;
 };
+const RecordingQuerySchema = z.object({ minPause: z.coerce.number().min(0.15).max(3).optional() });
+/** Odpověď po nahrání nahrávky: zpráva o rozstřihání a souhrn audia (ne celý scénář). */
+const recordingResult = (r: { report: unknown; timeline: unknown; audio: unknown }) => ({ report: r.report, timeline: r.timeline, audio: r.audio });
 const SimulateBodySchema = z.object({ count: z.coerce.number().int().min(1).max(200).default(10) });
 const SnapshotBodySchema = z.object({ note: z.string().max(500).optional() });
 
@@ -136,6 +139,23 @@ export function buildRouter(app: SeriesApp): Router {
     })
     .post("/api/episodes/generate", ({ body }) => app.closeRoundAndGenerate({ ...GenerateBodySchema.parse(body ?? {}), trigger: UI }))
     .post("/api/episodes/:id/audio", ({ params }) => app.generateEpisodeAudio(params.id!, { trigger: UI }))
+    // Vlastní namluvení: Word scénář → nahrávka (MP3/WAV/M4A) → rozstřihání → audio dílu
+    .get("/api/episodes/:id/voiceover.docx", async ({ params }) => {
+      const { fileName, data } = await app.voiceoverDocx(params.id!);
+      return raw("application/vnd.openxmlformats-officedocument.wordprocessingml.document", data, {
+        "content-disposition": `attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      });
+    })
+    .get("/api/episodes/:id/recording", ({ params }) => app.recordingStatus(params.id!))
+    .post("/api/episodes/:id/recording", async ({ params, query, body }) => {
+      if (!Buffer.isBuffer(body)) throw new AppError("Pošli soubor s nahrávkou jako tělo požadavku (Content-Type: application/octet-stream).", 400, "recording_missing");
+      const minPause = RecordingQuerySchema.parse({ minPause: query.get("minPause") ?? undefined }).minPause;
+      return app.uploadRecording(params.id!, body, query.get("filename") ?? "nahravka.mp3", { minPauseSec: minPause, trigger: UI }).then(recordingResult);
+    })
+    .post("/api/episodes/:id/recording/realign", ({ params, query }) => {
+      const minPause = RecordingQuerySchema.parse({ minPause: query.get("minPause") ?? undefined }).minPause ?? 0.45;
+      return app.realignRecording(params.id!, { minPauseSec: minPause, trigger: UI }).then(recordingResult);
+    })
     .get("/api/episodes/:id/audio-manifest", async ({ params }) => {
       const ep = await app.getEpisode(params.id!);
       if (!ep.audio) throw new AppError(`Díl ${ep.id} zatím nemá audio.`, 404, "audio_missing");

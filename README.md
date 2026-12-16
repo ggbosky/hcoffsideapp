@@ -664,6 +664,27 @@ npm run cli -- distribution show ep-003:youtube:full_episode               # tex
   emoji odrážek a bez vět typu „Souhlasíte?“. Kontrola kvality (`copy.tells`) varuje před strojovými frázemi
   (dlouhá pomlčka, „nejde o X, ale o Y“, „nenechte si ujít“…).
 
+### Vlastní hlas: Word scénář → nahrávka → hotový díl (krok 13)
+
+Díl můžeš namluvit sám a nepotřebuješ žádnou TTS službu ani klíč:
+
+1. V dashboardu otevři díl → **Zvuk → 🎤 Namluvím sám → Stáhnout Word scénář**. Soubor `.docx` obsahuje úvod, scény, repliky
+   s jmény postav (barevně), pokyny k projevu v závorkách, závěrečnou výzvu, návod k nahrávání a odhad délky hotového dílu.
+2. Přečti ho do mikrofonu **jako jednu nahrávku** (telefon, Audacity…) a mezi větami udělej pauzu zhruba 1,5 s, mezi scénami 3,5 s.
+3. **Nahrát nahrávku** (MP3, WAV, M4A, OGG…). Aplikace ji převede (FFmpeg), najde pauzy a rozstřihá ji na repliky
+   (`src/audio/alignment.ts`: hranice se vybírají tak, aby délka každého kusu seděla k délce věty a řez padl do pauzy;
+   chybí-li pauza, řez se odhadne podle délky textu a hlásí se jako „odhadnutý střih“). Kusy projdou stejnou výrobou
+   jako syntetický hlas: časová osa, hudba, efekty, mix a video. Hlas se v manifestu vede jako `recorded`.
+4. **Minimálně 8 minut:** nahrávka bývá kratší než syntetický hlas. Když by díl vyšel pod minimum, aplikace jen tolik, kolik je
+   třeba, prodlouží pauzy mezi větami (nejvýš na 1,2 s), potom dohrání záběrů (nejvýš 1,6 s). Nestačí-li ani to, řekne přesně,
+   kolik chybí, a že máš číst pomaleji. Odhad dostaneš už ve Wordu, před nahráváním.
+5. Špatně rozstřižené místo: u karty je seznam vět ke kontrole a políčko **Nejkratší pauza** – změníš ho a klikneš **Přestřihnout**
+   (bez nového nahrávání). Změní-li se scénář, aplikace to pozná a požádá o novou nahrávku.
+
+Soubory: `OUTPUT_DIR/episodes/<id>/recording/` (`original.*`, `recording.wav`, `clips/*.wav`, `recording.json`). API:
+`GET /api/episodes/:id/voiceover.docx`, `GET|POST /api/episodes/:id/recording`, `POST /api/episodes/:id/recording/realign`.
+Nahrávka je bez poplatků, nejde přes rozpočet a v ukázce na GitHub Pages ji nahrát nejde (stáhnout Word ano).
+
 ## Proměnné prostředí (přehled)
 
 Úplný a okomentovaný seznam je v [`.env.example`](.env.example) – zkopíruj ho do `.env`. Žádná proměnná není
@@ -841,6 +862,9 @@ Všechny váhy a limity jsou v [`config/economy.json`](config/economy.json):
 | GET | `/api/episodes`, `/api/episodes/:id` | Díly (JSON) |
 | GET | `/api/episodes/:id/markdown` | Scénář jako Markdown |
 | POST | `/api/episodes/:id/audio` | Zvukové studio: namluví díl, změří stopáž, zapíše časovou osu |
+| GET | `/api/episodes/:id/voiceover.docx` | Word scénář k namluvení (vlastní hlas) |
+| GET / POST | `/api/episodes/:id/recording` | Stav nahrávky / nahrání (tělo = soubor, `?filename=&minPause=`): rozstřihá a sestaví audio |
+| POST | `/api/episodes/:id/recording/realign` | Přestřihne uloženou nahrávku s jinou nejkratší pauzou (`?minPause=`) |
 | GET | `/api/episodes/:id/audio-manifest` | `audio-manifest.json` dílu |
 | GET | `/api/episodes/:id/visual-plan` | Vizuální plán dílu (segmenty, postavy, kamera, tabule, titulky; `?format=9:16` varianta) |
 | POST | `/api/episodes/:id/video` | Vizuály + render `{preview?: boolean, seconds?, from?, format?: "16:9"\|"9:16"}` → `episode.mp4` / `preview.mp4` (druhý poměr = varianta `episode-9x16.mp4`) |

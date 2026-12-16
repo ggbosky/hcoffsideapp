@@ -287,7 +287,7 @@ function renderStudio() {
           <span class="badge">⏱ ${audio ? tc(audio.totalDurationSeconds) : `~${tc(ep.estimatedDurationSec)}`}</span>
           <span class="badge">${PRODUCTION[ep.production.status] ?? esc(ep.production.status)}</span>
           ${ep.pacing ? `<span class="badge pacing-${ep.pacing.status}">${QUALITY_ICON[ep.pacing.status]} tempo ${ep.pacing.score}/100</span>` : ""}
-          ${audio ? `<span class="badge">${audio.silent ? "🔇 bez hlasů" : `🎙 ${esc(audio.provider)}`}${audio.mixPath ? " + 🎵 hudba a efekty" : ""}</span>` : ""}
+          ${audio ? `<span class="badge">${audio.silent ? "🔇 bez hlasů" : audio.provider === "recorded" ? "🎤 tvůj hlas" : `🎙 ${esc(audio.provider)}`}${audio.mixPath ? " + 🎵 hudba a efekty" : ""}</span>` : ""}
         </div>
         ${ep.video?.full ? `<video class="studio-video" controls preload="none" src="${media(ep.video.full.path)}"></video>` : ""}
         ${!ep.video?.full && (audio?.mixPath || audio?.fullMixPath) ? `<p class="small muted">🎧 Finální zvuk dílu:</p><audio controls preload="none" src="${media(audio.mixPath ?? audio.fullMixPath)}"></audio>` : ""}
@@ -848,7 +848,50 @@ async function renderEpisode() {
     };
   $("#btn-video-preview").onclick = () => renderVideo(true);
   $("#btn-video").onclick = () => renderVideo(false);
+  $("#btn-docx").onclick = async () => {
+    try {
+      const res = await fetch(`/api/episodes/${ep.id}/voiceover.docx`);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message ?? `HTTP ${res.status}`);
+      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `${ep.id}-scenar-k-namluveni.docx`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = Object.assign(document.createElement("a"), { href: url, download: name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast(`📄 Word scénář stažen (${name}). Přečti ho a nahrávku sem nahraj.`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+  const recFile = $("#rec-file");
+  if (recFile) {
+    $("#btn-rec").onclick = () => recFile.click();
+    recFile.onchange = () => {
+      const file = recFile.files?.[0];
+      if (!file) return;
+      if (ep.audio && !confirm("Nahrávka nahradí stávající audio dílu (a zahodí video, vyrenderuje se znovu). Pokračovat?")) {
+        recFile.value = "";
+        return;
+      }
+      toast(`⏫ Nahrávám ${file.name} (${(file.size / 1e6).toFixed(1)} MB), stříhám podle scénáře a míchám hudbu – chvíli to potrvá…`);
+      action(
+        async () => {
+          const res = await fetch(`/api/episodes/${ep.id}/recording?${new URLSearchParams({ filename: file.name })}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error?.message ?? `HTTP ${res.status}`);
+          return data;
+        },
+        recordingToast,
+      );
+    };
+  }
+  const realign = $("#btn-rec-realign");
+  if (realign)
+    realign.onclick = () =>
+      action(() => api(`/api/episodes/${ep.id}/recording/realign?minPause=${encodeURIComponent($("#rec-pause").value || "0.45")}`, { method: "POST" }), recordingToast);
   $("#btn-audio").onclick = () => {
+    if (ep.audio?.provider === "recorded" && !confirm("Audio je teď z tvé nahrávky. Přegenerováním ho nahradí syntetický hlas. Pokračovat?")) return;
     toast(state.tts.silent ? "🎵 Generuji hudbu, efekty a časovou osu (repliky zatím bez hlasů)…" : "🎙 Namlouvám repliky, míchám hudbu a efekty – může to chvíli trvat…");
     action(
       () => api(`/api/episodes/${ep.id}/audio`, { method: "POST" }),
@@ -887,14 +930,54 @@ function renderGatePanel(ep) {
   </details>`;
 }
 
+const recordingToast = (r) =>
+  `🎤 Nahrávka rozstřihána: ${r.report.units} vět, audio dílu ${tc(r.audio?.totalDurationSeconds)}${r.report.forcedCuts ? ` · ⚠ ${r.report.forcedCuts} střihů odhadnuto (chybí pauzy)` : " · všechny střihy v pauzách"}${r.timeline?.shortBySec > 0 ? ` · ⚠ do minima chybí ${tc(r.timeline.shortBySec)}` : r.timeline?.padded ? " · pauzy prodlouženy do 8 min" : ""}.`;
+
 /** Zvukové studio: stopáž vs. cíl, stav stop, přehrávače. */
+/** Vlastní namluvení: Word scénář → nahrávka → rozstřihání. */
+async function voiceoverCard(ep) {
+  const demo = isDemo();
+  const rec = demo ? null : await api(`/api/episodes/${ep.id}/recording`).catch(() => null);
+  const meta = rec?.meta;
+  const r = meta?.report;
+  const unitLabel = (i) => {
+    const u = meta.units[i];
+    return `${i + 1}. ${u.text.length > 46 ? `${u.text.slice(0, 46)}…` : u.text}`;
+  };
+  const odd = r ? r.perUnit.map((u, i) => ({ u, i })).filter(({ u }) => u.cutBefore === "forced" || u.durationSec / u.expectedSec < 0.55 || u.durationSec / u.expectedSec > 1.8) : [];
+  const status = meta
+    ? `<p class="small"><b>✅ Nahráno:</b> ${esc(meta.filename)} · ${tc(r.recordingSec)} nahrávky · ${r.units} vět · pauz ${r.pausesFound} z ${r.pausesNeeded} potřebných${r.forcedCuts ? ` · <span class="warning">⚠ ${r.forcedCuts} odhadnutých střihů</span>` : " · všechny střihy v pauzách"}</p>
+      ${
+        meta.timeline?.shortBySec > 0
+          ? `<p class="warning small">⚠ Díl má jen ${tc(meta.timeline.totalSec)} – do minima ${tc(meta.timeline.minSec)} chybí ${tc(meta.timeline.shortBySec)}, i když aplikace pauzy prodloužila na maximum. Přečti scénář pomaleji a výrazněji a nahraj znovu.</p>`
+          : meta.timeline?.padded
+            ? `<p class="small muted">⏱ Nahrávka by sama dala jen ${tc(meta.timeline.baseSec)}, proto aplikace prodloužila pauzy mezi větami na ${meta.timeline.pauseBetweenLinesSec.toFixed(2)} s – díl má ${tc(meta.timeline.totalSec)} (minimum ${tc(meta.timeline.minSec)}).</p>`
+            : ""
+      }
+      ${rec.stale ? `<p class="warning small">⚠ ${esc(rec.stale)} Nahraj nahrávku znovu (stáhni nový Word).</p>` : ""}
+      ${r.warnings.map((w) => `<p class="warning small">⚠ ${esc(w)}</p>`).join("")}
+      ${odd.length ? `<details class="plan" open><summary>Věty ke kontrole (${odd.length})</summary><ul class="small">${odd.map(({ u, i }) => `<li>${esc(unitLabel(i))} – ${u.durationSec.toFixed(1)} s (čekáno ${u.expectedSec.toFixed(1)} s)${u.cutBefore === "forced" ? " · střih odhadnut" : ""}</li>`).join("")}</ul></details>` : ""}
+      <div class="row small"><span class="muted">Nejkratší pauza mezi větami</span> <input type="number" id="rec-pause" min="0.2" max="2" step="0.05" value="${meta.minPauseSec}" style="width:5rem"> <span class="muted">s</span>
+        <button class="small ghost" id="btn-rec-realign" title="Znovu rozstřihne uloženou nahrávku s jinou citlivostí na pauzy – bez nového nahrávání">✂ Přestřihnout</button></div>`
+    : "";
+  return `<section class="card voiceover" style="margin-bottom:.8rem">
+    <div class="audio-head"><h4>🎤 Namluvím sám</h4>${meta ? '<span class="badge">nahrávka nahrána</span>' : ""}</div>
+    <p class="small muted">① Stáhni Word se scénářem a přečti ho do mikrofonu – klidně jednou nahrávkou, mezi větami udělej pauzu ~1,5 s (mezi scénami ~3,5 s). ② Nahraj soubor (MP3, WAV, M4A…): aplikace ho podle pauz rozstřihá na repliky, doplní hudbu a efekty a srovná s obrazem. Díl má mít aspoň 8 minut – odhad je přímo ve Wordu.</p>
+    <div class="row"><button class="small" id="btn-docx">📄 Stáhnout Word scénář</button>
+      ${demo ? '<span class="muted small">Nahrání nahrávky funguje v PC verzi.</span>' : `<button class="small gold" id="btn-rec" ${rec && !rec.ffmpeg ? "disabled title=\"Chybí FFmpeg – spusť npm install\"" : ""}>🎙 ${meta ? "Nahrát jinou nahrávku" : "Nahrát nahrávku"}</button><input type="file" id="rec-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden>`}</div>
+    ${rec && !rec.ffmpeg ? '<p class="warning small">⚠ Pro převod nahrávky je potřeba FFmpeg (spusť <code>npm install</code>).</p>' : ""}
+    ${status}
+  </section>`;
+}
+
 async function renderAudioPanel(ep) {
-  const provider = state.tts.silent ? "🔇 bez hlasů (tiché repliky)" : state.tts.provider === "piper" ? "🎙 offline české hlasy (Piper)" : esc(state.tts.provider);
+  const provider = ep.audio?.provider === "recorded" ? "🎤 tvůj hlas (nahrávka)" : state.tts.silent ? "🔇 bez hlasů (tiché repliky)" : state.tts.provider === "piper" ? "🎙 offline české hlasy (Piper)" : esc(state.tts.provider);
   const head = `<div class="audio-head"><h4>🎙 Zvukové studio</h4><span class="badge">${provider}</span>
     <button class="small" id="btn-audio">🎙 ${ep.audio ? "Přegenerovat audio" : "Vygenerovat audio pro epizodu"}</button></div>`;
   const failed = ep.production.steps.find((s) => s.stage === "audio" && s.status === "failed");
   const failNote = failed ? `<p class="warning">⚠ Poslední pokus selhal: ${esc(failed.note)}</p>` : "";
-  if (!ep.audio) return `<div class="audio-panel">${head}${failNote}<p class="muted">Audio zatím nevzniklo – repliky, stopáž ani časová osa.</p></div>`;
+  const own = await voiceoverCard(ep);
+  if (!ep.audio) return `${own}<div class="audio-panel">${head}${failNote}<p class="muted">Audio zatím nevzniklo – repliky, stopáž ani časová osa.</p></div>`;
 
   const a = ep.audio;
   const manifest = await api(`/api/episodes/${ep.id}/audio-manifest`).catch(() => null);
@@ -908,7 +991,7 @@ async function renderAudioPanel(ep) {
     ["🎵 Hudba", t ? `${t.music.length} úseků (znělka, podkres, napětí), ztlumení pod řečí ${manifest.ducking.gainDb} dB` : "–", Boolean(t?.music.some((x) => x.audioFilePath))],
     ["🎚 Finální mix", a.mixPath ? "hlasy + hudba + efekty → použije ho video" : "–", Boolean(a.mixPath)],
   ];
-  return `<div class="audio-panel">${head}${failNote}
+  return `${own}<div class="audio-panel">${head}${failNote}
     <div class="audio-duration">
       <div><b>${tc(a.totalDurationSeconds)}</b> <span class="muted">/ cíl ${tc(a.targetDurationSeconds)} · ${pct} %</span></div>
       <div class="meter"><div style="width:${pct}%"></div></div>

@@ -1,6 +1,6 @@
 import { episodeFormat, type EpisodeScript, type ProductionStep } from "../domain";
 import { targetSecForFormat } from "../production-config";
-import { renderEpisodeAudio, formatTime, type TTSProvider } from "../audio";
+import { renderEpisodeAudio, formatTime, type AudioConfig, type TTSProvider } from "../audio";
 import { notFound } from "../shared/errors";
 import { nowIso, type ServiceContext } from "../shared/context";
 import { pacingSummary } from "../pacing";
@@ -13,6 +13,8 @@ export interface GenerateAudioOptions {
    * namlouvání trvá dlouho a nesmí blokovat hlasování.
    */
   runExclusive?: <T>(fn: () => Promise<T>) => Promise<T>;
+  /** Jiné nastavení zvuku než z configu (vlastní nahrávka: prodloužené pauzy do minimální délky). */
+  audioConfig?: AudioConfig;
 }
 
 /**
@@ -42,7 +44,7 @@ export async function generateEpisodeAudio(
       characters,
       world,
       provider: tts,
-      config: ctx.config.audio,
+      config: opts.audioConfig ?? ctx.config.audio,
       outputRoot: ctx.config.outputDir,
       now: nowIso(ctx),
       targetSec: targetSecForFormat(ctx.config.production, world, episodeFormat(episode)),

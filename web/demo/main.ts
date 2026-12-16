@@ -104,7 +104,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const body = method === "POST" && typeof init?.body === "string" && init.body ? JSON.parse(init.body) : {};
     const result = await match.handler({ params: match.params, query: url.searchParams, body: method === "POST" ? body : undefined });
     await flush();
-    if (result instanceof http.RawResponse) return new Response(result.text, { headers: { "content-type": result.contentType } });
+    if (result instanceof http.RawResponse) return new Response(result.text as BodyInit, { headers: { "content-type": result.contentType, ...result.headers } });
     return json(200, result);
   } catch (err) {
     await flush();

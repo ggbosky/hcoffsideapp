@@ -1,4 +1,27 @@
-import { createTTSProvider, estimateEpisodeSpeech, installPiper, MockTTSProvider, piperStatus, type PiperStatus, type TTSProvider } from "./audio";
+import {
+  AlignmentError,
+  buildVoiceoverDocx,
+  createTTSProvider,
+  estimateEpisodeSpeech,
+  importRecording,
+  installPiper,
+  MAX_RECORDING_BYTES,
+  MockTTSProvider,
+  piperStatus,
+  planRecordedTimeline,
+  readRecordingMeta,
+  realignRecording,
+  RecordedProvider,
+  scriptMismatch,
+  speechUnits,
+  voiceoverFileName,
+  writeRecordingMeta,
+  type AudioConfig,
+  type PiperStatus,
+  type RecordingMeta,
+  type TTSProvider,
+} from "./audio";
+import { findFfmpeg } from "./renderer/ffmpeg";
 import { AudioManifestSchema } from "./audio/manifest";
 import { actualImages, actualLlm, actualTts, BudgetKeeper, estimateImages, estimateLlm, estimateTts, type BudgetDecision, type BudgetStatus } from "./budget";
 import { claimDirectory } from "./environment";
@@ -488,7 +511,7 @@ export class SeriesApp {
    * „Vygenerovat audio pro epizodu“. Namlouvání běží mimo zámek (trvá dlouho),
    * uložení výsledku pod zámkem.
    */
-  async generateEpisodeAudio(episodeId: string, opts: { onProgress?: (done: number, total: number) => void } & Trigger = {}) {
+  async generateEpisodeAudio(episodeId: string, opts: { onProgress?: (done: number, total: number) => void; provider?: TTSProvider; audioConfig?: AudioConfig } & Trigger = {}) {
     if (this.audioJobs.has(episodeId)) throw conflict(`Audio pro ${episodeId} se už generuje.`, "audio_in_progress");
     this.audioJobs.add(episodeId);
     try {
@@ -498,11 +521,11 @@ export class SeriesApp {
         "audio",
         opts.trigger,
         async () => {
-          // Krok 7: rozpočet a limity rozsahu dílu před placeným namlouváním.
-          const { provider, note } = await this.ttsForBudget(episodeId);
+          // Krok 7: rozpočet a limity rozsahu dílu před placeným namlouváním (vlastní nahrávka nic nestojí).
+          const { provider, note } = opts.provider ? { provider: opts.provider, note: null } : await this.ttsForBudget(episodeId);
           budgetNote = note;
-          const ep = await generateEpisodeAudio(this.ctx, provider, episodeId, { onProgress: opts.onProgress, runExclusive: (fn) => this.lock.run(fn) });
-          if (!provider.silent) await this.recordTtsSpend(ep);
+          const ep = await generateEpisodeAudio(this.ctx, provider, episodeId, { onProgress: opts.onProgress, runExclusive: (fn) => this.lock.run(fn), audioConfig: opts.audioConfig });
+          if (!provider.silent && !opts.provider) await this.recordTtsSpend(ep);
           return ep;
         },
         (ep) => `${ep.audio?.lines ?? 0} replik, ${formatTime(ep.audio?.totalDurationSeconds ?? 0)} (${ep.audio?.provider ?? "?"})${budgetNote ? ` – ${budgetNote}` : ""}`,
@@ -511,6 +534,83 @@ export class SeriesApp {
       this.audioJobs.delete(episodeId);
     }
   }
+  // ── Vlastní namluvení: Word scénář → nahrávka → rozstřihání → audio ─────────────────────
+
+  private episodeDir(episodeId: string): string {
+    return path.join(this.config.outputDir, "episodes", episodeId);
+  }
+
+  private async speechUnitsFor(episodeId: string) {
+    const [episode, characters, world] = await Promise.all([this.getEpisode(episodeId), this.ctx.repo.getCharacters(), this.ctx.repo.getWorld()]);
+    return { episode, characters, world, units: speechUnits({ episode, characters, world, config: this.config.audio }) };
+  }
+
+  /** Word (.docx) se scénářem k namluvení. */
+  async voiceoverDocx(episodeId: string): Promise<{ fileName: string; data: Buffer }> {
+    const { episode, characters, world } = await this.speechUnitsFor(episodeId);
+    const minSeconds = episode.format === "daily_short" ? 0 : 480;
+    return { fileName: voiceoverFileName(episode), data: buildVoiceoverDocx({ episode, characters, world, config: this.config.audio, minSeconds }) };
+  }
+
+  async recordingStatus(episodeId: string): Promise<{ exists: boolean; meta: RecordingMeta | null; stale: string | null; ffmpeg: boolean; maxBytes: number }> {
+    const { units } = await this.speechUnitsFor(episodeId);
+    const meta = await readRecordingMeta(this.episodeDir(episodeId));
+    return {
+      exists: Boolean(meta),
+      meta,
+      stale: meta ? scriptMismatch(meta, units) : null,
+      ffmpeg: Boolean(await findFfmpeg(this.config.render.ffmpegPath)),
+      maxBytes: MAX_RECORDING_BYTES,
+    };
+  }
+
+  /**
+   * Nahrání vlastní nahrávky: uloží ji, rozstřihá podle scénáře a z klipů postaví audio dílu
+   * (hudba, efekty a časová osa stejně jako u hlasu z TTS).
+   */
+  async uploadRecording(episodeId: string, data: Buffer, filename: string, opts: { minPauseSec?: number } & Trigger = {}) {
+    if (this.audioJobs.has(episodeId)) throw conflict(`Audio pro ${episodeId} se právě generuje.`, "audio_in_progress");
+    const { units } = await this.speechUnitsFor(episodeId);
+    const ffmpeg = await findFfmpeg(this.config.render.ffmpegPath);
+    if (!ffmpeg) throw new AppError("Na převod nahrávky je potřeba FFmpeg – spusť `npm install` (stáhne ho automaticky), nebo nastav FFMPEG_PATH.", 400, "ffmpeg_missing");
+    const meta = await this.wrapAlignment(() =>
+      importRecording({ epDir: this.episodeDir(episodeId), data, filename, units: units.map((u) => ({ key: u.key, text: u.text })), minPauseSec: opts.minPauseSec, ffmpegPath: ffmpeg.path, now: this.ctx.clock().toISOString() }),
+    );
+    return this.applyRecording(episodeId, meta, opts);
+  }
+
+  /** Znovu rozstřihá uloženou nahrávku (jiná minimální pauza) a přestaví audio. */
+  async realignRecording(episodeId: string, opts: { minPauseSec: number } & Trigger) {
+    if (this.audioJobs.has(episodeId)) throw conflict(`Audio pro ${episodeId} se právě generuje.`, "audio_in_progress");
+    const { units } = await this.speechUnitsFor(episodeId);
+    const meta = await this.wrapAlignment(() => realignRecording({ epDir: this.episodeDir(episodeId), units: units.map((u) => ({ key: u.key, text: u.text })), minPauseSec: opts.minPauseSec }));
+    return this.applyRecording(episodeId, meta, opts);
+  }
+
+  private async applyRecording(episodeId: string, meta: RecordingMeta, opts: Trigger) {
+    const current = await this.getEpisode(episodeId);
+    // Vlastní nahrávka bývá kratší než syntetický hlas: pod minimem se pauzy mezi větami prodlouží.
+    const minSec = pacingFor(this.config.production, episodeFormat(current)).minSec ?? 0;
+    const plan = planRecordedTimeline(current, meta, this.config.audio.timeline, minSec);
+    meta.timeline = { pauseBetweenLinesSec: plan.settings.pauseBetweenLinesSec, shotTailSec: plan.settings.shotTailSec, baseSec: plan.baseSec, totalSec: plan.totalSec, padded: plan.padded, shortBySec: plan.shortBySec, minSec };
+    await writeRecordingMeta(this.episodeDir(episodeId), meta);
+    const episode = await this.generateEpisodeAudio(episodeId, {
+      trigger: opts.trigger,
+      provider: new RecordedProvider(this.episodeDir(episodeId), meta),
+      audioConfig: { ...this.config.audio, timeline: plan.settings },
+    });
+    return { report: meta.report, timeline: meta.timeline, audio: episode.audio ?? null, episode };
+  }
+
+  private async wrapAlignment<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof AlignmentError) throw new AppError(err.message, 400, "recording_invalid");
+      throw err;
+    }
+  }
+
   /** TTS podle rozpočtu: placený poskytovatel v limitu, jinak mock (fallback) nebo chyba (block). */
   private async ttsForBudget(episodeId: string): Promise<{ provider: TTSProvider; note: string | null }> {
     if (this.tts.silent) return { provider: this.tts, note: null };

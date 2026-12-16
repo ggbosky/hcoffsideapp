@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SeriesApp } from "../app";
 import { startScheduler } from "../automation/scheduler";
-import { RawResponse, readJsonBody, sendError, sendJson } from "./http";
+import { RawResponse, readRequestBody, sendError, sendJson } from "./http";
 import { buildRouter } from "./routes";
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -70,10 +70,10 @@ export async function startServer(app = new SeriesApp()) {
       if (url.pathname.startsWith("/api/")) {
         const match = router.match(req.method ?? "GET", url.pathname);
         if (!match) return sendJson(res, 404, { error: { code: "not_found", message: "Neznámý endpoint." } });
-        const body = req.method === "POST" ? await readJsonBody(req) : undefined;
+        const body = req.method === "POST" ? await readRequestBody(req) : undefined;
         const result = await match.handler({ params: match.params, query: url.searchParams, body, headers: req.headers });
         if (result instanceof RawResponse) {
-          res.writeHead(200, { "content-type": result.contentType });
+          res.writeHead(200, { "content-type": result.contentType, "cache-control": "no-store", ...result.headers });
           return res.end(result.text);
         }
         return sendJson(res, 200, result);

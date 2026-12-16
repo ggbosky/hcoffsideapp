@@ -106,3 +106,52 @@ export function buildTimeline({ episode, sampleRate, lineFrames, introFrames, ou
 
   return { sampleRate, intro, scenes, outro, totalFrames: cursor };
 }
+
+export interface PaddedTimeline {
+  settings: AudioConfig["timeline"];
+  /** Délka osy se základním nastavením (s). */
+  baseSec: number;
+  /** Délka osy po případném prodloužení pauz (s). */
+  totalSec: number;
+  padded: boolean;
+  /** Kolik chybí do minima, ani když jsou pauzy nejdelší povolené (0 = minimum splněno). */
+  shortBySec: number;
+}
+
+/** Nejdelší pauzy, které se při doplňování délky použijí (delší už by byl „mrtvý vzduch“). */
+const MAX_PAUSE_BETWEEN_LINES_SEC = 1.2;
+const MAX_SHOT_TAIL_SEC = 1.6;
+
+/**
+ * Vlastní nahrávka bývá kratší než syntetický hlas se stejným textem. Když by díl vyšel pod
+ * povinné minimum, prodlouží se pauzy mezi replikami (a pak dohrání záběrů) – jen tolik, kolik je třeba,
+ * a jen do rozumné meze. Čistá funkce nad stejnými vstupy jako `buildTimeline`.
+ */
+export function padTimelineToMinimum(input: Omit<TimelineInput, "settings"> & { base: AudioConfig["timeline"]; minSec: number }): PaddedTimeline {
+  const { base, minSec, ...rest } = input;
+  const total = (s: AudioConfig["timeline"]) => buildTimeline({ ...rest, settings: s }).totalFrames / rest.sampleRate;
+  const baseSec = total(base);
+  if (minSec <= 0 || baseSec >= minSec) return { settings: base, baseSec, totalSec: baseSec, padded: false, shortBySec: 0 };
+  const target = minSec + 2; // malá rezerva na zaokrouhlení a ořez
+  const solve = (key: "pauseBetweenLinesSec" | "shotTailSec", from: AudioConfig["timeline"], lo: number, hi: number) => {
+    let a = lo;
+    let b = hi;
+    for (let i = 0; i < 30; i++) {
+      const mid = (a + b) / 2;
+      if (total({ ...from, [key]: mid }) >= target) b = mid;
+      else a = mid;
+    }
+    return Math.ceil(b * 100) / 100;
+  };
+  let settings = { ...base };
+  const maxPause = Math.max(MAX_PAUSE_BETWEEN_LINES_SEC, base.pauseBetweenLinesSec);
+  if (total({ ...settings, pauseBetweenLinesSec: maxPause }) >= target) {
+    settings.pauseBetweenLinesSec = solve("pauseBetweenLinesSec", settings, base.pauseBetweenLinesSec, maxPause);
+  } else {
+    settings.pauseBetweenLinesSec = maxPause;
+    const maxTail = Math.max(MAX_SHOT_TAIL_SEC, base.shotTailSec);
+    settings.shotTailSec = total({ ...settings, shotTailSec: maxTail }) >= target ? solve("shotTailSec", settings, base.shotTailSec, maxTail) : maxTail;
+  }
+  const totalSec = total(settings);
+  return { settings, baseSec, totalSec, padded: true, shortBySec: Math.max(0, minSec - totalSec) };
+}

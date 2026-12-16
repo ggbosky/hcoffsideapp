@@ -16,10 +16,13 @@ export type Handler = (req: RequestContext) => Promise<unknown>;
 export class RawResponse {
   constructor(
     readonly contentType: string,
-    readonly text: string,
+    /** Text, nebo bajty (např. stažení .docx). */
+    readonly text: string | Buffer,
+    /** Další hlavičky odpovědi (Content-Disposition…). */
+    readonly headers: Record<string, string> = {},
   ) {}
 }
-export const raw = (contentType: string, text: string) => new RawResponse(contentType, text);
+export const raw = (contentType: string, text: string | Buffer, headers: Record<string, string> = {}) => new RawResponse(contentType, text, headers);
 
 interface Route {
   method: string;
@@ -63,6 +66,27 @@ export class Router {
 }
 
 const MAX_BODY = 1_000_000;
+/** Největší povolená nahrávka (bajty) – viz audio/recording.ts. */
+export const MAX_UPLOAD = 400_000_000;
+
+/**
+ * Tělo požadavku: JSON (výchozí), nebo – pro nahrání souboru – surové bajty
+ * (Content-Type jiný než application/json, např. application/octet-stream).
+ */
+export async function readRequestBody(req: IncomingMessage): Promise<unknown> {
+  const type = String(req.headers["content-type"] ?? "").toLowerCase();
+  if (!type || type.startsWith("application/json") || type.startsWith("text/")) return readJsonBody(req);
+  const declared = Number(req.headers["content-length"] ?? 0);
+  if (declared > MAX_UPLOAD) throw new AppError(`Soubor je příliš velký (${Math.round(declared / 1e6)} MB, limit ${Math.round(MAX_UPLOAD / 1e6)} MB).`, 413, "payload_too_large");
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_UPLOAD) throw new AppError(`Soubor je příliš velký (limit ${Math.round(MAX_UPLOAD / 1e6)} MB).`, 413, "payload_too_large");
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks);
+}
 
 export async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];

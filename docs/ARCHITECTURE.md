@@ -335,6 +335,21 @@ k hlasování s odkazem, hashtagy, připnutý komentář; styl `short` (Shorts, 
 + hashtagy. Krátký díl vyzývá hlasovat hned, upoutávka odkazuje na celý díl. Limity délky názvu a popisku hlídá
 `clip` (výzva k hlasování se nezkrátí).
 
+## Vlastní hlas (krok 13)
+
+```
+episode ─► speechUnits (stejný seznam vět jako u TTS) ─► voiceover.ts: Word (.docx, ruční zip bez komprese, bez závislostí)
+uživatel čte, nahrává ─► POST /recording ─► FFmpeg → mono 24 kHz WAV ─► alignment.ts
+    10ms RMS → maska řeči → pauzy ≥ minPause → DP: N−1 řezů z {pauzy + mřížka vynucených řezů}
+    cena = |ln(délka kusu / očekávaná z počtu znaků)| + penalizace řezu (krátká pauza, vynucený řez)
+             ▼
+   recording/clips/<klíč>.wav ─► RecordedProvider (TTSProvider, noCache, TTSRequest.key) ─► renderEpisodeAudio beze změny
+   timeline.padTimelineToMinimum: pod minimem prodlouží pauzy / dohrání záběrů (jen do mezí), jinak přesně řekne, kolik chybí
+```
+
+`TTSRequest.key` (`intro`, `outro`, `lineKey`) vybírá klip; `TTSProvider.noCache` brání tomu, aby se klipy z nahrávky
+brali z cache podle textu (dvě stejné věty jsou dva různé kusy).
+
 ## Zvuk zdarma, retence a Studio (krok 11)
 
 ```
