@@ -236,6 +236,50 @@
             "maxRetries"
           ]
         },
+        "gemini": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "default": "gemini-2.5-flash-preview-tts",
+              "description": "Model Google Gemini s podporou řeči",
+              "type": "string"
+            },
+            "defaultVoice": {
+              "default": "Puck",
+              "description": "Hlas vypravěče a postav bez vlastního hlasu (Puck, Charon, Fenrir, Orus, Kore, Aoede, Leda…)",
+              "type": "string"
+            },
+            "voices": {
+              "default": {},
+              "description": "Hlas Gemini podle id postavy ('narrator' = vypravěč)",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "sampleRate": {
+              "default": 24000,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "timeoutSec": {
+              "default": 90,
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "maxRetries": {
+              "default": 3,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          }
+        },
         "piper": {
           "default": {},
           "type": "object",

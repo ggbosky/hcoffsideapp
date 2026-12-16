@@ -62,6 +62,16 @@ export const AudioConfigSchema = z.object({
       timeoutSec: z.number().positive(),
       maxRetries: z.number().int().min(0).max(6),
     }),
+    gemini: z
+      .object({
+        modelId: z.string().default("gemini-2.5-flash-preview-tts").describe("Model Google Gemini s podporou řeči"),
+        defaultVoice: z.string().default("Puck").describe("Hlas vypravěče a postav bez vlastního hlasu (Puck, Charon, Fenrir, Orus, Kore, Aoede, Leda…)"),
+        voices: z.record(z.string(), z.string()).default({}).describe("Hlas Gemini podle id postavy ('narrator' = vypravěč)"),
+        sampleRate: z.number().int().default(24000),
+        timeoutSec: z.number().positive().default(90),
+        maxRetries: z.number().int().min(0).max(6).default(3),
+      })
+      .prefault({}),
     piper: z
       .object({
         dir: z.string().default("./tools/piper").describe("Složka s Piper TTS (npm run voices:install ji stáhne); PIPER_DIR ji přepíše"),

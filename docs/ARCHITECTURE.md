@@ -338,7 +338,7 @@ k hlasování s odkazem, hashtagy, připnutý komentář; styl `short` (Shorts, 
 ## Zvuk zdarma, retence a Studio (krok 11)
 
 ```
-scénář ─► TTS (ElevenLabs | Piper offline | mock) ─► klipy replik (WAV, 24 kHz u Piperu)
+scénář ─► TTS (ElevenLabs | Gemini „Puck“ | Piper offline | mock) ─► klipy replik (WAV, 24 kHz u Piperu)
              │ Piper: spawn piper --model … (text na stdin) → FFmpeg: rubberband (výška postavy), EQ, komprese
              ▼
         časová osa (buildTimeline) ─► sound-design.planCues: hudba (znělka, podkres scén, napětí),

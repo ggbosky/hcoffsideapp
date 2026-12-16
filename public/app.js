@@ -308,6 +308,7 @@ function renderVoicesCard() {
   const t = state.tts;
   const p = t.piper ?? { installed: false, canInstall: false, installing: false };
   if (t.provider === "elevenlabs") return `<section class="card voices ok"><b>🎙 Hlasy: ElevenLabs</b> <span class="muted small">– nejvyšší kvalita (placené API). Hudba a zvukové efekty se generují zdarma.</span></section>`;
+  if (t.provider === "gemini") return `<section class="card voices ok"><b>🎙 Hlasy: Google Gemini (Puck)</b> <span class="muted small">– přirozený hlas, vypravěč Puck, každá postava má svůj hlas (config/audio.json › tts.gemini). Hudba a efekty zdarma.</span></section>`;
   if (t.provider === "piper") return `<section class="card voices ok"><b>🎙 Hlasy: offline české hlasy (Piper)</b> <span class="muted small">– zdarma, bez internetu. Každá postava má vlastní výšku a tempo hlasu; k tomu hudba, efekty a mix. Pro ještě lepší hlasy přidej <code>ELEVENLABS_API_KEY</code> do <code>.env</code>.</span></section>`;
   const button = isDemo()
     ? '<p class="muted small">V ukázce na webu se hlasy nestahují – v aplikaci na PC je to jedno kliknutí.</p>'
@@ -315,7 +316,7 @@ function renderVoicesCard() {
       ? `<button class="gold" id="btn-voices-install" ${p.installing ? "disabled" : ""}>${p.installing ? "⏳ Stahuji hlasy…" : "⬇ Stáhnout české hlasy zdarma (~90 MB)"}</button>`
       : '<p class="muted small">Pro tento systém se hlasy nedají stáhnout automaticky – viz README (Piper) nebo použij ElevenLabs.</p>';
   return `<section class="card voices warn">
-    <div class="row-between"><div><b>🔇 Díly zatím nemají hlasy</b><br /><span class="small">Hudba a zvukové efekty se už generují, ale repliky jsou tiché. Stáhni offline české hlasy (Piper, zdarma) – nebo přidej <code>ELEVENLABS_API_KEY</code> do <code>.env</code>.</span></div>
+    <div class="row-between"><div><b>🔇 Díly zatím nemají hlasy</b><br /><span class="small">Hudba a zvukové efekty se už generují, ale repliky jsou tiché. Stáhni offline české hlasy (Piper, zdarma) – nebo přidej <code>GEMINI_API_KEY</code> (hlas Puck) či <code>ELEVENLABS_API_KEY</code> do <code>.env</code>.</span></div>
     ${button}</div>
     <div id="voices-log" class="small muted"></div>
   </section>`;

@@ -155,7 +155,7 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
     if (Math.abs(info.durationSeconds - expected) > tolerance) {
       warnings.push(`Délka videa ${info.durationSeconds.toFixed(2)} s se liší od osy audia (${expected.toFixed(2)} s).`);
     }
-    if (episode.audio.silent) warnings.push("Zvuk je z mock režimu (ticho) – pro skutečné hlasy nastav ELEVENLABS_API_KEY a přegeneruj audio.");
+    if (episode.audio.silent) warnings.push("Zvuk je z mock režimu (ticho) – pro skutečné hlasy nastav GEMINI_API_KEY (hlas Puck) nebo ELEVENLABS_API_KEY a přegeneruj audio.");
     await rm(workDir, { recursive: true, force: true });
 
     const render: VideoRender = {

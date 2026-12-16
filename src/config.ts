@@ -41,7 +41,9 @@ export interface AppConfig {
   audio: AudioConfig;
   tts: {
     /** auto = ElevenLabs, je-li klíč; jinak Piper (offline české hlasy), je-li stažený; jinak mock (tiché klipy). */
-    provider: "auto" | "elevenlabs" | "piper" | "mock";
+    provider: "auto" | "elevenlabs" | "gemini" | "piper" | "mock";
+    /** Klíč Google Gemini (GEMINI_API_KEY) – hlas Puck. */
+    geminiApiKey: string | null;
     elevenLabsApiKey: string | null;
     /** Složka s Piper TTS (PIPER_DIR, jinak audio.tts.piper.dir). */
     piperDir: string;
@@ -145,7 +147,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
 
   // Prostředí bez placených API (test): vždy offline režim, i když jsou v .env klíče.
   let scriptGenerator = oneOf(env, "SCRIPT_GENERATOR", ["auto", "claude", "template"] as const, "auto");
-  let ttsProvider = oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "piper", "mock"] as const, "auto");
+  let ttsProvider = oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "gemini", "piper", "mock"] as const, "auto");
   let imageProvider = oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai"] as const, "auto");
   if (!environment.paidApis) {
     if (scriptGenerator !== "template") environment.notes.push(`scénář: šablona místo ${scriptGenerator}`);
@@ -185,6 +187,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     tts: {
       provider: ttsProvider,
       elevenLabsApiKey: env.ELEVENLABS_API_KEY?.trim() || null,
+      geminiApiKey: env.GEMINI_API_KEY?.trim() || null,
       piperDir: path.resolve(env.PIPER_DIR?.trim() || audio.tts.piper.dir),
     },
     visual,

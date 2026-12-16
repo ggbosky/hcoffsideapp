@@ -172,8 +172,9 @@ data/runtime/output/episodes/ep-001/
 
 | Proměnná | Výchozí | Popis |
 |---|---|---|
-| `TTS_PROVIDER` | `auto` | `auto` (ElevenLabs, je-li klíč) / `elevenlabs` / `mock` (tiché klipy, odhad délky podle znaků – zdarma, offline) |
+| `TTS_PROVIDER` | `auto` | `auto` (ElevenLabs, je-li klíč; pak Gemini, je-li `GEMINI_API_KEY`; pak Piper) / `elevenlabs` / `gemini` / `piper` / `mock` (tiché klipy, odhad délky podle znaků – zdarma, offline) |
 | `ELEVENLABS_API_KEY` | – | Klíč k ElevenLabs |
+| `GEMINI_API_KEY` | – | Klíč Google Gemini (hlas **Puck**, klíč zdarma na aistudio.google.com/apikey); přiřazení hlasů postavám: `config/audio.json › tts.gemini.voices` |
 | `AUDIO_CONFIG` | `./config/audio.json` | Pauzy, vypravěč, hudba/SFX, model (`eleven_multilingual_v2`) a formát (`wav_24000`), souběh, cache |
 
 - **Žádné další balíčky** nejsou potřeba: studio pracuje s WAV (PCM 16 bit), délku čte z hlavičky a stopy
@@ -674,7 +675,7 @@ hudba a efekty, zástupné obrázky, dry-run publikace).
 | Prostředí a data | `APP_ENV`, `PORT`, `DATA_DIR`, `SEED_DIR`, `OUTPUT_DIR` |
 | Scénář (Claude) | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `CLAUDE_MAX_TOKENS`, `SCRIPT_GENERATOR`, `SCRIPT_FALLBACK_ON_ERROR` |
 | Ekonomika a kola | `ECONOMY_CONFIG`, `AUTO_CLOSE_CHECK_SEC` |
-| Zvuk | `AUDIO_CONFIG`, `TTS_PROVIDER` (`auto` / `elevenlabs` / `piper` / `mock`), `ELEVENLABS_API_KEY`, `PIPER_DIR` |
+| Zvuk | `AUDIO_CONFIG`, `TTS_PROVIDER` (`auto` / `elevenlabs` / `gemini` / `piper` / `mock`), `ELEVENLABS_API_KEY`, `GEMINI_API_KEY`, `PIPER_DIR` |
 | Obraz a render | `VISUAL_CONFIG`, `VISUAL_ASSETS_DIR`, `IMAGE_PROVIDER`, `OPENAI_API_KEY`, `FFMPEG_PATH`, `FFMPEG_JOBS`, `VIDEO_QUALITY` |
 | Publikace a automatizace | `PUBLISH_CONFIG`, `DRY_RUN`, `PUBLISHER`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `PIPELINE_AUTORUN_SEC`, `PIPELINE_TRIGGER` |
 | Kvalita a import hlasů | `PRODUCTION_CONFIG`, `PACING_ENFORCE`, `INGEST_WEBHOOK_TOKEN`, `INGEST_URL_TOKEN` |

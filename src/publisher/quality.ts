@@ -100,7 +100,7 @@ export async function buildQualityReport(episode: EpisodeScript, outputRoot: str
       "audio.voice",
       "Skutečné hlasy",
       audio.silent ? "warn" : "pass",
-      audio.silent ? `Zvuk je tichý mock (${audio.provider}) – naostro publikovat nelze, nastav ELEVENLABS_API_KEY a přegeneruj audio.` : `${audio.provider}, ${audio.lines} replik`,
+      audio.silent ? `Zvuk je tichý mock (${audio.provider}) – naostro publikovat nelze, nastav GEMINI_API_KEY (hlas Puck) nebo ELEVENLABS_API_KEY a přegeneruj audio.` : `${audio.provider}, ${audio.lines} replik`,
       audio.silent,
     );
     const ratio = audio.totalDurationSeconds / audio.targetDurationSeconds;

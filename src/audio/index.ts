@@ -1,5 +1,6 @@
 import type { AppConfig } from "../config";
 import { ElevenLabsProvider } from "./providers/elevenlabs-tts";
+import { GeminiProvider } from "./providers/gemini-tts";
 import { MockTTSProvider } from "./providers/mock-tts";
 import { PiperProvider } from "./providers/piper-tts";
 import path from "node:path";
@@ -19,7 +20,8 @@ export * from "./timeline";
 export * from "./tts-provider";
 export * from "./voices";
 export * from "./wav";
-export { ElevenLabsProvider, MockTTSProvider, PiperProvider };
+export { ElevenLabsProvider, GeminiProvider, MockTTSProvider, PiperProvider };
+export { styleDirection } from "./providers/gemini-tts";
 export { emotionShape, normalizeWav, type PiperOptions, type PiperVoiceTuning } from "./providers/piper-tts";
 
 /** Piper z nainstalované složky (tools/piper); null, pokud ještě není stažený. */
@@ -42,11 +44,11 @@ export function createPiperProvider(config: AppConfig): PiperProvider | null {
 }
 
 /**
- * auto = ElevenLabs, je-li ELEVENLABS_API_KEY (nejlepší kvalita); jinak Piper (offline české hlasy zdarma),
+ * auto = ElevenLabs, je-li ELEVENLABS_API_KEY; jinak Google Gemini (hlas Puck), je-li GEMINI_API_KEY; jinak Piper (offline české hlasy zdarma),
  * je-li stažený (npm run voices:install); jinak tichý mock.
  */
 export function createTTSProvider(config: AppConfig): TTSProvider {
-  const { provider, elevenLabsApiKey } = config.tts;
+  const { provider, elevenLabsApiKey, geminiApiKey } = config.tts;
   const audio = config.audio.tts;
   const useEleven = provider === "elevenlabs" || (provider === "auto" && Boolean(elevenLabsApiKey));
   if (useEleven) {
@@ -57,6 +59,11 @@ export function createTTSProvider(config: AppConfig): TTSProvider {
       timeoutSec: audio.elevenlabs.timeoutSec,
       maxRetries: audio.elevenlabs.maxRetries,
     });
+  }
+  const useGemini = provider === "gemini" || (provider === "auto" && Boolean(geminiApiKey));
+  if (useGemini) {
+    const g = audio.gemini;
+    return new GeminiProvider({ apiKey: geminiApiKey ?? "", modelId: g.modelId, defaultVoice: g.defaultVoice, voices: g.voices, sampleRate: g.sampleRate, timeoutSec: g.timeoutSec, maxRetries: g.maxRetries });
   }
   if (provider === "piper" || provider === "auto") {
     const piper = createPiperProvider(config);

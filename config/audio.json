@@ -41,6 +41,22 @@
       "timeoutSec": 60,
       "maxRetries": 3
     },
+    "gemini": {
+      "modelId": "gemini-2.5-flash-preview-tts",
+      "defaultVoice": "Puck",
+      "sampleRate": 24000,
+      "timeoutSec": 90,
+      "maxRetries": 3,
+      "voices": {
+        "narrator": "Puck",
+        "trener-bohous": "Orus",
+        "brankar-ivan": "Charon",
+        "kapitanka-dasa": "Kore",
+        "pokladnik-mirek": "Fenrir",
+        "spravce-haluska": "Algenib",
+        "rival-kral": "Alnilam"
+      }
+    },
     "piper": {
       "dir": "./tools/piper",
       "model": "cs_CZ-jirka-medium",
