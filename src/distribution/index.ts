@@ -122,6 +122,7 @@ export class DistributionService {
             platform,
             asset: src.asset,
             cta: this.cfg.cta,
+            promo: this.cfg.promo,
             voteUrl: config.publish.settings.metadata.voteUrl,
             chapters,
           });

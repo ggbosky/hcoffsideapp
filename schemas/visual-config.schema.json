@@ -169,11 +169,85 @@
           "minimum": 0,
           "maximum": 2,
           "description": "Prolnutí přes černou mezi segmenty"
+        },
+        "stinger": {
+          "default": true,
+          "description": "Přechod mezi scénami: přes obraz přejede pruh v klubových barvách (místo stmívačky)",
+          "type": "boolean"
+        },
+        "stingerSec": {
+          "default": 0.5,
+          "description": "Délka celého přechodu (půlka na konci scény, půlka na začátku další)",
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 1.5
         }
       },
       "required": [
         "fadeSec"
       ]
+    },
+    "promo": {
+      "default": null,
+      "description": "Karta obchodu a sítí na konci dílu (doplní se z config/promo.json)",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "heading": {
+              "type": "string"
+            },
+            "pitch": {
+              "type": "string"
+            },
+            "sec": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "warn",
+                      "muted",
+                      "accent"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          },
+          "required": [
+            "heading",
+            "pitch",
+            "sec",
+            "rows"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lipSync": {
+      "default": true,
+      "description": "Mluvčí otvírá a zavírá pusu podle hlasu v dialogové stopě (nahraný hlas i TTS)",
+      "type": "boolean"
     },
     "characters": {
       "type": "object",
@@ -255,6 +329,16 @@
           "type": "number",
           "minimum": 0,
           "description": "Jak dlouho titulek zůstane po konci repliky"
+        },
+        "karaoke": {
+          "default": true,
+          "description": "Zvýrazňovat právě vyslovované slovo (časování podle hlasu)",
+          "type": "boolean"
+        },
+        "highlightColor": {
+          "default": "#ffd23f",
+          "description": "Barva právě vyslovovaného slova",
+          "type": "string"
         }
       },
       "required": [
@@ -456,12 +540,22 @@
       "type": "object",
       "properties": {
         "provider": {
+          "default": "openai",
+          "description": "Výchozí služba pro IMAGE_PROVIDER=auto",
           "type": "string",
-          "const": "openai"
+          "enum": [
+            "openai",
+            "gemini"
+          ]
         },
         "model": {
           "type": "string",
-          "description": "Model pro generování obrázků, např. gpt-image-2"
+          "description": "Model OpenAI pro generování obrázků, např. gpt-image-2"
+        },
+        "geminiModel": {
+          "default": "gemini-2.5-flash-image",
+          "description": "Model Gemini pro obrázky (IMAGE_PROVIDER=gemini)",
+          "type": "string"
         },
         "quality": {
           "type": "string",
@@ -506,7 +600,6 @@
         }
       },
       "required": [
-        "provider",
         "model",
         "quality",
         "timeoutSec",

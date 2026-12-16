@@ -82,7 +82,8 @@ import { AppError, conflict, notFound } from "./shared/errors";
 import { JsonFileRepository } from "./storage/json-file-repository";
 import type { Repository } from "./storage/repository";
 import { castVote, openRound, previewRound, tallyVotes, type CastVoteInput, type NextRoundProposal } from "./voting";
-import { createVisualAssetProvider, type VisualAssetProvider } from "./visual";
+import { createVisualAssetProvider, LocalAssetProvider, type VisualAssetProvider } from "./visual";
+import { ExpressionSchema, type Expression } from "./domain";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -654,6 +655,68 @@ export class SeriesApp {
       return { assets: () => createVisualAssetProvider(local), external: false, note: decision.message };
     }
     return { assets: this.assets, external: true, note: decision.action === "warn" ? decision.message : null };
+  }
+
+  /**
+   * Balíček obrázků (krok 15): pozadí všech lokací + všechny výrazy postav + zavřená pusa pro lip-sync.
+   * Vygeneruje se jednou (Gemini / OpenAI), uloží do knihovny assets/ a používá ve všech dílech.
+   */
+  async assetPackStatus() {
+    const [world, characters] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters()]);
+    const local = new LocalAssetProvider({ assetsDir: this.config.images.assetsDir, placeholderDir: path.join(this.config.outputDir, ".visual-cache", "placeholders") });
+    const items: { kind: "background" | "character"; id: string; label: string; ready: boolean }[] = [];
+    for (const l of world.locations) items.push({ kind: "background", id: l.id, label: `Pozadí: ${l.name}`, ready: Boolean(local.findBackground({ locationId: l.id, location: l, timeOfDay: null })) });
+    for (const c of characters) {
+      for (const e of ExpressionSchema.options) {
+        items.push({ kind: "character", id: `${c.id}:${e}`, label: `${c.nickname ?? c.name} – ${e}`, ready: Boolean(local.findCharacter({ characterId: c.id, character: c, expression: e }, true)) });
+      }
+      const closed = local.findCharacter({ characterId: c.id, character: c, expression: "talking", mouthClosed: true }, true);
+      items.push({ kind: "character", id: `${c.id}:talking-closed`, label: `${c.nickname ?? c.name} – zavřená pusa`, ready: Boolean(closed?.file.includes("talking-closed")) });
+    }
+    const missing = items.filter((i) => !i.ready).length;
+    const provider = this.config.images.provider;
+    const generator = provider === "gemini" ? (this.config.tts.geminiApiKey ? "gemini" : null) : provider === "openai" || (provider === "auto" && this.config.images.openAiApiKey) ? (this.config.images.openAiApiKey ? "openai" : null) : null;
+    return {
+      total: items.length,
+      ready: items.length - missing,
+      missing,
+      perImageUsd: this.config.production.costs.images.perImage,
+      estimatedUsd: Math.round(missing * this.config.production.costs.images.perImage * 100) / 100,
+      generator,
+      howTo: generator ? null : "Do souboru .env přidej IMAGE_PROVIDER=gemini (klíč GEMINI_API_KEY už máš) a restartuj aplikaci. Obrázky z Gemini se platí (~0,04 USD za kus).",
+      assetsDir: this.config.images.assetsDir,
+      items,
+    };
+  }
+
+  /** Vygeneruje dalších nejvýš `maxImages` chybějících obrázků balíčku (po dávkách, ať je útrata pod kontrolou). */
+  async generateAssetPack(opts: { maxImages?: number } = {}) {
+    const before = await this.assetPackStatus();
+    if (!before.generator) throw new AppError(before.howTo ?? "Generátor obrázků není nastavený.", 400, "image_provider_missing");
+    if (!before.missing) return { generated: 0, warnings: [] as string[], status: before };
+    const max = Math.max(1, Math.min(40, opts.maxImages ?? 12));
+    const decision = await this.budget.check("images", "knihovna", estimateImages(this.config.production.costs, Math.min(max, before.missing)), { scope: { images: Math.min(max, before.missing) }, hasFallback: false });
+    this.assertBudget(decision);
+    const all = ExpressionSchema.options as readonly Expression[];
+    const provider = createVisualAssetProvider(this.config, { maxImagesPerRun: max, expressions: [...all] });
+    const [world, characters] = await Promise.all([this.ctx.repo.getWorld(), this.ctx.repo.getCharacters()]);
+    const byId = new Map(before.items.map((i) => [i.id, i.ready]));
+    for (const l of world.locations) {
+      if (!byId.get(l.id)) await provider.background({ locationId: l.id, location: l, timeOfDay: null });
+    }
+    // Postava po postavě: nejdřív neutral (vzor), pak ostatní výrazy jako úpravy vzoru → stejný vzhled.
+    for (const c of characters) {
+      for (const e of ["neutral", ...all.filter((x) => x !== "neutral")] as Expression[]) {
+        if (!byId.get(`${c.id}:${e}`)) await provider.character({ characterId: c.id, character: c, expression: e });
+      }
+      if (!byId.get(`${c.id}:talking-closed`)) await provider.character({ characterId: c.id, character: c, expression: "talking", mouthClosed: true });
+    }
+    const after = await this.assetPackStatus();
+    const generated = Math.max(0, before.missing - after.missing);
+    if (generated > 0) {
+      await this.budget.record("images", "knihovna", actualImages(this.config.production.costs, generated, before.generator)).catch((err: Error) => console.warn(`Evidence útraty (obrázky): ${err.message}`));
+    }
+    return { generated, warnings: provider.warnings, status: after };
   }
 
   /** Vizuální plán dílu (co je kdy vidět) – bez renderu. */

@@ -5,6 +5,7 @@ import { loadEconomyConfig, type EconomyConfig } from "./economy/config";
 import { resolveEnvironment, type ResolvedEnvironment } from "./environment";
 import { loadCommunityConfig, type CommunityConfig } from "./community-events/config";
 import { loadDistributionConfig, type DistributionConfig } from "./distribution/config";
+import { loadPromoConfig, promoCardRows, promoLines, type PromoConfig } from "./promo";
 import { loadOperationsConfig, type OperationsConfig } from "./operations-config";
 import { loadStoryLibrary, type StoryLibrary } from "./story-library/schema";
 import { loadProductionConfig, type ProductionConfig } from "./production-config";
@@ -52,7 +53,8 @@ export interface AppConfig {
   visual: VisualConfig;
   images: {
     /** auto = OpenAI, je-li OPENAI_API_KEY; local = jen knihovna + zástupné obrázky. */
-    provider: "auto" | "local" | "openai";
+    /** gemini = Google Gemini (GEMINI_API_KEY) – jen výslovně, protože obrázky jsou placené. */
+    provider: "auto" | "local" | "openai" | "gemini";
     openAiApiKey: string | null;
     /** Vizuální knihovna (pozadí, postavy). */
     assetsDir: string;
@@ -82,6 +84,8 @@ export interface AppConfig {
   operations: OperationsConfig;
   /** Komunitní smyčka (krok 8): výzvy, hlasování o detailech, nápady diváků – config/community.json. */
   community: CommunityConfig;
+  /** Promo obchodu a sítí (config/promo.json; null = vypnuto). */
+  promo: PromoConfig | null;
   /** Vícekanálová distribuce a publikační kalendář (krok 9) – config/distribution.json. */
   distribution: DistributionConfig;
   /** Katalog nápadů pro další díly (krok 8) – config/story-library.json. */
@@ -148,7 +152,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
   // Prostředí bez placených API (test): vždy offline režim, i když jsou v .env klíče.
   let scriptGenerator = oneOf(env, "SCRIPT_GENERATOR", ["auto", "claude", "template"] as const, "auto");
   let ttsProvider = oneOf(env, "TTS_PROVIDER", ["auto", "elevenlabs", "gemini", "piper", "mock"] as const, "auto");
-  let imageProvider = oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai"] as const, "auto");
+  let imageProvider = oneOf(env, "IMAGE_PROVIDER", ["auto", "local", "openai", "gemini"] as const, "auto");
   if (!environment.paidApis) {
     if (scriptGenerator !== "template") environment.notes.push(`scénář: šablona místo ${scriptGenerator}`);
     // Piper je zdarma a offline – zůstane jen, když ho prostředí výslovně chce.
@@ -159,8 +163,15 @@ export function loadConfig(env: Env = process.env): AppConfig {
     imageProvider = "local";
   }
   const community = loadCommunityConfig(path.resolve(env.COMMUNITY_CONFIG?.trim() || "./config/community.json"));
+  const promo = loadPromoConfig(path.resolve(env.PROMO_CONFIG?.trim() || "./config/promo.json"));
   const distribution = loadDistributionConfig(path.resolve(env.DISTRIBUTION_CONFIG?.trim() || "./config/distribution.json"));
   const storyLibrary = loadStoryLibrary(path.resolve(env.STORY_LIBRARY?.trim() || community.library.file));
+  // Promo se rozdělí do konfigurací, které ho používají (vypravěč, video, popisky).
+  if (promo) {
+    audio.narration.promoSentence = promo.spoken;
+    distribution.promo = { long: promoLines(promo, "long"), short: promoLines(promo, "short") };
+    visual.promo = promo.endCardSec > 0 ? { heading: promo.heading, pitch: `${promo.store.name}: ${promo.store.pitch}`, sec: promo.endCardSec, rows: promoCardRows(promo) } : null;
+  }
   const dryRun = bool(env, "DRY_RUN", true);
   if (!dryRun && !environment.allowLivePublish) {
     throw new Error(
@@ -203,7 +214,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     publish: {
       dryRun,
       target: oneOf(env, "PUBLISHER", ["youtube"] as const, "youtube"),
-      settings: loadPublishConfig(path.resolve(env.PUBLISH_CONFIG ?? "./config/publish.json")),
+      settings: withPromo(loadPublishConfig(path.resolve(env.PUBLISH_CONFIG ?? "./config/publish.json")), promo),
       youtube: {
         clientId: env.YOUTUBE_CLIENT_ID?.trim() || null,
         clientSecret: env.YOUTUBE_CLIENT_SECRET?.trim() || null,
@@ -213,6 +224,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     production,
     operations,
     community,
+    promo,
     distribution,
     storyLibrary,
     ingest: { webhookToken: env.INGEST_WEBHOOK_TOKEN?.trim() || null },
@@ -253,4 +265,9 @@ function applyOperationsOverrides(env: Env, ops: OperationsConfig, scale: number
   if (day !== undefined) b.daily.totalUsd = day;
   ops.qualityGate.enforce = oneOf(env, "QUALITY_GATE", ["off", "warn", "block"] as const, ops.qualityGate.enforce);
   ops.snapshots.enabled = bool(env, "SNAPSHOTS", ops.snapshots.enabled);
+}
+
+/** Odkazy na obchod a sítě do popisu YouTube. */
+function withPromo<T extends { metadata: { promoLines?: string[] } }>(settings: T, promo: PromoConfig | null): T {
+  return promo ? { ...settings, metadata: { ...settings.metadata, promoLines: promoLines(promo, "long") } } : settings;
 }

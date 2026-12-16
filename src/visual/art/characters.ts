@@ -1,5 +1,5 @@
 import type { Character, Expression } from "../../domain";
-import { circle, ellipse, faceFeatures, flattenOpacity, INK, isHex, limb, mix, moodFx, path, poseFor, r2, rect, seeded, shade, shape, type Pose } from "./kit";
+import { circle, ellipse, faceFeatures, flattenOpacity, withClosedMouth, INK, isHex, limb, mix, moodFx, path, poseFor, r2, rect, seeded, shade, shape, type Pose } from "./kit";
 
 /*
  * Vestavěné postavy: plochý kreslený styl, celá postava 600×900 na průhledném pozadí, osm výrazů.
@@ -488,7 +488,11 @@ export const DESIGNED_CHARACTERS = Object.keys(DESIGNS);
  * Vestavěný sprite postavy (600×900, průhledné pozadí). Barvy bere z palety postavy v datech;
  * u ručně navržených postav je výchozí paleta shodná s datovou.
  */
-export function characterSprite(character: Pick<Character, "id" | "canSpeak" | "visual"> | null, id: string, expression: Expression): string {
+export function characterSprite(character: Pick<Character, "id" | "canSpeak" | "visual"> | null, id: string, expression: Expression, opts: { mouthClosed?: boolean } = {}): string {
+  return withClosedMouth(!!opts.mouthClosed, () => drawSprite(character, id, expression));
+}
+
+function drawSprite(character: Pick<Character, "id" | "canSpeak" | "visual"> | null, id: string, expression: Expression): string {
   const design = DESIGNS[id];
   const given = (character?.visual.palette ?? []).filter(isHex);
   if (design) {

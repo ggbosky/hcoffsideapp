@@ -19,6 +19,8 @@ export interface SoundtrackInput {
   /** Úseky řeči, pod kterými se hudba ztlumí. */
   duckingRegions: { startTimeSeconds: number; endTimeSeconds: number }[];
   config: AudioConfig;
+  /** Vlastní skladby podle druhu (assets/music); jinak se hudba generuje. */
+  musicTracks?: Partial<Record<MusicMood, Float32Array>>;
   audioDir: string;
   rel: (file: string) => string;
 }
@@ -74,7 +76,8 @@ export async function renderSoundtrack(input: SoundtrackInput): Promise<Soundtra
       continue;
     }
     const mood: MusicMood = cue.id.startsWith("music-theme") ? "theme" : moodForMusic(cue.description);
-    const loop = musicLoop(mood, sr, config.music.bpm);
+    const own = input.musicTracks?.[mood];
+    const loop = own ?? musicLoop(mood, sr, config.music.bpm);
     const s = at(cue.startTimeSeconds);
     const e = at(cue.endTimeSeconds);
     const gain = dbToGain(cue.gainDb);
@@ -85,7 +88,7 @@ export async function renderSoundtrack(input: SoundtrackInput): Promise<Soundtra
       const fade = Math.min(1, k / fi, (e - i) / fo);
       mix[i]! += loop[k % loop.length]! * gain * fade * duck[Math.floor(i / blk)]!;
     }
-    music.push({ ...cue, audioFilePath: await stem(musicDir, mood, loop) });
+    music.push({ ...cue, audioFilePath: await stem(musicDir, own ? `${mood}-vlastni` : mood, loop) });
   }
 
   // ── efekty ──

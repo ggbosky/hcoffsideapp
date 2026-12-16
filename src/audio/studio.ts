@@ -7,6 +7,7 @@ import type { AudioConfig } from "./config";
 import { AudioManifestSchema, type AudioManifest, type DialogueCue, type NarrationCue } from "./manifest";
 import { measureAudioFile } from "./measure";
 import { planCues } from "./sound-design";
+import { loadMusicLibrary } from "./music-library";
 import { renderSoundtrack } from "./soundtrack";
 import { buildTimeline, lineKey, type Timeline } from "./timeline";
 import { TTSError, type TTSProvider, type TTSRequest } from "./tts-provider";
@@ -24,6 +25,8 @@ export interface StudioInput {
   now: string;
   /** Cílová délka dílu (podle formátu); výchozí world.series.targetEpisodeLengthSec. */
   targetSec?: number;
+  /** Vlastní hudba z knihovny (assets/music) – nahradí generovanou podle druhu. */
+  music?: { dir: string; ffmpegPath: string | null } | null;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -189,7 +192,10 @@ export async function renderEpisodeAudio(input: StudioInput): Promise<StudioResu
   // 7) Hudba a efekty: vygenerují se a smíchají s dialogem do finální stopy (episode-mix.wav).
   let mixPath: string | null = null;
   if (config.export.soundtrackMix && format.channels === 1) {
+    const library = input.music ? await loadMusicLibrary(input.music.dir, input.music.ffmpegPath, format.sampleRate, episode.episodeNumber - 1) : null;
+    warnings.push(...(library?.warnings ?? []));
     const sound = await renderSoundtrack({
+      musicTracks: library?.tracks,
       dialoguePcm: mixdown(0, timeline.totalFrames, format, placements(timeline, byKey, null)),
       sampleRate: format.sampleRate,
       music: cues.music,
@@ -306,7 +312,7 @@ export function narrationTexts(
   if (intro && recap && n.recapTemplate) intro = `${intro} ${fillTemplate(n.recapTemplate, { recap })}`;
   return {
     intro,
-    outro: n.outro ? fillTemplate(outroTpl, { question: episode.nextVote.question, options }) : null,
+    outro: n.outro ? [fillTemplate(outroTpl, { question: episode.nextVote.question, options }), !short && n.promoSentence ? n.promoSentence.trim() : ""].filter(Boolean).join(" ") : null,
   };
 }
 

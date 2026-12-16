@@ -1,3 +1,5 @@
+import path from "node:path";
+import { findFfmpeg } from "../renderer/ffmpeg";
 import { episodeFormat, type EpisodeScript, type ProductionStep } from "../domain";
 import { targetSecForFormat } from "../production-config";
 import { renderEpisodeAudio, formatTime, type AudioConfig, type TTSProvider } from "../audio";
@@ -48,6 +50,8 @@ export async function generateEpisodeAudio(
       outputRoot: ctx.config.outputDir,
       now: nowIso(ctx),
       targetSec: targetSecForFormat(ctx.config.production, world, episodeFormat(episode)),
+      // Vlastní hudba ze složky assets/music (když tam něco je).
+      music: { dir: path.join(ctx.config.images.assetsDir, "music"), ffmpegPath: (await findFfmpeg(ctx.config.render.ffmpegPath))?.path ?? null },
       onProgress: opts.onProgress,
     });
     const a = rendered.audio!;

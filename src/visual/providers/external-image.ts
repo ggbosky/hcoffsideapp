@@ -70,6 +70,7 @@ export class ExternalImageProvider implements VisualAssetProvider {
   }
 
   character(req: CharacterRequest): Promise<ResolvedAsset> {
+    if (req.mouthClosed) return this.closedMouth(req);
     const target: Expression = this.opts.generateExpressions.includes(req.expression) ? req.expression : "neutral";
     return this.once(`ch:${req.characterId}:${req.expression}`, async () => {
       // V knihovně už je požadovaný (nebo cílový) výraz → lokální řešení.
@@ -94,6 +95,21 @@ export class ExternalImageProvider implements VisualAssetProvider {
         return this.tryGenerate(key, "character", file, () => this.client.generate({ prompt: full, size: "portrait", transparent: true }), fallback);
       }
       return this.tryGenerate(key, "character", file, async () => this.client.edit({ prompt, image: await readFile(neutral.file), size: "portrait", transparent: true }), fallback);
+    });
+  }
+
+  /** Lip-sync: `talking-closed` z knihovny, jinak úprava obrázku `talking` (stejná postava, zavřená pusa). */
+  private closedMouth(req: CharacterRequest): Promise<ResolvedAsset> {
+    return this.once(`ch:${req.characterId}:${req.expression}:closed`, async () => {
+      const open = await this.character({ ...req, mouthClosed: false });
+      if (req.expression !== "talking") return open;
+      const lib = this.local.findCharacter(req, true);
+      if (lib && lib.file.includes("talking-closed")) return this.local.character(req);
+      // Vestavěná kresba má vlastní zavřenou pusu.
+      if (open.source === "builtin" || open.source === "placeholder") return this.local.character(req);
+      const file = this.local.resolvePath(`characters/${req.characterId}/talking-closed.png`);
+      const prompt = "Úplně stejný obrázek, stejná postava, póza, oblečení, barvy, velikost i pozadí. Změň jen ústa: zavřená, rty u sebe (mezi dvěma slovy). Nic jiného neměň.";
+      return this.tryGenerate(`${req.characterId}:talking-closed`, "character", file, async () => this.client.edit({ prompt, image: await readFile(open.file), size: "portrait", transparent: true }), async () => open);
     });
   }
 

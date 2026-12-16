@@ -17,6 +17,8 @@ export interface TextsInput {
   asset: DistributionAsset;
   cta: DistributionConfig["cta"];
   voteUrl: string | null;
+  /** Řádky s odkazem na obchod a sítě (long = celé odkazy, short = stručně). */
+  promo?: { long: string[]; short: string[] };
   /** Kapitoly hlavního dílu („0:00 Úvod“…) – jen styl long. */
   chapters?: string[];
 }
@@ -66,9 +68,11 @@ export function platformTexts(input: TextsInput): PlatformTexts {
     if (ep.recap?.length) parts.push("", "Minule v krátkých dílech:", ...ep.recap.map((r) => `• díl ${r.episode} – ${r.title}`));
     if (input.chapters?.length && asset === "full_episode") parts.push("", "Kapitoly:", ...input.chapters);
     parts.push("", cta);
+    if (input.promo?.long.length) parts.push("", ...input.promo.long);
     if (hashtags.length) parts.push("", hashtags.join(" "));
   } else {
     parts.push(hook, cta);
+    if (input.promo?.short.length) parts.push(input.promo.short.join("\n"));
     if (hashtags.length) parts.push(hashtags.join(" "));
   }
   let caption = parts.join(long ? "\n" : "\n\n").replace(/\n{3,}/g, "\n\n").trim();

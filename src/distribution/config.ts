@@ -53,6 +53,10 @@ export const DistributionConfigSchema = z.object({
   autoSchedule: z.boolean().describe("Připravené výstupy hned zařadit do nejbližších slotů"),
   cta: CtaSchema,
   platforms: z.record(PlatformIdSchema, PlatformSchema),
+  promo: z
+    .object({ long: z.array(z.string()), short: z.array(z.string()) })
+    .default({ long: [], short: [] })
+    .describe("Odkazy na obchod a sítě do popisků (doplní se z config/promo.json)"),
 });
 
 export type DistributionConfig = z.infer<typeof DistributionConfigSchema>;

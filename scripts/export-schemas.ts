@@ -33,6 +33,8 @@ import {
   WorldStateSchema,
 } from "../src/domain";
 
+import { PromoConfigSchema } from "../src/promo";
+
 const OUT = path.resolve("schemas");
 const schemas: Record<string, z.ZodType> = {
   "world-state": WorldStateSchema,
@@ -64,6 +66,8 @@ const schemas: Record<string, z.ZodType> = {
   // krok 9: vícekanálová distribuce – platformy, sloty, CTA; publikační kalendář
   "distribution-config": DistributionConfigSchema,
   distribution: DistributionStoreSchema,
+  // krok 15: promo obchodu a sítí
+  "promo-config": PromoConfigSchema,
 };
 
 await mkdir(OUT, { recursive: true });

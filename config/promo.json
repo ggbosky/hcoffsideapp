@@ -1,0 +1,19 @@
+{
+  "$schema": "../schemas/promo-config.schema.json",
+  "enabled": true,
+  "store": {
+    "name": "Offside Store",
+    "url": "https://ggbosky.github.io/offsidestoreapp/",
+    "pitch": "dresy, čepice a puky HC Offside",
+    "code": ""
+  },
+  "socials": [
+    { "platform": "YouTube", "short": "YT", "handle": "", "url": "" },
+    { "platform": "TikTok", "short": "TT", "handle": "", "url": "" },
+    { "platform": "Instagram", "short": "IG", "handle": "", "url": "" },
+    { "platform": "Facebook", "short": "FB", "handle": "", "url": "" }
+  ],
+  "spoken": "A dres, čepici nebo puk HC Offside si pořídíte v Offside Store, odkaz je v popisku.",
+  "endCardSec": 6,
+  "heading": "PODPOŘ HC OFFSIDE"
+}

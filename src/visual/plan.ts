@@ -73,7 +73,7 @@ export interface SubtitleCue {
   lines: string[];
 }
 
-export type BoardKind = "title" | "decision" | "treasury" | "milestone" | "vote";
+export type BoardKind = "title" | "decision" | "treasury" | "milestone" | "vote" | "promo";
 export interface BoardRow {
   label: string;
   value?: string;
@@ -119,7 +119,8 @@ export interface SegmentPlan {
   subtitles: SubtitleCue[];
   boards: Board[];
   caption: Caption | null;
-  transition: { fadeInSec: number; fadeOutSec: number };
+  /** stingerIn/Out = přechod pruhem v klubových barvách místo stmívačky (na začátku / na konci segmentu). */
+  transition: { fadeInSec: number; fadeOutSec: number; stingerIn?: boolean; stingerOut?: boolean };
 }
 
 export interface EpisodeVisualPlan {
@@ -192,7 +193,23 @@ export function buildEpisodeVisualPlan(input: PlanInput): EpisodeVisualPlan {
   if (total > lastEnd + 0.01) segments.push(outroSegment(input, layout, lastEnd, total));
   else segments.at(-1)!.endTimeSeconds = total;
 
-  for (const seg of segments) seg.transition = { fadeInSec: Math.min(fade, seg.durationSeconds / 4), fadeOutSec: Math.min(fade, seg.durationSeconds / 4) };
+  const stinger = config.transitions.stinger;
+  segments.forEach((seg, i) => {
+    const f = Math.min(fade, seg.durationSeconds / 4);
+    const stingerIn = stinger && i > 0 && seg.durationSeconds > config.transitions.stingerSec * 2;
+    const stingerOut = stinger && i < segments.length - 1 && seg.durationSeconds > config.transitions.stingerSec * 2;
+    // Mezi segmenty přejede pruh (stinger) → bez stmívačky; úplný začátek a konec dílu se dál prolínají.
+    seg.transition = { fadeInSec: stingerIn ? 0 : f, fadeOutSec: stingerOut ? 0 : f, stingerIn, stingerOut };
+  });
+  // Stinger musí být na obou stranách hranice, jinak by byl useknutý.
+  segments.forEach((seg, i) => {
+    const next = segments[i + 1];
+    if (next && seg.transition.stingerOut !== next.transition.stingerIn) {
+      seg.transition.stingerOut = next.transition.stingerIn = false;
+      seg.transition.fadeOutSec = Math.min(fade, seg.durationSeconds / 4);
+      next.transition.fadeInSec = Math.min(fade, next.durationSeconds / 4);
+    }
+  });
   return { version: 1, episodeId: episode.id, aspect, title: episode.title, totalDurationSeconds: total, segments, warnings };
 }
 
@@ -550,6 +567,9 @@ function outroSegment(input: PlanInput, layout: FrameLayout, start: number, end:
   const { episode, world } = input;
   const narration = episode.audio!.narration.find((n) => n.kind === "outro");
   const cur = world.treasury.currency;
+  // Karta obchodu jen u hlavních dílů a jen když výzvě zbyde aspoň 8 s.
+  const promo = episode.format !== "daily_short" && input.config.promo?.rows.length ? input.config.promo : null;
+  const promoStart = promo && end - start - promo.sec >= 8 ? r3(end - promo.sec) : end;
   return {
     id: "outro",
     kind: "outro",
@@ -568,7 +588,7 @@ function outroSegment(input: PlanInput, layout: FrameLayout, start: number, end:
         kind: "vote",
         layout: "full",
         start,
-        end,
+        end: promoStart,
         title: "Jak to bude dál? Rozhodněte!",
         subtitle: episode.nextVote.question,
         rows: [
@@ -581,6 +601,10 @@ function outroSegment(input: PlanInput, layout: FrameLayout, start: number, end:
           { label: "Napište A nebo B do komentářů · odebírejte, ať vám neuteče další díl", tone: "muted" },
         ],
       },
+      // Poslední sekundy: obchod a sítě (config/promo.json).
+      ...(promo && promoStart < end
+        ? [{ id: "promo", kind: "promo" as const, layout: "full" as const, start: promoStart, end, title: promo.heading, subtitle: promo.pitch, rows: promo.rows }]
+        : []),
     ],
     caption: null,
     transition: { fadeInSec: 0, fadeOutSec: 0 },

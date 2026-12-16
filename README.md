@@ -685,6 +685,30 @@ Soubory: `OUTPUT_DIR/episodes/<id>/recording/` (`original.*`, `recording.wav`, `
 `GET /api/episodes/:id/voiceover.docx`, `GET|POST /api/episodes/:id/recording`, `POST /api/episodes/:id/recording/realign`.
 Nahrávka je bez poplatků, nejde přes rozpočet a v ukázce na GitHub Pages ji nahrát nejde (stáhnout Word ano).
 
+### Živější video, AI postavy, hudba a promo (krok 15)
+
+Postup dílu zůstává stejný: **Word scénář → namluvíš → nahraješ MP3 → aplikace dodělá video.** Nově s tvým hlasem pracuje i obraz:
+
+- **Pusa podle hlasu (lip-sync).** Mluvící postava otvírá a zavírá pusu podle hlasitosti tvé nahrávky (po slabikách)
+  a při otevřené puse se lehce „nadechne“. Funguje s nahrávkou i se syntetickým hlasem (`src/visual/voice.ts`).
+- **Karaoke titulky.** Velké tučné titulky s obrysem, právě vyslovované slovo svítí žlutě (časování slov podle hlasu),
+  jméno mluvčího jako barevná samolepka (`config/visual.json › subtitles.karaoke`, `highlightColor`).
+- **Přechody mezi scénami.** Místo stmívačky přes obraz přejede pruh v klubových barvách s nápisem HC OFFSIDE a pod ním
+  zazní švih (`transitions.stinger`, `stingerSec`).
+- **Vlastní hudba.** Dej skladby do `assets/music/` – název začíná `znelka…`/`theme…` (úvod a výzva), `podkres…`/`bed…`
+  (pod scénou) nebo `napeti…`/`tension…` (akce). Nahradí generovanou hudbu, ztlumí se pod řečí, víc skladeb se v dílech
+  střídá. Používej hudbu bez autorských nároků (např. YouTube Audio Library).
+- **Promo obchodu a sítí** (`config/promo.json`): vypravěč na konci dílu řekne promo větu (je i ve Word scénáři),
+  posledních 6 s videa je karta „Podpoř HC Offside“ s odkazem na Offside Store a sítěmi, odkazy jsou v popisu YouTube
+  i v popiscích pro TikTok/Reels/Facebook. **Doplň `url` a `handle` svých sítí** – síť bez adresy se nezobrazí.
+- **AI postavy a prostředí.** Vestavěná vektorová kresba je jen základ. V dashboardu (díl → Video → **🎨 AI postavy
+  a prostředí**) se jednou vygeneruje balíček malovaných obrázků ve stylu vesnického kresleného seriálu: pozadí všech
+  lokací, každá postava v 8 výrazech + se zavřenou pusou (pro lip-sync). Ukládá se do `assets/` a používá ve všech dílech.
+  Nastavení: do `.env` dej `IMAGE_PROVIDER=gemini` (klíč `GEMINI_API_KEY` už máš) a restartuj. Gemini kreslí postavy
+  na zelené pozadí, aplikace ho odklíčuje (FFmpeg) a ořízne. Obrázky z Gemini jsou **placené (~0,04 USD/kus, balíček
+  zhruba 3 USD)**; generuje se po dávkách po 12, každou dávku spouštíš tlačítkem a hlídá ji rozpočet. Nepovedený obrázek
+  smaž z `assets/characters/<postava>/` a vygeneruj znovu. API: `GET|POST /api/assets/pack`.
+
 ## Proměnné prostředí (přehled)
 
 Úplný a okomentovaný seznam je v [`.env.example`](.env.example) – zkopíruj ho do `.env`. Žádná proměnná není
@@ -697,7 +721,7 @@ hudba a efekty, zástupné obrázky, dry-run publikace).
 | Scénář (Claude) | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `CLAUDE_MAX_TOKENS`, `SCRIPT_GENERATOR`, `SCRIPT_FALLBACK_ON_ERROR` |
 | Ekonomika a kola | `ECONOMY_CONFIG`, `AUTO_CLOSE_CHECK_SEC` |
 | Zvuk | `AUDIO_CONFIG`, `TTS_PROVIDER` (`auto` / `elevenlabs` / `gemini` / `piper` / `mock`), `ELEVENLABS_API_KEY`, `GEMINI_API_KEY`, `PIPER_DIR` |
-| Obraz a render | `VISUAL_CONFIG`, `VISUAL_ASSETS_DIR`, `IMAGE_PROVIDER`, `OPENAI_API_KEY`, `FFMPEG_PATH`, `FFMPEG_JOBS`, `VIDEO_QUALITY` |
+| Obraz a render | `VISUAL_CONFIG`, `VISUAL_ASSETS_DIR`, `IMAGE_PROVIDER` (`auto` / `local` / `openai` / `gemini`), `OPENAI_API_KEY`, `PROMO_CONFIG`, `FFMPEG_PATH`, `FFMPEG_JOBS`, `VIDEO_QUALITY` |
 | Publikace a automatizace | `PUBLISH_CONFIG`, `DRY_RUN`, `PUBLISHER`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `PIPELINE_AUTORUN_SEC`, `PIPELINE_TRIGGER` |
 | Kvalita a import hlasů | `PRODUCTION_CONFIG`, `PACING_ENFORCE`, `INGEST_WEBHOOK_TOKEN`, `INGEST_URL_TOKEN` |
 | Provoz (krok 7) | `OPERATIONS_CONFIG`, `BUDGET_MODE`, `BUDGET_DAILY_USD`, `BUDGET_EPISODE_USD`, `QUALITY_GATE`, `SNAPSHOTS` |

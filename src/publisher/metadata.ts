@@ -127,6 +127,7 @@ export function buildEpisodeMetadata(input: MetadataInput): EpisodeMetadata {
   for (const o of nextVote.options) cta.push(`${o.id}) ${ytText(o.label)}${o.cost ? ` (stojí ${o.cost} ${cur})` : " (zdarma)"}`);
   cta.push(config.voteUrl ? `Hlasuj tady: ${config.voteUrl}` : "Napiš do komentáře písmeno své volby!");
   parts.push(cta.join("\n"));
+  if (config.promoLines?.length) parts.push(config.promoLines.map(ytText).join("\n"));
   const hashtags = config.hashtags.slice(0, 15);
   if (config.footer.trim()) parts.push(ytText(config.footer));
   if (hashtags.length) parts.push(hashtags.join(" "));

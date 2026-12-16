@@ -63,7 +63,22 @@ export const VisualConfigSchema = z.object({
     punchInZoom: z.number().min(1).max(1.4).default(1.14).describe("Střihový „punch-in“ na emotivní repliky (1 = vypnuto)"),
     punchInGapSec: z.number().min(0).max(60).default(7).describe("Nejmenší odstup dvou punch-inů (aby nebyly otravné)"),
   }),
-  transitions: z.object({ fadeSec: Sec.max(2).describe("Prolnutí přes černou mezi segmenty") }),
+  transitions: z.object({
+    fadeSec: Sec.max(2).describe("Prolnutí přes černou mezi segmenty"),
+    stinger: z.boolean().default(true).describe("Přechod mezi scénami: přes obraz přejede pruh v klubových barvách (místo stmívačky)"),
+    stingerSec: z.number().min(0.2).max(1.5).default(0.5).describe("Délka celého přechodu (půlka na konci scény, půlka na začátku další)"),
+  }),
+  promo: z
+    .object({
+      heading: z.string(),
+      pitch: z.string(),
+      sec: z.number().min(0).max(20),
+      rows: z.array(z.object({ label: z.string(), value: z.string().optional(), tone: z.enum(["ok", "warn", "muted", "accent"]).optional() })),
+    })
+    .nullable()
+    .default(null)
+    .describe("Karta obchodu a sítí na konci dílu (doplní se z config/promo.json)"),
+  lipSync: z.boolean().default(true).describe("Mluvčí otvírá a zavírá pusu podle hlasu v dialogové stopě (nahraný hlas i TTS)"),
   characters: z.object({
     wideHeight: z.number().min(0.1).max(1.5).describe("Výška postavy v celku (podíl výšky obrazu)"),
     mediumHeight: z.number().min(0.1).max(1.5),
@@ -80,6 +95,8 @@ export const VisualConfigSchema = z.object({
     maxLines: z.number().int().min(1).max(3),
     fontSize: z.number().min(0.02).max(0.1).describe("Velikost písma jako podíl výšky obrazu"),
     holdSec: Sec.describe("Jak dlouho titulek zůstane po konci repliky"),
+    karaoke: z.boolean().default(true).describe("Zvýrazňovat právě vyslovované slovo (časování podle hlasu)"),
+    highlightColor: z.string().default("#ffd23f").describe("Barva právě vyslovovaného slova"),
   }),
   profiles: z
     .object({ "16:9": ProfileSchema, "9:16": ProfileSchema })
@@ -91,8 +108,9 @@ export const VisualConfigSchema = z.object({
     storyboardWidth: z.number().int().min(160).max(1920),
   }),
   external: z.object({
-    provider: z.literal("openai"),
-    model: z.string().describe("Model pro generování obrázků, např. gpt-image-2"),
+    provider: z.enum(["openai", "gemini"]).default("openai").describe("Výchozí služba pro IMAGE_PROVIDER=auto"),
+    model: z.string().describe("Model OpenAI pro generování obrázků, např. gpt-image-2"),
+    geminiModel: z.string().default("gemini-2.5-flash-image").describe("Model Gemini pro obrázky (IMAGE_PROVIDER=gemini)"),
     quality: z.enum(["low", "medium", "high", "auto"]),
     timeoutSec: z.number().positive(),
     maxImagesPerRun: z.number().int().min(0).max(100).describe("Pojistka proti nečekané útratě"),

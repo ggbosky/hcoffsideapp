@@ -79,6 +79,7 @@
     "timeoutSec": 180,
     "maxImagesPerRun": 12,
     "generateExpressions": ["neutral", "talking"],
-    "style": "2D kreslený animovaný seriál, čisté obrysy, ploché barvy, jemné stíny, přátelský komiksový styl"
+    "geminiModel": "gemini-2.5-flash-image",
+    "style": "Vibrant high-quality 2D cartoon illustration for a funny Czech village ice-hockey animated YouTube series. Thick dark brown-black outlines, big round white eyes with small black pupils, large noses, rosy cheeks, stubble on men, exaggerated comedic expressions and poses, warm bright cheerful colors, soft cel shading with gentle gradients, clean detailed shapes. Consistent character design. No text, no letters, no logos, no watermark."
   }
 }

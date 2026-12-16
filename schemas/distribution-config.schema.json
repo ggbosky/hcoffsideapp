@@ -209,6 +209,32 @@
         "facebook",
         "web"
       ]
+    },
+    "promo": {
+      "default": {
+        "long": [],
+        "short": []
+      },
+      "description": "Odkazy na obchod a sítě do popisků (doplní se z config/promo.json)",
+      "type": "object",
+      "properties": {
+        "long": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "short": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "long",
+        "short"
+      ]
     }
   },
   "required": [

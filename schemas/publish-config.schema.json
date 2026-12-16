@@ -72,6 +72,14 @@
         "footer": {
           "type": "string",
           "description": "Patička popisu – např. informace o AI tvorbě"
+        },
+        "promoLines": {
+          "default": [],
+          "description": "Odkazy na obchod a sítě (doplní se z config/promo.json)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

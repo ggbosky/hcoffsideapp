@@ -16,6 +16,7 @@ export const PublishConfigSchema = z.object({
     hashtags: z.array(z.string().regex(/^#\S+$/)).max(15),
     voteUrl: z.string().url().nullable().describe("Kam posílat fanoušky hlasovat (null = do komentářů)"),
     footer: z.string().describe("Patička popisu – např. informace o AI tvorbě"),
+    promoLines: z.array(z.string()).default([]).describe("Odkazy na obchod a sítě (doplní se z config/promo.json)"),
   }),
   chapters: z.object({
     minChapterSec: z.number().min(10).describe("YouTube: kapitola musí mít aspoň 10 s"),

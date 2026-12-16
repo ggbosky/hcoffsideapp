@@ -109,6 +109,19 @@ replikami s vyjeveným výrazem). Cedule v rozích, popisek místa a karty hlaso
 (krémová plocha, tlustý obrys, tmavý text, hlavička v barvě mantinelu); postavy jsou v celku i polocelku větší
 (`config/visual.json › characters`) a noc tónuje obraz jen lehce, aby zůstal veselý.
 
+**Krok 15 – živější obraz.** `visual/voice.ts` spočítá z dialogové stopy (`audio.fullMixPath`, jen hlasy) obálku hlasitosti
+po 10 ms. `compose.ts` z ní (1) rozdělí stav s mluvčím na úseky otevřené/zavřené pusy (`mouthSpans`, min. 2 snímky,
+zavřená pusa = `CharacterRequest.mouthClosed` → `talking-closed.png` v knihovně, ve vestavěné kresbě `withClosedMouth`),
+při otevřené puse postavu o 1,4 % natáhne; (2) rozdělí titulek na slova (`wordTimes`: úsek s hlasem podělený podle
+délky slov) a vrstvu rozhraní přepíná na začátku každého slova (`UiContent.activeWord`). Stejné snímky se ukládají jen
+jednou, takže na stav vzniknou 2 PNG scény. Přechody: `plan.ts` nastaví `transition.stingerIn/Out` (místo prolínačky),
+`compose.ts` vloží do vrstvy rozhraní snímek po snímku `stingerSvg(p)` – půlka na konci segmentu, půlka na začátku
+dalšího, v p = 0,5 zakrývá celý obraz. Promo (`src/promo.ts`, `config/promo.json`) se při načtení rozdělí do
+`audio.narration.promoSentence`, `visual.promo` (karta `kind: "promo"` na konci výzvy), `distribution.promo`
+a `publish.metadata.promoLines`. AI obrázky: `providers/gemini-image.ts` (generateContent, `responseModalities: IMAGE`,
+reference při úpravě výrazu) + `chroma.ts` (FFmpeg colorkey + ořez podle alfy); `app.generateAssetPack` dávkuje
+a hlídá rozpočet.
+
 **Časování:** osa se dělí na snímky globálně, `frame = round(t × fps)`; segment má `round(end×fps) − round(start×fps)`
 snímků, takže se zaokrouhlení nesčítá a každý střih sedí na ±½ snímku od `startTimeSeconds` scény. Zvuk se
 skládá zvlášť a přesně podle osy studia.

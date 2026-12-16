@@ -846,6 +846,19 @@ async function renderEpisode() {
       aspectChoice.set(ep.id, aspectSel.value);
       renderEpisode();
     };
+  const packBtn = $("#btn-pack");
+  if (packBtn)
+    packBtn.onclick = async () => {
+      packBtn.disabled = true;
+      packBtn.textContent = "🎨 Generuji… (může trvat několik minut)";
+      try {
+        const r = await api("/api/assets/pack", { method: "POST", body: { maxImages: Number(packBtn.dataset.n) || 12 } });
+        toast(`🎨 Hotovo: ${r.generated} nových obrázků, v knihovně ${r.status.ready}/${r.status.total}.${r.warnings.length ? ` ⚠ ${r.warnings.slice(0, 2).join(" · ")}` : ""} Přerenderuj video.`);
+      } catch (err) {
+        toast(err.message, true);
+      }
+      renderEpisode();
+    };
   $("#btn-video-preview").onclick = () => renderVideo(true);
   $("#btn-video").onclick = () => renderVideo(false);
   $("#btn-docx").onclick = async () => {
@@ -1074,7 +1087,6 @@ async function renderVideoPanel(ep) {
   const plan = await api(`/api/episodes/${ep.id}/visual-plan${isVariant ? `?format=${encodeURIComponent(aspect)}` : ""}`).catch(() => null);
   const planTable = plan
     ? `<details class="plan"><summary>Vizuální plán ${esc(plan.aspect ?? aspect)}: ${plan.segments.length} segmentů (kamera, postavy, tabule)</summary>
-        <details class="plan"><summary>🎞 Dialogové stopy jednotlivých scén (${ep.scenes.length})</summary>
     <table class="audio-scenes"><thead><tr><th>Segment</th><th>Čas</th><th>Kamera</th><th>Na scéně (🗣 mluví)</th><th>Tabule</th></tr></thead><tbody>
         ${plan.segments
           .map((s) => {
@@ -1099,7 +1111,28 @@ async function renderVideoPanel(ep) {
   const playersHtml = isVariant
     ? `${player(variant?.full, `Varianta ${esc(aspect)}`)}${player(variant?.preview, `Náhled ${esc(aspect)}`)}`
     : `${player(v?.full, `Celý díl ${esc(mainAspect(ep))}`)}${player(v?.preview, "Rychlý náhled")}${variants.length ? `<p class="muted small">Varianty: ${variants.map((x) => `${esc(x.aspect)}${x.full ? ` · <a href="${media(x.full.path)}" download>MP4</a>` : " (jen náhled)"}`).join(", ")}</p>` : ""}`;
-  return `<div class="audio-panel video-panel ${aspect === "9:16" ? "portrait" : ""}">${head}${notes}${variantNote}${playersHtml}${isVariant ? "" : stats + storyboard}${planTable}${warnings}</div>`;
+  const pack = isVariant ? "" : await assetPackCard();
+  return `<div class="audio-panel video-panel ${aspect === "9:16" ? "portrait" : ""}">${head}${notes}${pack}${variantNote}${playersHtml}${isVariant ? "" : stats + storyboard}${planTable}${warnings}</div>`;
+}
+
+/** Krok 15: balíček AI obrázků (postavy ve všech výrazech + prostředí) – vygeneruje se jednou, pak platí pro všechny díly. */
+async function assetPackCard() {
+  if (isDemo()) return "";
+  const p = await api("/api/assets/pack").catch(() => null);
+  if (!p) return "";
+  const pct = Math.round((p.ready / Math.max(1, p.total)) * 100);
+  const done = p.missing === 0;
+  const body = done
+    ? `<p class="small">✅ Všech ${p.total} obrázků je v knihovně (<code>${esc(p.assetsDir)}</code>) – každý díl je používá automaticky.</p>`
+    : p.generator
+      ? `<p class="small">Chybí <b>${p.missing}</b> z ${p.total} obrázků (pozadí, postavy ve všech výrazech, zavřená pusa pro mluvení). Odhad ceny celého balíčku: <b>~${p.estimatedUsd.toFixed(2)} USD</b> (${p.perImageUsd} USD/obrázek, ${esc(p.generator)}). Generuje se po dávkách – každou dávku spustíš sám.</p>
+         <div class="row"><button class="small gold" id="btn-pack" data-n="12">🎨 Vygenerovat dalších ${Math.min(12, p.missing)} obrázků (~${(Math.min(12, p.missing) * p.perImageUsd).toFixed(2)} USD)</button></div>`
+      : `<p class="small">Teď se kreslí vestavěné vektorové postavy. Kvalitnější malované postavy a prostředí (styl vesnického kresleného seriálu) vygeneruje AI jednou do knihovny – pak se používají ve všech dílech.</p>
+         <p class="warning small">ℹ ${esc(p.howTo)}</p>`;
+  return `<section class="card voiceover" style="margin:.6rem 0">
+    <div class="audio-head"><h4>🎨 AI postavy a prostředí</h4><span class="badge">${p.ready}/${p.total} · ${pct} %</span></div>
+    <div class="meter"><div style="width:${pct}%"></div></div>${body}
+  </section>`;
 }
 
 // ── Pipeline a publikace (krok 5) ───────────────────────────────────────────

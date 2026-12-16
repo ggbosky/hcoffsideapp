@@ -26,8 +26,8 @@ export function svgDoc(viewW: number, viewH: number, body: string, outW = viewW,
 // ── vestavěná kresba (postavy a pozadí lokací) ───────────────────────────────
 
 /** Vestavěný obrázek postavy (600×900, průhledné pozadí) – viz art/characters.ts. */
-export function builtinCharacterSvg(character: Pick<Character, "id" | "canSpeak" | "visual"> | null, id: string, expression: Expression): string {
-  return characterSprite(character, id, expression);
+export function builtinCharacterSvg(character: Pick<Character, "id" | "canSpeak" | "visual"> | null, id: string, expression: Expression, mouthClosed = false): string {
+  return characterSprite(character, id, expression, { mouthClosed });
 }
 
 /** Vestavěné pozadí lokace 16:9 – viz art/backgrounds.ts. */
@@ -98,12 +98,16 @@ const PAPER = "#fffdf5";
 
 export interface UiContent {
   subtitle: SubtitleCue | null;
+  /** Karaoke: index právě vyslovovaného slova titulku (počítáno přes všechny řádky). */
+  activeWord?: number | null;
   boards: Board[];
   caption: Caption | null;
 }
 
 export interface UiOptions {
   layout: FrameLayout;
+  /** Barva právě vyslovovaného slova (karaoke). */
+  highlightColor?: string;
   burnInSubtitles: boolean;
   showSpeaker: boolean;
 }
@@ -112,7 +116,7 @@ export function uiLayerBody(w: number, h: number, ui: UiContent, opts: UiOptions
   let body = "";
   if (ui.caption) body += captionSvg(w, h, ui.caption.text, opts.layout);
   for (const b of ui.boards) body += b.layout === "full" ? opsSvg(w, h, fullBoardOps(opts.layout, b, { tone: (t) => TONE[t ?? "accent"] })) : cornerBoardSvg(w, h, b, opts.layout);
-  if (ui.subtitle && opts.burnInSubtitles) body += subtitleSvg(w, h, ui.subtitle, opts);
+  if (ui.subtitle && opts.burnInSubtitles) body += subtitleSvg(w, h, ui.subtitle, opts, ui.activeWord ?? null);
   return body;
 }
 
@@ -130,7 +134,7 @@ export function speakerColor(name: string): string {
  * Titulky ve stylu krátkých videí: velké tučné písmo s tlustým tmavým obrysem, jméno mluvčího
  * v jeho barvě a jen jemné ztmavení pod textem (žádná krabice přes obraz).
  */
-function subtitleSvg(w: number, h: number, cue: SubtitleCue, opts: UiOptions): string {
+function subtitleSvg(w: number, h: number, cue: SubtitleCue, opts: UiOptions, active: number | null = null): string {
   const s = opts.layout.subtitle;
   const fs = h * s.fontSize;
   const lh = h * s.lineHeight;
@@ -138,19 +142,33 @@ function subtitleSvg(w: number, h: number, cue: SubtitleCue, opts: UiOptions): s
   const box = subtitleBox(opts.layout, cue.lines, speaker);
   const cx = w * s.centerX;
   const y = h * box.y0;
-  const outline = `stroke="#05080f" stroke-width="${n(fs * 0.24)}" stroke-linejoin="round" paint-order="stroke"`;
+  const outline = (k = 0.26) => `stroke="${INK}" stroke-width="${n(fs * k)}" stroke-linejoin="round" paint-order="stroke"`;
   let t = "";
   let ty = y + fs * 0.35 + lh * 0.8;
   if (speaker) {
-    t += `<text x="${n(cx)}" y="${n(ty)}" font-size="${n(fs * 0.78)}" font-weight="bold" fill="${speakerColor(speaker)}" text-anchor="middle" ${outline} letter-spacing="1">${esc(speaker.toUpperCase())}</text>`;
+    // Jmenovka mluvčího jako samolepka v jeho barvě.
+    const sfs = fs * 0.62;
+    const tw = speaker.length * sfs * 0.72 + sfs * 1.4;
+    const th = sfs * 1.55;
+    const ry = ty - sfs * 1.15;
+    t += `<rect x="${n(cx - tw / 2)}" y="${n(ry)}" width="${n(tw)}" height="${n(th)}" rx="${n(th * 0.45)}" fill="${speakerColor(speaker)}" stroke="${INK}" stroke-width="${n(Math.max(2, sfs * 0.14))}"/>`;
+    t += `<text x="${n(cx)}" y="${n(ry + th * 0.72)}" font-size="${n(sfs)}" font-weight="bold" fill="${INK}" text-anchor="middle" letter-spacing="1">${esc(speaker.toUpperCase())}</text>`;
     ty += lh;
   }
+  let wi = 0;
   for (const line of cue.lines) {
-    t += `<text x="${n(cx)}" y="${n(ty)}" font-size="${n(fs)}" font-weight="bold" fill="#ffffff" text-anchor="middle" ${outline}>${esc(line)}</text>`;
+    const ws = line.split(/\s+/).filter(Boolean);
+    const spans = ws
+      .map((word) => {
+        const on = active !== null && wi++ === active;
+        return `<tspan${on ? ` fill="${opts.highlightColor ?? "#ffd23f"}"` : ""}>${esc(word)}</tspan>`;
+      })
+      .join(" ");
+    t += `<text x="${n(cx)}" y="${n(ty)}" font-size="${n(fs)}" font-weight="bold" fill="#ffffff" text-anchor="middle" ${outline()}>${spans}</text>`;
     ty += lh;
   }
   const bandTop = Math.max(0, y - fs * 1.6);
-  const fade = `<defs><linearGradient id="subfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05080f" stop-opacity="0"/><stop offset="1" stop-color="#05080f" stop-opacity="0.55"/></linearGradient></defs><rect x="0" y="${n(bandTop)}" width="${w}" height="${n(h - bandTop)}" fill="url(#subfade)"/>`;
+  const fade = `<defs><linearGradient id="subfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05080f" stop-opacity="0"/><stop offset="1" stop-color="#05080f" stop-opacity="0.4"/></linearGradient></defs><rect x="0" y="${n(bandTop)}" width="${w}" height="${n(h - bandTop)}" fill="url(#subfade)"/>`;
   return `${fade}${t}`;
 }
 
@@ -209,3 +227,25 @@ function opsSvg(w: number, h: number, ops: DrawOps): string {
   return `<g>${out}</g>`;
 }
 
+
+// ── přechod mezi scénami (stinger) ───────────────────────────────────────────
+
+/**
+ * Pruh v klubových barvách, který přejede přes obraz zprava doleva. `p` = 0…1 přes celý přechod;
+ * v p = 0,5 (střih) zakrývá celý obraz, takže střih není vidět.
+ */
+export function stingerSvg(w: number, h: number, p: number, label = "HC OFFSIDE"): string {
+  const e = p * p * (3 - 2 * p);
+  const cx = w * (0.5 + 3 * (0.5 - e));
+  const hw = w * 0.85;
+  const sk = w * 0.15;
+  const poly = (o: number, inset: number) =>
+    `${n(cx - hw + sk + o + inset)},0 ${n(cx + hw + sk + o - inset)},0 ${n(cx + hw - sk + o - inset)},${h} ${n(cx - hw - sk + o + inset)},${h}`;
+  const stripe = w * 0.035;
+  const fs = h * 0.13;
+  return `<g><polygon points="${poly(0, 0)}" fill="#f4c430"/><polygon points="${poly(0, stripe)}" fill="${INK}"/><polygon points="${poly(0, stripe * 1.35)}" fill="#2f6fbf"/>
+    <polygon points="${poly(0, stripe * 3.2)}" fill="#3b82d6"/>
+    <circle cx="${n(cx)}" cy="${n(h * 0.42)}" r="${n(h * 0.1)}" fill="${INK}" stroke="#fff" stroke-width="${n(h * 0.012)}"/>
+    <ellipse cx="${n(cx)}" cy="${n(h * 0.4)}" rx="${n(h * 0.065)}" ry="${n(h * 0.025)}" fill="#3a3a48"/>
+    <text x="${n(cx)}" y="${n(h * 0.66)}" font-size="${n(fs)}" font-weight="bold" fill="#fff" text-anchor="middle" stroke="${INK}" stroke-width="${n(fs * 0.16)}" stroke-linejoin="round" paint-order="stroke" font-style="italic">${esc(label)}</text></g>`;
+}

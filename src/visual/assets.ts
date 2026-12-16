@@ -40,6 +40,8 @@ export interface CharacterRequest {
   characterId: string;
   character: Character | null;
   expression: Expression;
+  /** Lip-sync: mluvčí mezi slabikami (zavřená pusa). V knihovně `talking-closed.png`; bez něj se použije `talking`. */
+  mouthClosed?: boolean;
 }
 
 /** Adapter: odkud se berou obrázky pozadí a postav. */
@@ -86,6 +88,10 @@ export class LocalAssetProvider implements VisualAssetProvider {
 
   /** Hledá obrázek postavy; `exact` = jen požadovaný výraz, jinak i náhradní (talking → happy → neutral…). */
   findCharacter(req: CharacterRequest, exact = false): { file: string; expression: Expression } | null {
+    if (req.mouthClosed && req.expression === "talking") {
+      const closed = this.firstExisting(IMAGE_EXT.map((e) => `characters/${req.characterId}/talking-closed${e}`));
+      if (closed) return { file: closed, expression: "talking" };
+    }
     const chain = exact ? [req.expression] : expressionFallbacks(req.expression);
     for (const expression of chain) {
       const file = this.firstExisting([
@@ -108,14 +114,15 @@ export class LocalAssetProvider implements VisualAssetProvider {
   }
 
   character(req: CharacterRequest): Promise<ResolvedAsset> {
-    const key = `${req.characterId}:${req.expression}`;
+    const closed = !!req.mouthClosed && req.expression === "talking";
+    const key = `${req.characterId}:${req.expression}${closed ? ":closed" : ""}`;
     return this.once(key, async () => {
       const found = this.findCharacter(req);
       if (found) {
         const note = found.expression === req.expression ? null : `výraz „${req.expression}“ chybí, použit „${found.expression}“`;
         return describe("character", key, found.file, "library", note);
       }
-      const svg = builtinCharacterSvg(req.character, req.characterId, req.expression);
+      const svg = builtinCharacterSvg(req.character, req.characterId, req.expression, closed);
       return describe("character", key, await this.cached(svg), "builtin", "vestavěná kresba");
     });
   }

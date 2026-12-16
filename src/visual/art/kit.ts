@@ -160,6 +160,21 @@ export interface FaceOpts {
 /**
  * Oči, obočí a ústa podle výrazu. Hlava je kolem (300, 230); `cy` je výška očí.
  */
+/**
+ * Zavřená pusa při mluvení (lip-sync střídá otevřenou a tuto). Nastavuje se jen po dobu
+ * synchronního kreslení jedné postavy – viz characterSprite(…, { mouthClosed }).
+ */
+let mouthClosed = false;
+export function withClosedMouth<T>(closed: boolean, fn: () => T): T {
+  const prev = mouthClosed;
+  mouthClosed = closed;
+  try {
+    return fn();
+  } finally {
+    mouthClosed = prev;
+  }
+}
+
 export function faceFeatures(e: Expression, o: FaceOpts = {}): string {
   const cx = o.cx ?? 300;
   const ey = o.cy ?? 226;
@@ -240,7 +255,10 @@ export function faceFeatures(e: Expression, o: FaceOpts = {}): string {
     worried: line(`M${cx - mw * 0.7} ${my + 12} Q${cx - mw * 0.35} ${my - 2} ${cx} ${my + 10} Q${cx + mw * 0.35} ${my - 2} ${cx + mw * 0.7} ${my + 12}`, 7, INK),
     sad: line(`M${cx - mw * 0.8} ${my + 16} Q${cx} ${my - 12} ${cx + mw * 0.8} ${my + 16}`, 8, INK),
   };
-  return eyes + (brow === "none" ? "" : browsByExpr[e]) + mouths[e];
+  // Mluvení se zavřenou pusou: rty u sebe, jen tmavá škvírka (mezi slabikami).
+  const closed = `<path d="M${cx - mw * 0.85} ${my + 4} Q${cx} ${my - 6} ${cx + mw * 0.85} ${my + 4} Q${cx} ${my + 16} ${cx - mw * 0.85} ${my + 4}Z" fill="${lip}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`;
+  const mouth = mouthClosed && e === "talking" ? closed : mouths[e];
+  return eyes + (brow === "none" ? "" : browsByExpr[e]) + mouth;
 }
 
 // ── bublina nálady kolem hlavy (efekt, zvýrazní emoci i na malé velikosti) ────

@@ -519,21 +519,25 @@ export function fullBoardOps(
     const tone = colors.tone(row.tone ?? "accent");
     // Světlá karta s tlustým tmavým obrysem (styl samolepky).
     ops.rects.push({ box: { x0: cardX, x1: cardX + v.cardW, y0: y, y1: y + cardH }, rx: cardH * 0.25, fill: "#fffdf5", stroke: "#14111f" });
-    const r = cardH * 0.32;
-    const cx = cardX + (cardH * 0.6) / layout.ratio;
-    ops.circles.push({ cx, cy: y + cardH / 2, r, fill: "#e63946" });
+    // Kolečko s písmenem jen u voleb („A  …“); řádek bez písmene (výzva k akci) je přes celou kartu.
     const [letter, ...rest] = row.label.split("  ");
-    text(cx, y + cardH / 2 + fs * 0.42, fs * 1.2, letter ?? "", { bold: true });
+    const badge = rest.length > 0;
+    const cx = cardX + (cardH * 0.6) / layout.ratio;
+    if (badge) {
+      ops.circles.push({ cx, cy: y + cardH / 2, r: cardH * 0.32, fill: "#e63946" });
+      const ls = (letter ?? "").length > 1 ? fs * 0.82 : fs * 1.2;
+      text(cx, y + cardH / 2 + ls * 0.36, ls, letter ?? "", { bold: true });
+    }
     const valueW = row.value ? textWidth(layout, row.value.length, fs, true) : 0;
-    const labelX = cardX + (cardH * 1.15) / layout.ratio;
+    const labelX = badge ? cardX + (cardH * 1.15) / layout.ratio : cardX + (fs * 1.2) / layout.ratio;
     const room = cardX + v.cardW - (fs * 1.5) / layout.ratio - valueW - labelX;
     const maxChars = Math.min(v.labelChars, charsFor(layout, room, fs, true));
-    const label = rest.join("  ") || row.label;
+    const label = badge ? rest.join("  ") : row.label;
     const lines = v.labelLines > 1 ? wrapText(label, maxChars).slice(0, v.labelLines) : [trimTo(label, maxChars)];
     if (v.labelLines > 1 && wrapText(label, maxChars).length > v.labelLines) lines[lines.length - 1] = trimTo(`${lines.at(-1)!} …`, maxChars);
     const lh = fs * 1.2;
     const firstY = y + cardH / 2 + fs * 0.36 - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, k) => text(labelX, firstY + k * lh, fs, l, { anchor: "start", fill: "#14111f", bold: true }));
+    lines.forEach((l, k) => text(labelX, firstY + k * lh, fs, l, { anchor: "start", fill: badge ? "#14111f" : "#6b6255", bold: badge }));
     if (row.value) text(cardX + v.cardW - fs / layout.ratio, y + cardH / 2 + fs * 0.36, fs, row.value, { anchor: "end", bold: true, fill: tone });
   });
   return ops;

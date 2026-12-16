@@ -26,6 +26,7 @@ export const AudioConfigSchema = z.object({
       .default("{hook} {series}, pilotní díl.")
       .describe("Úvod PRVNÍHO dílu – představí seriál a jak funguje hlasování"),
     outroTemplate: z.string().describe("Proměnné: {question} {options}"),
+    promoSentence: z.string().default("").describe("Promo věta na konci výzvy (doplní se z config/promo.json › spoken; jen hlavní díly)"),
     shortIntroTemplate: z.string().default("{series}, krátký díl {number}: {title}.").describe("Krátký denní díl (krok 9) – rychlý úvod"),
     shortOutroTemplate: z.string().default("{question} Hlasujte hned: {options}!").describe("Krátký denní díl – jasná volba na konci"),
     recapTemplate: z.string().default("Minule jste viděli: {recap}.").describe("Hlavní díl – rekapitulace krátkých dílů; {recap} = jejich shrnutí"),

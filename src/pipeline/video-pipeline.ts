@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { formatTime } from "../audio";
 import { AudioManifestSchema } from "../audio/manifest";
+import { voiceEnvelopeFromWav, type VoiceEnvelope } from "../visual/voice";
 import { episodeFormat, primaryAspect, type AspectRatio, type EpisodeScript, type EpisodeVideo, type ProductionStep, type VideoRender, type VideoVariant } from "../domain";
 import { clipCues, probeMp4, toSrt, toVtt, type AudioCueInput, type VideoRenderer } from "../renderer";
 import { AppError, conflict, notFound } from "../shared/errors";
@@ -103,8 +104,11 @@ export async function generateEpisodeVideo(ctx: ServiceContext, deps: VideoDeps,
     await rm(framesDir, { recursive: true, force: true });
     const storyboardDir = mode === "full" && !variant ? path.join(epDir, "visual", "storyboard") : null;
     if (storyboardDir) await rm(storyboardDir, { recursive: true, force: true });
+    // Obálka dialogové stopy (jen hlasy) → lip-sync a karaoke titulky.
+    const voice = await loadVoice(ctx.config.outputDir, episode);
     const composed = await composeLayers({
       plan,
+      voice,
       world,
       characters,
       provider,
@@ -287,6 +291,19 @@ function assetCounts(c: ComposeResult) {
   const counts = { library: 0, generated: 0, builtin: 0, placeholder: 0 };
   for (const a of c.assets) counts[a.source]++;
   return counts;
+}
+
+/** Obálka hlasitosti dialogové stopy (bez hudby); chybí-li, vrátí null. */
+async function loadVoice(outRoot: string, episode: EpisodeScript): Promise<VoiceEnvelope | null> {
+  const rel = episode.audio?.fullMixPath;
+  if (!rel) return null;
+  const file = path.join(outRoot, rel);
+  if (!existsSync(file)) return null;
+  try {
+    return voiceEnvelopeFromWav(await readFile(file));
+  } catch {
+    return null;
+  }
 }
 
 /** Zvuk pro render: dialogová stopa + hudba/efekty z manifestu, které už mají soubor. */

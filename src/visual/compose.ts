@@ -8,7 +8,8 @@ import type { OutputSettings, VisualConfig } from "./config";
 import { computeLayout, type FrameLayout } from "./layout";
 import type { CameraMove, EpisodeVisualPlan, SegmentPlan, VisualState } from "./plan";
 import { ImageCache, svgToPng } from "./raster";
-import { isUiEmpty, svgDoc, uiLayerBody, worldLayerBody, worldLayerSvg, type UiContent } from "./svg";
+import { isUiEmpty, stingerSvg, svgDoc, uiLayerBody, worldLayerBody, worldLayerSvg, type UiContent } from "./svg";
+import { mouthSpans, wordTimes, type VoiceEnvelope, type WordTime } from "./voice";
 
 /*
  * Skládání vrstev: z vizuálního plánu a obrázků z knihovny vyrobí PNG snímky
@@ -61,6 +62,8 @@ export interface ComposeInput {
   framesDir: string;
   /** null = bez storyboardu */
   storyboardDir: string | null;
+  /** Obálka dialogové stopy: pohyb úst mluvčího a časování slov v titulcích (null = bez zvuku). */
+  voice?: VoiceEnvelope | null;
   /** Skládat jen úsek osy (rychlý náhled). */
   range?: { start: number; end: number };
   onProgress?: (done: number, total: number) => void;
@@ -72,7 +75,7 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
   const W = output.width;
   const H = output.height;
   const layout = computeLayout(plan.aspect ?? "16:9", config);
-  const uiOpts = { layout, burnInSubtitles: config.subtitles.burnIn, showSpeaker: config.subtitles.showSpeaker };
+  const uiOpts = { layout, burnInSubtitles: config.subtitles.burnIn, showSpeaker: config.subtitles.showSpeaker, highlightColor: config.subtitles.highlightColor };
   const images = new ImageCache();
   const assets = new Map<string, ResolvedAsset>();
   const written = new Set<string>();
@@ -109,23 +112,41 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
         : null;
     const bgRef = background ? await images.get(background.file) : null;
 
-    const worldFor = async (state: VisualState) => {
+    // `open` = lip-sync: null = beze změny, true/false = mluvčí má otevřenou/zavřenou pusu.
+    const worldFor = async (state: VisualState, open: boolean | null = null) => {
       const chars = [];
       for (const stage of state.characters) {
+        const talking = open !== null && stage.speaking && stage.expression === "talking";
         const asset = track(
-          await provider.character({ characterId: stage.characterId, character: input.characters.find((c) => c.id === stage.characterId) ?? null, expression: stage.expression }),
+          await provider.character({
+            characterId: stage.characterId,
+            character: input.characters.find((c) => c.id === stage.characterId) ?? null,
+            expression: stage.expression,
+            mouthClosed: talking && !open,
+          }),
         );
-        chars.push({ stage, image: await images.get(asset.file) });
+        // Při otevřené puse se mluvčí lehce „nadechne“ (natáhne od chodidel) – postava žije.
+        const lifted = talking && open ? { ...stage, height: stage.height * 1.014, top: (stage.top ?? 0) - stage.height * 0.014 } : stage;
+        chars.push({ stage: lifted, image: await images.get(asset.file) });
       }
       return { w: W, h: H, segment: seg, background: bgRef, characters: chars };
     };
 
-    // Vrstva scény – jeden snímek na stav.
+    // Vrstva scény – snímek na stav; u mluvčího se střídá otevřená a zavřená pusa podle hlasu.
     const world: FrameSpan[] = [];
     for (const state of seg.states) {
       if (!overlaps(state.start, state.end)) continue;
       const layer = await worldFor(state);
-      world.push({ file: await writePng(worldLayerSvg({ ...layer, scale: output.supersample }), "w"), start: state.start, end: state.end });
+      const speaking = state.characters.some((c) => c.speaking && c.expression === "talking");
+      if (speaking && config.lipSync) {
+        for (const m of mouthSpans(input.voice ?? null, state.start, state.end, output.fps)) {
+          if (!overlaps(m.start, m.end)) continue;
+          const l = await worldFor(state, m.open);
+          world.push({ file: await writePng(worldLayerSvg({ ...l, scale: output.supersample }), "w"), start: m.start, end: m.end });
+        }
+      } else {
+        world.push({ file: await writePng(worldLayerSvg({ ...layer, scale: output.supersample }), "w"), start: state.start, end: state.end });
+      }
       input.onProgress?.(++done, total);
 
       // Storyboard: první stav každého záběru (+ úvod a výzva).
@@ -150,15 +171,32 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
 
     // Vrstva rozhraní – mění se s titulky, tabulemi a popiskem.
     const ui: FrameSpan[] = [];
-    const cuts = [...new Set([seg.startTimeSeconds, seg.endTimeSeconds, ...seg.subtitles.flatMap((c) => [c.start, c.end]), ...seg.boards.flatMap((b) => [b.start, b.end]), ...(seg.caption ? [seg.caption.start, seg.caption.end] : [])])]
+    // Karaoke: časy slov každého titulku (podle hlasu), přepíná se na začátku každého slova.
+    const words = new Map<string, WordTime[]>();
+    if (config.subtitles.karaoke && config.subtitles.burnIn) {
+      for (const c of seg.subtitles) words.set(c.id, wordTimes(c.lines.join(" ").split(/\s+/).filter(Boolean), c.start, c.end, input.voice ?? null));
+    }
+    const wordCuts = [...words.values()].flatMap((ws) => ws.slice(1).map((w) => w.start));
+    // Stinger: snímek po snímku na začátku/konci segmentu (pruh přes obraz, rozhraní skryté).
+    const F = output.fps;
+    const half = Math.max(1, Math.round((config.transitions.stingerSec * F) / 2));
+    const fStart = Math.round(seg.startTimeSeconds * F);
+    const fEnd = Math.round(seg.endTimeSeconds * F);
+    const stingerFrames: { t0: number; t1: number; p: number }[] = [];
+    if (seg.transition.stingerIn) for (let k = 0; k < half; k++) stingerFrames.push({ t0: (fStart + k) / F, t1: (fStart + k + 1) / F, p: (half + k + 0.5) / (2 * half) });
+    if (seg.transition.stingerOut) for (let k = 0; k < half; k++) stingerFrames.push({ t0: (fEnd - half + k) / F, t1: (fEnd - half + k + 1) / F, p: (k + 0.5) / (2 * half) });
+    const stingerAt = (t: number) => stingerFrames.find((f) => f.t0 <= t && t < f.t1) ?? null;
+    const stingerCuts = stingerFrames.flatMap((f) => [f.t0, f.t1]);
+    const cuts = [...new Set([seg.startTimeSeconds, seg.endTimeSeconds, ...stingerCuts, ...wordCuts, ...seg.subtitles.flatMap((c) => [c.start, c.end]), ...seg.boards.flatMap((b) => [b.start, b.end]), ...(seg.caption ? [seg.caption.start, seg.caption.end] : [])])]
       .filter((t) => t >= seg.startTimeSeconds && t <= seg.endTimeSeconds)
       .sort((a, b) => a - b);
     for (let i = 0; i < cuts.length - 1; i++) {
       const s = cuts[i]!;
       const e = cuts[i + 1]!;
       if (e - s < 0.0005 || !overlaps(s, e)) continue;
-      const content = uiAt(seg, (s + e) / 2);
-      const body = isUiEmpty(content, config.subtitles.burnIn) ? "" : uiLayerBody(W, H, content, uiOpts);
+      const st = stingerAt((s + e) / 2);
+      const content = uiAt(seg, (s + e) / 2, words);
+      const body = st ? stingerSvg(W, H, st.p) : isUiEmpty(content, config.subtitles.burnIn) ? "" : uiLayerBody(W, H, content, uiOpts);
       const file = await writePng(svgDoc(W, H, body), "u");
       const last = ui.at(-1);
       if (last?.file === file && Math.abs(last.end - s) < 0.0005) last.end = e;
@@ -185,9 +223,13 @@ export async function composeLayers(input: ComposeInput): Promise<ComposeResult>
 export const layoutForPlan = (plan: Pick<EpisodeVisualPlan, "aspect">, config: VisualConfig): FrameLayout => computeLayout(plan.aspect ?? "16:9", config);
 
 /** Co má být v rozhraní vidět v čase t. */
-function uiAt(seg: SegmentPlan, t: number): UiContent {
+function uiAt(seg: SegmentPlan, t: number, words?: Map<string, WordTime[]>): UiContent {
+  const subtitle = seg.subtitles.find((c) => c.start <= t && t < c.end) ?? null;
+  const ws = subtitle ? words?.get(subtitle.id) : undefined;
+  const active = ws ? ws.findIndex((w) => w.start <= t && t < w.end) : -1;
   return {
-    subtitle: seg.subtitles.find((c) => c.start <= t && t < c.end) ?? null,
+    subtitle,
+    activeWord: active >= 0 ? active : null,
     boards: seg.boards.filter((b) => b.start <= t && t < b.end),
     caption: seg.caption && seg.caption.start <= t && t < seg.caption.end ? seg.caption : null,
   };

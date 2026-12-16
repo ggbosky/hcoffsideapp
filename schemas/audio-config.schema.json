@@ -76,6 +76,11 @@
           "type": "string",
           "description": "Proměnné: {question} {options}"
         },
+        "promoSentence": {
+          "default": "",
+          "description": "Promo věta na konci výzvy (doplní se z config/promo.json › spoken; jen hlavní díly)",
+          "type": "string"
+        },
         "shortIntroTemplate": {
           "default": "{series}, krátký díl {number}: {title}.",
           "description": "Krátký denní díl (krok 9) – rychlý úvod",

@@ -49,6 +49,7 @@ const header = (h: RequestContext["headers"], name: string) => {
   const v = h?.[name];
   return Array.isArray(v) ? v[0] : v;
 };
+const AssetPackBodySchema = z.object({ maxImages: z.coerce.number().int().min(1).max(40).optional() });
 const RecordingQuerySchema = z.object({ minPause: z.coerce.number().min(0.15).max(3).optional() });
 /** Odpověď po nahrání nahrávky: zpráva o rozstřihání a souhrn audia (ne celý scénář). */
 const recordingResult = (r: { report: unknown; timeline: unknown; audio: unknown }) => ({ report: r.report, timeline: r.timeline, audio: r.audio });
@@ -152,6 +153,9 @@ export function buildRouter(app: SeriesApp): Router {
       const minPause = RecordingQuerySchema.parse({ minPause: query.get("minPause") ?? undefined }).minPause;
       return app.uploadRecording(params.id!, body, query.get("filename") ?? "nahravka.mp3", { minPauseSec: minPause, trigger: UI }).then(recordingResult);
     })
+    // Balíček obrázků (AI postavy a prostředí) – stav a vygenerování další dávky
+    .get("/api/assets/pack", () => app.assetPackStatus().then(({ items, ...rest }) => ({ ...rest, items: items.filter((i) => !i.ready).slice(0, 80) })))
+    .post("/api/assets/pack", ({ body }) => app.generateAssetPack(AssetPackBodySchema.parse(body ?? {})).then((r) => ({ generated: r.generated, warnings: r.warnings, status: { ...r.status, items: undefined } })))
     .post("/api/episodes/:id/recording/realign", ({ params, query }) => {
       const minPause = RecordingQuerySchema.parse({ minPause: query.get("minPause") ?? undefined }).minPause ?? 0.45;
       return app.realignRecording(params.id!, { minPauseSec: minPause, trigger: UI }).then(recordingResult);

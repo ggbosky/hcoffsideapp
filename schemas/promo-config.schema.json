@@ -1,0 +1,96 @@
+{
+  "$id": "promo-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "enabled": {
+      "default": true,
+      "type": "boolean"
+    },
+    "store": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Název obchodu"
+        },
+        "url": {
+          "type": "string",
+          "description": "Odkaz na obchod"
+        },
+        "pitch": {
+          "type": "string",
+          "description": "Krátké lákadlo na kartě, např. „Dresy, čepice a puky HC Offside“"
+        },
+        "code": {
+          "default": "",
+          "description": "Slevový kód (volitelné)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "pitch"
+      ]
+    },
+    "socials": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Název sítě, např. YouTube, TikTok, Instagram, Facebook"
+          },
+          "short": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3,
+            "description": "Zkratka do kolečka na kartě (YT, TT, IG, FB…)"
+          },
+          "handle": {
+            "default": "",
+            "description": "Jméno účtu, např. @hcoffside",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "description": "Odkaz na profil (prázdné = síť se nezobrazí)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "short"
+        ]
+      }
+    },
+    "spoken": {
+      "default": "",
+      "description": "Věta vypravěče na konci dílu (namluvíš ji ze scénáře). Prázdné = bez věty.",
+      "type": "string"
+    },
+    "endCardSec": {
+      "default": 6,
+      "description": "Jak dlouho je na konci dílu karta s obchodem a sítěmi (0 = vypnuto)",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "heading": {
+      "default": "PODPOŘ HC OFFSIDE",
+      "description": "Nadpis karty",
+      "type": "string"
+    }
+  },
+  "required": [
+    "store"
+  ]
+}
