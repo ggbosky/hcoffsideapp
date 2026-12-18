@@ -500,6 +500,14 @@ export function fullBoardOps(
     wrapText(logline?.label ?? "", Math.min(64, charsFor(layout, t.maxWidth, t.loglineSize)))
       .slice(0, Math.max(0, lines))
       .forEach((l, i) => text(t.centerX, t.loglineY + epShift + i * t.loglineStep, t.loglineSize, l, { fill: "#ffffff", bold: true, outline: true }));
+    // Tmavá tabule pod celým titulkem: čitelný nadpis i přes rušné pozadí haly.
+    const textOps = ops.texts.filter((o) => o.text);
+    const wide = Math.max(...textOps.map((o) => textWidth(layout, o.text.length, o.size, o.bold)));
+    const pw = Math.min(t.maxWidth, wide + 0.06 / layout.ratio + 0.04);
+    const top = t.titleY - t.titleSize * 1.05;
+    const last = textOps.filter((o) => o.size !== t.badgeSize);
+    const bottom = Math.max(...last.map((o) => o.y)) + t.titleSize * 0.22;
+    ops.rects.unshift({ box: { x0: t.centerX - pw / 2, x1: t.centerX + pw / 2, y0: Math.max(0.02, top), y1: bottom }, rx: 0.035, fill: "#0f1626", opacity: 0.8, stroke: "#f4c430" });
     return ops;
   }
 

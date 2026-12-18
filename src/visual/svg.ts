@@ -131,8 +131,8 @@ export function speakerColor(name: string): string {
 }
 
 /**
- * Titulky ve stylu krátkých videí: velké tučné písmo s tlustým tmavým obrysem, jméno mluvčího
- * v jeho barvě a jen jemné ztmavení pod textem (žádná krabice přes obraz).
+ * Titulky jako v televizi: tmavý zaoblený pruh s bílým tučným písmem, právě vyslovené slovo žlutě
+ * a jméno mluvčího jako barevná štítka na horní hraně pruhu. Postavy za ním nepřekrývají čitelnost.
  */
 function subtitleSvg(w: number, h: number, cue: SubtitleCue, opts: UiOptions, active: number | null = null): string {
   const s = opts.layout.subtitle;
@@ -141,20 +141,17 @@ function subtitleSvg(w: number, h: number, cue: SubtitleCue, opts: UiOptions, ac
   const speaker = opts.showSpeaker && cue.speaker ? cue.speaker : null;
   const box = subtitleBox(opts.layout, cue.lines, speaker);
   const cx = w * s.centerX;
-  const y = h * box.y0;
-  const outline = (k = 0.26) => `stroke="${INK}" stroke-width="${n(fs * k)}" stroke-linejoin="round" paint-order="stroke"`;
-  let t = "";
-  let ty = y + fs * 0.35 + lh * 0.8;
-  if (speaker) {
-    // Jmenovka mluvčího jako samolepka v jeho barvě.
-    const sfs = fs * 0.62;
-    const tw = speaker.length * sfs * 0.72 + sfs * 1.4;
-    const th = sfs * 1.55;
-    const ry = ty - sfs * 1.15;
-    t += `<rect x="${n(cx - tw / 2)}" y="${n(ry)}" width="${n(tw)}" height="${n(th)}" rx="${n(th * 0.45)}" fill="${speakerColor(speaker)}" stroke="${INK}" stroke-width="${n(Math.max(2, sfs * 0.14))}"/>`;
-    t += `<text x="${n(cx)}" y="${n(ry + th * 0.72)}" font-size="${n(sfs)}" font-weight="bold" fill="${INK}" text-anchor="middle" letter-spacing="1">${esc(speaker.toUpperCase())}</text>`;
-    ty += lh;
-  }
+  const padX = fs * 0.9;
+  const padY = fs * 0.45;
+  const panelH = cue.lines.length * lh + padY * 2 - (lh - fs) * 0.4;
+  const panelBottom = h * box.y1;
+  const panelTop = panelBottom - panelH;
+  const panelW = Math.min(w * 0.96, w * (box.x1 - box.x0) + padX);
+  const px = cx - panelW / 2;
+  const sw = Math.max(2, fs * 0.09);
+  let t = `<rect x="${n(px + sw)}" y="${n(panelTop + sw * 1.4)}" width="${n(panelW)}" height="${n(panelH)}" rx="${n(fs * 0.55)}" fill="#000" opacity="0.28"/>
+    <rect x="${n(px)}" y="${n(panelTop)}" width="${n(panelW)}" height="${n(panelH)}" rx="${n(fs * 0.55)}" fill="#0f1626" fill-opacity="0.86" stroke="#ffffff" stroke-opacity="0.18" stroke-width="${n(sw)}"/>`;
+  let ty = panelTop + padY + fs * 0.88;
   let wi = 0;
   for (const line of cue.lines) {
     const ws = line.split(/\s+/).filter(Boolean);
@@ -164,12 +161,20 @@ function subtitleSvg(w: number, h: number, cue: SubtitleCue, opts: UiOptions, ac
         return `<tspan${on ? ` fill="${opts.highlightColor ?? "#ffd23f"}"` : ""}>${esc(word)}</tspan>`;
       })
       .join(" ");
-    t += `<text x="${n(cx)}" y="${n(ty)}" font-size="${n(fs)}" font-weight="bold" fill="#ffffff" text-anchor="middle" ${outline()}>${spans}</text>`;
+    t += `<text x="${n(cx)}" y="${n(ty)}" font-size="${n(fs)}" font-weight="bold" fill="#ffffff" text-anchor="middle">${spans}</text>`;
     ty += lh;
   }
-  const bandTop = Math.max(0, y - fs * 1.6);
-  const fade = `<defs><linearGradient id="subfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05080f" stop-opacity="0"/><stop offset="1" stop-color="#05080f" stop-opacity="0.4"/></linearGradient></defs><rect x="0" y="${n(bandTop)}" width="${w}" height="${n(h - bandTop)}" fill="url(#subfade)"/>`;
-  return `${fade}${t}`;
+  if (speaker) {
+    // Štítka mluvčího sedí na horní hraně pruhu vlevo, takže nic nezakrývá.
+    const sfs = fs * 0.6;
+    const tw = speaker.length * sfs * 0.72 + sfs * 1.6;
+    const th = sfs * 1.6;
+    const tx = px + fs * 0.7;
+    const ry = panelTop - th * 0.62;
+    t += `<rect x="${n(tx)}" y="${n(ry)}" width="${n(tw)}" height="${n(th)}" rx="${n(th * 0.4)}" fill="${speakerColor(speaker)}" stroke="${INK}" stroke-width="${n(Math.max(2, sfs * 0.14))}"/>`;
+    t += `<text x="${n(tx + tw / 2)}" y="${n(ry + th * 0.7)}" font-size="${n(sfs)}" font-weight="bold" fill="${INK}" text-anchor="middle" letter-spacing="1">${esc(speaker.toUpperCase())}</text>`;
+  }
+  return `<g>${t}</g>`;
 }
 
 function captionSvg(w: number, h: number, text: string, layout: FrameLayout): string {
